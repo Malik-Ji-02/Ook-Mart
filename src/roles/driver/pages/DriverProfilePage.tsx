@@ -161,8 +161,7 @@ export function DriverProfilePage() {
           type="button"
           className="dp-logout-btn"
           onClick={() => {
-            loginWithRole('customer');
-            go('Landing');
+            loginWithRole('customer', undefined, 'Landing');
             notify('Logged out from Delivery Partner account.');
           }}
         >

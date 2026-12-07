@@ -3,6 +3,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import type { NavigateFunction } from 'react-router-dom';
 import {
   defaultPanipatLocation,
   fetchProductsFromApi,
@@ -11,14 +12,15 @@ import {
   type Shop,
 } from '../data/shopDatabase';
 import type { AuthRoleKey } from './AppContext';
+import { getRoleFromPath, LEGACY_HASH_REDIRECTS } from './routes';
 
 export function useAppEffects({
   setProducts,
   setShops,
   setSelectedShop,
   setCalcShop,
-  setPage,
   setAuthMode,
+  role,
   setRole,
   setAuthRole,
   setAuthName,
@@ -27,14 +29,16 @@ export function useAppEffects({
   modal,
   setModal,
   page,
+  pathname,
+  navigate,
   go,
 }: {
   setProducts: (p: Product[]) => void;
   setShops: (s: Shop[]) => void;
   setSelectedShop: (s: Shop) => void;
   setCalcShop: (s: Shop) => void;
-  setPage: (p: string) => void;
   setAuthMode: (m: 'login' | 'signup') => void;
+  role: string;
   setRole: (r: string) => void;
   setAuthRole: (r: AuthRoleKey) => void;
   setAuthName: (n: string) => void;
@@ -43,6 +47,8 @@ export function useAppEffects({
   modal: string;
   setModal: (m: string) => void;
   page: string;
+  pathname: string;
+  navigate: NavigateFunction;
   go: (p: string) => void;
 }) {
   useEffect(() => {
@@ -58,58 +64,31 @@ export function useAppEffects({
     });
   }, []);
 
+  // Redirect legacy bare hashes (e.g. #auth, #route, #earnings) to canonical router paths
   useEffect(() => {
-    function syncHash() {
+    function syncLegacyHash() {
       const h = (window.location.hash || '').toLowerCase();
-      if (h === '#auth' || h === '#login') {
-        setPage('Auth');
-        setAuthMode('login');
-      } else if (h === '#signup') {
-        setPage('Auth');
-        setAuthMode('signup');
-      } else if (h === '#landing' || h === '#home' || h === '#welcome') {
-        setPage('Landing');
-      } else if (h === '#discover') {
-        setPage('Discover');
-      } else if (h === '#shops') {
-        setPage('Nearby shops');
-      } else if (h === '#smartcart') {
-        setPage('Smart Cart AI');
-      } else if (h === '#orders') {
-        setPage('My orders');
-      } else if (h === '#delivery') {
-        setRole('Delivery Guy');
-        setAuthRole('delivery guy');
-        setAuthName('Vikas Kumar');
-        setPage('Discover');
-      } else if (h === '#route' || h === '#delivery-route' || h === '#map') {
-        setRole('Delivery Guy');
-        setAuthRole('delivery guy');
-        setAuthName('Vikas Kumar');
-        setPage('Route');
-      } else if (h === '#earnings' || h === '#delivery-earnings') {
-        setRole('Delivery Guy');
-        setAuthRole('delivery guy');
-        setAuthName('Vikas Kumar');
-        setPage('Earnings');
-      } else if (h === '#delivery-profile' || h === '#profile-delivery') {
-        setRole('Delivery Guy');
-        setAuthRole('delivery guy');
-        setAuthName('Vikas Kumar');
-        setPage('Account');
-      } else if (h === '#profile') {
-        setPage('Account');
-      } else if (h === '#wholesale') {
-        setRole('Wholesale Shopkeeper');
-        setAuthRole('wholesale shopkeeper');
-        setAuthName('Bharat Aggarwal');
-        setPage('Discover');
+      const mapped = LEGACY_HASH_REDIRECTS[h];
+      if (mapped) {
+        if (h === '#signup') setAuthMode('signup');
+        if (h === '#auth' || h === '#login') setAuthMode('login');
+        navigate(mapped, { replace: true });
       }
     }
-    syncHash();
-    window.addEventListener('hashchange', syncHash);
-    return () => window.removeEventListener('hashchange', syncHash);
-  }, []);
+    syncLegacyHash();
+    window.addEventListener('hashchange', syncLegacyHash);
+    return () => window.removeEventListener('hashchange', syncLegacyHash);
+  }, [navigate]);
+
+  // Keep active role aligned when deep-linking or using browser back/forward across role prefixes
+  useEffect(() => {
+    const matched = getRoleFromPath(pathname);
+    if (matched && matched.role !== role) {
+      setRole(matched.role);
+      setAuthRole(matched.authRole);
+      setAuthName(matched.defaultName);
+    }
+  }, [pathname]);
 
   useEffect(() => {
     if (shops.length && !shops.some((shop) => shop.name === selectedShop?.name)) {

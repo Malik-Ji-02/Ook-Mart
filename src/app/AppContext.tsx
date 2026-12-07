@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   allProducts,
   calculateRouteEstimate,
@@ -8,15 +9,19 @@ import {
   type Shop,
 } from '../data/shopDatabase';
 import { triggerHaptic } from './haptics';
+import { pageToPath, pathToPage } from './routes';
 import { useAppEffects } from './useAppEffects';
 import { useGpsLocation } from './useGpsLocation';
 
 export type AuthRoleKey = 'customer' | 'shopkeeper' | 'delivery guy' | 'wholesale shopkeeper';
 
 function useAppState() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const page = pathToPage(location.pathname);
+
   const [shopFilter, setShopFilter] = useState('All shops');
   const [qualityModalProduct, setQualityModalProduct] = useState<string | null>(null);
-  const [page, setPage] = useState('Landing');
   const [role, setRole] = useState('Customer');
   const [modal, setModal] = useState('');
   const [search, setSearch] = useState('');
@@ -64,34 +69,43 @@ function useAppState() {
     setCart((c) => ({ ...c, [name]: (c[name] || 0) + 1 }));
   }
 
-  function go(s: string) {
+  function setPage(s: string, roleOverride?: string) {
+    navigate(pageToPath(roleOverride ?? role, s));
+  }
+
+  function go(s: string, roleOverride?: string) {
     triggerHaptic('light');
-    setPage(s);
+    navigate(pageToPath(roleOverride ?? role, s));
     setSearch('');
     window.scrollTo(0, 0);
   }
 
-  function loginWithRole(rKey: AuthRoleKey, customName?: string) {
+  function loginWithRole(rKey: AuthRoleKey, customName?: string, landingPage: string = 'Discover') {
     triggerHaptic('success');
     setAuthRole(rKey);
+    let nextRole = 'Customer';
     if (rKey === 'customer') {
+      nextRole = 'Customer';
       setRole('Customer');
       setAuthName(customName || 'Ananya Sharma');
       notify(`Welcome back, ${customName || 'Ananya'}! Logged in as Customer.`);
     } else if (rKey === 'shopkeeper') {
+      nextRole = 'Shopkeeper';
       setRole('Shopkeeper');
       setAuthName(customName || 'Ramesh Sharma');
       notify(`Welcome, ${customName || 'Ramesh ji'}! Sharma General Store dashboard active.`);
     } else if (rKey === 'delivery guy') {
+      nextRole = 'Delivery Guy';
       setRole('Delivery Guy');
       setAuthName(customName || 'Vikas Kumar');
       notify(`Welcome, ${customName || 'Vikas'}! Delivery fleet navigation active.`);
     } else if (rKey === 'wholesale shopkeeper') {
+      nextRole = 'Wholesale Shopkeeper';
       setRole('Wholesale Shopkeeper');
       setAuthName(customName || 'Bharat Aggarwal');
       notify(`Welcome, ${customName || 'Bharat ji'}! Bharat Wholesale portal active.`);
     }
-    go('Discover');
+    go(landingPage, nextRole);
   }
 
   const gps = useGpsLocation({ setShops, setModal, notify });
@@ -104,8 +118,8 @@ function useAppState() {
     setShops,
     setSelectedShop,
     setCalcShop,
-    setPage,
     setAuthMode,
+    role,
     setRole,
     setAuthRole,
     setAuthName,
@@ -114,6 +128,8 @@ function useAppState() {
     modal,
     setModal,
     page,
+    pathname: location.pathname,
+    navigate,
     go,
   });
 

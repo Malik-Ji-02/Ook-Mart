@@ -1,3 +1,6 @@
+import { useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import { shops as seedShops } from '../../../data/shopDatabase';
 import { useAppContext } from '../../../app/AppContext';
 import ShopMap from '../../../shared/ShopMap';
 import { Icon } from '../../../shared/Icon';
@@ -6,7 +9,18 @@ import { SectionHeading } from '../../../shared/SectionHeading';
 import { ProductCardsGrid } from '../../../shared/ProductCardsGrid';
 
 export function CustomerShopDetailPage() {
-  const { selectedShop, setModal, setCalcShop } = useAppContext();
+  const { shopId } = useParams();
+  const { shops, selectedShop, setSelectedShop, setModal, setCalcShop } = useAppContext();
+
+  useEffect(() => {
+    if (shopId) {
+      const seedMatch = seedShops.find((s) => s.id === shopId);
+      const found = shops.find((s) => s.id === shopId || (seedMatch && s.name === seedMatch.name));
+      if (found && found.id !== selectedShop?.id) {
+        setSelectedShop(found);
+      }
+    }
+  }, [shopId, shops]);
 
   return (
     <>

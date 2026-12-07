@@ -87,6 +87,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     const { pageErrors, consoleErrors } = await attachErrorListeners(page);
 
     await switchRoleViaAccount(page, 'Customer');
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
     await expect(page.getByRole('heading', { name: /Good morning, Ananya/i })).toBeVisible();
     await snap(page, '10-customer-home');
 
@@ -138,26 +139,31 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     // Nav: Explore / Search
     await page.locator('.mobile-bottom-nav button', { hasText: 'Explore' }).click();
+    await expect(page).toHaveURL(/#\/customer\/search$/);
     await expect(page.getByRole('heading', { name: /Explore Essentials & Local Stores/i })).toBeVisible();
     await snap(page, '14-customer-explore');
 
     // Nav: AI Basket
     await page.locator('.mobile-bottom-nav button', { hasText: 'AI Basket' }).click();
+    await expect(page).toHaveURL(/#\/customer\/smart-cart$/);
     await expect(page.getByRole('heading', { name: /AI Smart Shopping Assistant/i })).toBeVisible();
     await snap(page, '15-customer-smart-ai');
 
     // Nav: Cart
     await page.locator('.mobile-bottom-nav button', { hasText: 'Cart' }).click();
+    await expect(page).toHaveURL(/#\/customer\/cart$/);
     await expect(page.getByRole('heading', { name: /Your Shopping Cart/i })).toBeVisible();
     await snap(page, '16-customer-cart');
 
     // Nav: Nearby shops + Shop detail + Shop information modal
     await page.locator('.mobile-bottom-nav button', { hasText: 'Home' }).click();
     await page.getByRole('button', { name: /View all shops/i }).click();
+    await expect(page).toHaveURL(/#\/customer\/nearby$/);
     await expect(page.getByRole('heading', { name: /Discover your neighbourhood/i })).toBeVisible();
     await snap(page, '17-customer-nearby-shops');
 
     await page.locator('.shop-card h3').first().click();
+    await expect(page).toHaveURL(/#\/customer\/shop$/);
     await expect(page.getByText(/Shop everyday essentials/i)).toBeVisible();
     await page.getByRole('button', { name: /Shop details/i }).click();
     await expect(page.getByRole('heading', { name: 'Shop information' })).toBeVisible();
@@ -165,6 +171,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     // Nav: Profile & its internal tabs (Loyalty, Bills, Orders, Planner, Preferences, Support)
     await page.locator('.mobile-bottom-nav button', { hasText: 'Profile' }).click();
+    await expect(page).toHaveURL(/#\/customer\/account$/);
     await expect(page.getByRole('heading', { name: 'Ananya Sharma' })).toBeVisible();
     await snap(page, '18-customer-profile-loyalty');
 
@@ -193,6 +200,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     const { pageErrors, consoleErrors } = await attachErrorListeners(page);
 
     await switchRoleViaAccount(page, 'Shopkeeper');
+    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
     await expect(page.getByRole('heading', { name: /Your business, at a glance/i })).toBeVisible();
     await snap(page, '30-shopkeeper-dashboard');
 
@@ -202,6 +210,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await closeTopModal(page);
 
     await page.locator('.mobile-bottom-nav button', { hasText: 'Store' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/account$/);
     await expect(page.getByRole('heading', { name: 'Ramesh Sharma' })).toBeVisible();
     await snap(page, '32-shopkeeper-profile');
 
@@ -218,18 +227,22 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     const { pageErrors, consoleErrors } = await attachErrorListeners(page);
 
     await switchRoleViaAccount(page, 'Delivery Guy');
+    await expect(page).toHaveURL(/#\/driver\/dispatch$/);
     await expect(page.getByRole('heading', { name: /Fleet Dispatch & Active Orders/i })).toBeVisible();
     await snap(page, '40-driver-dispatch');
 
     await page.locator('.mobile-bottom-nav button', { hasText: 'Map Route' }).click();
+    await expect(page).toHaveURL(/#\/driver\/route$/);
     await expect(page.getByText(/All Available Deliveries|In \d+m turn/i)).toBeVisible();
     await snap(page, '41-driver-route-map');
 
     await page.locator('.mobile-bottom-nav button', { hasText: 'Earnings' }).click();
+    await expect(page).toHaveURL(/#\/driver\/earnings$/);
     await expect(page.getByText("TODAY'S TOTAL EARNINGS")).toBeVisible();
     await snap(page, '42-driver-earnings');
 
     await page.locator('.mobile-bottom-nav button', { hasText: 'Profile' }).click();
+    await expect(page).toHaveURL(/#\/driver\/account$/);
     await expect(page.getByRole('heading', { name: 'Vikas Kumar' })).toBeVisible();
     await snap(page, '43-driver-profile');
 
@@ -240,6 +253,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     const { pageErrors, consoleErrors } = await attachErrorListeners(page);
 
     await switchRoleViaAccount(page, 'Wholesale Shopkeeper');
+    await expect(page).toHaveURL(/#\/wholesaler\/dashboard$/);
     await expect(page.getByRole('heading', { name: /Wholesale Supply & Bulk Trading/i })).toBeVisible();
     await snap(page, '50-wholesaler-dashboard');
 
@@ -248,8 +262,43 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await closeTopModal(page);
 
     await page.locator('.mobile-bottom-nav button', { hasText: 'Store' }).click();
+    await expect(page).toHaveURL(/#\/wholesaler\/account$/);
     await expect(page.getByRole('heading', { name: 'Bharat Aggarwal' })).toBeVisible();
     await snap(page, '51-wholesaler-profile');
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
+
+  test('Router deep links, browser back button, and demo role switcher', async ({ page }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+
+    // Direct deep link into each role route
+    await page.goto('/#/customer/cart');
+    await expect(page.getByRole('heading', { name: /Your Shopping Cart/i })).toBeVisible();
+
+    await page.goto('/#/customer/shop/panipat-garg-supermarket');
+    await expect(page.getByRole('heading', { name: 'Garg Supermarket & Daily Needs' })).toBeVisible();
+
+    await page.goto('/#/driver/route');
+    await expect(page.getByText(/All Available Deliveries|In \d+m turn/i)).toBeVisible();
+
+    // Browser Back should navigate back to Shop detail and restore Customer role
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/customer\/shop\/panipat-garg-supermarket$/);
+    await expect(page.getByRole('heading', { name: 'Garg Supermarket & Daily Needs' })).toBeVisible();
+
+    // Deep link to Shopkeeper Profile & test 1-tap Demo Role Switcher modal
+    await page.goto('/#/shopkeeper/account');
+    await expect(page.getByRole('heading', { name: 'Ramesh Sharma' })).toBeVisible();
+
+    await page.getByRole('button', { name: /Switch Business Role/i }).click();
+    await page.locator('.account-options button', { hasText: 'Wholesale Shopkeeper' }).click();
+    await expect(page).toHaveURL(/#\/wholesaler\/dashboard$/);
+    await expect(page.getByRole('heading', { name: /Wholesale Supply & Bulk Trading/i })).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL(/#\/shopkeeper\/account$/);
+    await expect(page.getByRole('heading', { name: 'Ramesh Sharma' })).toBeVisible();
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });

@@ -85,8 +85,7 @@ export function ShopkeeperProfilePage() {
           type="button"
           className="dp-logout-btn"
           onClick={() => {
-            loginWithRole('customer');
-            go('Landing');
+            loginWithRole('customer', undefined, 'Landing');
             notify('Logged out of merchant account.');
           }}
         >
