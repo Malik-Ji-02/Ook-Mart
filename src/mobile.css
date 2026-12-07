@@ -3708,3 +3708,46 @@ footer>.footer-brand{display:flex;font-size:9px}
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
 }
 
+/* Single-Stream Clean Box Layout (Boxes stack cleanly on the next line) */
+.multi-shop-cart-view {
+  max-width: 680px !important;
+  margin: 0 auto !important;
+  width: 100% !important;
+}
+
+.multi-shop-cart-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 20px !important;
+  width: 100% !important;
+}
+
+.order-history-view {
+  max-width: 680px !important;
+  margin: 0 auto !important;
+  width: 100% !important;
+}
+
+.order-history-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 20px !important;
+  width: 100% !important;
+}
+
+.smart-ai-view {
+  max-width: 680px !important;
+  margin: 0 auto !important;
+  width: 100% !important;
+}
+
+.smart-ai-results-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 16px !important;
+  width: 100% !important;
+}
+
+
+
+
