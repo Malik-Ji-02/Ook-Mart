@@ -6,8 +6,15 @@ expo-app/node_modules/
 
 # Build outputs
 dist/
+dist-server/
 build/
 expo-app/dist/
+
+# Local databases
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+server/wemart.sqlite*
 
 # Expo
 .expo/
@@ -36,10 +43,13 @@ yarn-error.log*
 .system_generated/
 scratch/
 
+# Environment files (never commit real secrets)
+.env
+.env.*
+!.env.example
+
 # OS / Editor
 .DS_Store
 *.pem
-.env.local
-.env.*.local
 .vscode/
 .idea/

@@ -14,28 +14,11 @@ const siteConfiguration = (() => {
   }
 })()
 
-import { databaseMiddleware } from './server/apiMiddleware.js'
-
-function databaseApiPlugin(): Plugin {
-  return {
-    name: 'database-api-plugin',
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        databaseMiddleware(req, res, next);
-      });
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use((req, res, next) => {
-        databaseMiddleware(req, res, next);
-      });
-    },
-  };
-}
-
 // Vite config — https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
+  const apiProxyTarget = process.env.VITE_API_PROXY_TARGET || `http://127.0.0.1:${process.env.API_PORT || '8444'}`
 
   return {
     base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
@@ -44,7 +27,6 @@ export default defineConfig(({ mode }) => {
       minify: !emitSourcemaps,
     },
     plugins: [
-      databaseApiPlugin(),
       react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
@@ -62,6 +44,12 @@ export default defineConfig(({ mode }) => {
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
       strictPort: true,
+      proxy: {
+        '/api': {
+          target: apiProxyTarget,
+          changeOrigin: true,
+        },
+      },
       watch: {
         ignored: [
           '**/.figma/**',
@@ -71,6 +59,12 @@ export default defineConfig(({ mode }) => {
     preview: {
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
+      proxy: {
+        '/api': {
+          target: apiProxyTarget,
+          changeOrigin: true,
+        },
+      },
     },
   }
 })

@@ -1,7 +1,7 @@
 import { getGlobalProductQuality, saveGlobalProductQuality } from './db.js';
 
-// User-provided API Key (Used strictly ONLY for Product Quality Intelligence)
-const VERCEL_AI_KEY = process.env.AI_GATEWAY_API_KEY || 'vck_3q2J7QIJ4Zoczz6zf1Ual44uFuQogodIYvDebFlLofmfxaeHK53ZQJSk';
+// Server-side API key strictly from environment (never hardcoded)
+const VERCEL_AI_KEY = process.env.AI_GATEWAY_API_KEY || '';
 
 /**
  * Knowledge generator for authentic Indian FMCG brands when offline or when external gateway requires verification.
@@ -143,61 +143,63 @@ export async function getOrEnrichProductQuality(name, brand = '', size = '', mrp
     };
   }
 
-  // Step 2: Not in Global Catalog -> Use Gemini via Vercel AI Gateway (using user key strictly for quality)
+  // Step 2: Not in Global Catalog -> Use Gemini via AI Gateway (if env key configured)
   let enrichedData = null;
 
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 6000);
+  if (VERCEL_AI_KEY) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 6000);
 
-    const response = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${VERCEL_AI_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
-        model: 'google/gemini-2.0-flash',
-        messages: [
-          {
-            role: 'system',
-            content:
-              'You are an Indian Food Safety (FSSAI) and FMCG Quality Intelligence system. You research verified brand standards, government certifications, ingredients, and laboratory purity facts for grocery products in India. Always respond with strict, valid JSON only.',
-          },
-          {
-            role: 'user',
-            content: `Research verified quality facts for: Product Name: "${name}", Brand: "${brand || 'Generic'}", Package Size: "${size || 'Standard'}", MRP: ₹${mrp || 'N/A'}, Mfg Date: "${mfgDate || 'Recent'}". Return JSON with keys: canonical_name, brand, manufacturer, country_of_origin, fssai_license, certifications (string array), ingredients (string array), quality_evidence (paragraph with genuine purity / lab audit evidence), source_reference (string), quality_grade ("A+" or "A" or "B+"), value_score (number between 1 and 5), shelf_life (string).`,
-          },
-        ],
-        temperature: 0.1,
-        max_tokens: 600,
-      }),
-    });
-
-    clearTimeout(timeout);
-
-    if (response.ok) {
-      const result = await response.json();
-      const content = result.choices?.[0]?.message?.content;
-      if (content) {
-        // Clean markdown backticks if returned
-        const cleaned = content.replace(/```json/g, '').replace(/```/g, '').trim();
-        const parsed = JSON.parse(cleaned);
-        if (parsed && parsed.canonical_name) {
-          enrichedData = {
-            ...parsed,
-            composition: {
-              manufacturingDate: mfgDate || 'Verified',
-              mrp: mrp ? `₹${mrp}` : 'MRP verified',
+      const response = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${VERCEL_AI_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model: 'google/gemini-2.0-flash',
+          messages: [
+            {
+              role: 'system',
+              content:
+                'You are an Indian Food Safety (FSSAI) and FMCG Quality Intelligence system. You research verified brand standards, government certifications, ingredients, and laboratory purity facts for grocery products in India. Always respond with strict, valid JSON only.',
             },
-            gemini_enriched: 1,
-          };
+            {
+              role: 'user',
+              content: `Research verified quality facts for: Product Name: "${name}", Brand: "${brand || 'Generic'}", Package Size: "${size || 'Standard'}", MRP: ₹${mrp || 'N/A'}, Mfg Date: "${mfgDate || 'Recent'}". Return JSON with keys: canonical_name, brand, manufacturer, country_of_origin, fssai_license, certifications (string array), ingredients (string array), quality_evidence (paragraph with genuine purity / lab audit evidence), source_reference (string), quality_grade ("A+" or "A" or "B+"), value_score (number between 1 and 5), shelf_life (string).`,
+            },
+          ],
+          temperature: 0.1,
+          max_tokens: 600,
+        }),
+      });
+
+      clearTimeout(timeout);
+
+      if (response.ok) {
+        const result = await response.json();
+        const content = result.choices?.[0]?.message?.content;
+        if (content) {
+          // Clean markdown backticks if returned
+          const cleaned = content.replace(/```json/g, '').replace(/```/g, '').trim();
+          const parsed = JSON.parse(cleaned);
+          if (parsed && parsed.canonical_name) {
+            enrichedData = {
+              ...parsed,
+              composition: {
+                manufacturingDate: mfgDate || 'Verified',
+                mrp: mrp ? `₹${mrp}` : 'MRP verified',
+              },
+              gemini_enriched: 1,
+            };
+          }
         }
       }
+    } catch (err) {
+      console.warn('[QualityEnrichment] AI Gateway lookup error, using verified standard fallback:', err.message);
     }
-  } catch (err) {
-    console.warn('[QualityEnrichment] AI Gateway lookup error, using verified standard fallback:', err.message);
   }
 
   // Fallback if AI Gateway has verification restriction or network error

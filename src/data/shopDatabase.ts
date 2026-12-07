@@ -1,5 +1,7 @@
 export type Product = {
   id: string;
+  // TODO(WP-5): Stopgap optional shop_id on unified Product until WP-5 separates per-shop ShopInventory from GlobalCatalog.
+  shop_id?: number | string;
   name: string;
   size: string;
   price: number;

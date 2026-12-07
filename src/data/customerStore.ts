@@ -468,6 +468,45 @@ export const customerStore = {
     this.addPoints(bill.loyaltyPointsEarned);
     return updated;
   },
+  // TODO(WP-7c): Stopgap adapter for MultiShopCart until WP-7c replaces localStorage checkout with server cart/bill API.
+  createOrder(input: {
+    shopName: string;
+    deliveryAddress: string;
+    paymentMethod: string;
+    items: { name: string; qty: number; price: number; size?: string }[];
+    total: number;
+  }): CustomerOrder {
+    const subtotal = input.items.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const loyaltyDiscount = subtotal >= 300 ? 25 : 0;
+    const isPickup = input.paymentMethod.toLowerCase().includes('pickup');
+    const order: CustomerOrder = {
+      id: `ord-${Date.now()}`,
+      orderNumber: `OOK-${Math.floor(1000 + Math.random() * 9000)}`,
+      shopId: 'panipat-verma-kirana',
+      shopName: input.shopName,
+      shopAddress: 'Model Town, Panipat',
+      shopPhone: '+91 98120 44521',
+      customerName: 'Ananya Sharma',
+      customerAddress: input.deliveryAddress,
+      date: 'Today',
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      items: input.items.map((item) => ({
+        name: item.name,
+        size: item.size || '1 unit',
+        qty: item.qty,
+        price: item.price,
+      })),
+      subtotal,
+      deliveryFee: Math.max(0, input.total - (subtotal - loyaltyDiscount + Math.round(subtotal * 0.05))),
+      loyaltyDiscount,
+      total: input.total,
+      paymentMethod: input.paymentMethod,
+      fulfillmentType: isPickup ? 'Pickup' : 'Delivery',
+      status: 'Order placed',
+    };
+    this.saveOrder(order);
+    return order;
+  },
 
   // Digital Bills
   getBills(): DigitalBill[] {
