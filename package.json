@@ -11,6 +11,8 @@
         "build:server": "tsc -p tsconfig.server.json",
         "start": "node dist-server/index.js",
         "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
+        "test:smoke": "playwright test",
+        "test:smoke:update": "playwright test --update-snapshots",
         "preview": "vite preview",
         "format": "oxfmt",
         "cap:sync": "npm run build && npx cap sync",
@@ -39,6 +41,7 @@
     },
     "devDependencies": {
         "@capacitor/cli": "^8.6.0",
+        "@playwright/test": "^1.65.2",
         "@tailwindcss/vite": "^4.0.0",
         "@types/better-sqlite3": "^9.6.0",
         "@types/cors": "^2.8.19",

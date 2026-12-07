@@ -42,6 +42,8 @@ yarn-debug.log*
 yarn-error.log*
 .system_generated/
 scratch/
+test-results/
+playwright-report/
 
 # Environment files (never commit real secrets)
 .env
