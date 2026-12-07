@@ -21,13 +21,15 @@ description: Authoritative engineering, database, security, payment, GST, ads, l
 
 ## 3. Oracle-Portable Database & Migration Rules
 - **Query Builder & Pool**: Use Knex.js behind a typed repository/transaction layer (`pool.max <= 20`). Local dev uses PostgreSQL 18.3; production target is Oracle Autonomous Database via `node-oracledb` Thin mode.
-- **Migrations Only**: All schema changes must go through numbered, idempotent migration files (`schema_migr`). Never auto-create/alter tables inside request handlers.
+- **Migrations Use Column Helpers Only**: All schema changes must go through numbered, idempotent migration files tracked in Knex's own migration tables (`knex_migrations` / `knex_migrations_lock`). Migrations must use only the centralized column helper functions (`id`, `money`, `bps`, `flag`, `utcTimestamp`, `latLng`, `bigText`) and never call raw column types directly or alter tables inside request handlers.
+- **Row Mapping Layer**: All database values read from or written to queries/repositories must pass through the `server/db/` row mapping layer so PostgreSQL and Oracle return identical JS values (`number` for `BIGINT`/`DECIMAL` while throwing if a money value exceeds `Number.MAX_SAFE_INTEGER`, `boolean` for `0/1` flags, UTC ISO strings for timestamps, `NULL` for empty strings).
+- **36-Char UUID IDs**: Every `id` (and foreign key referencing an `id`) is always a UUID of exactly 36 characters (`CHAR(36)`).
+- **No Composite Unique Over Nullable Columns**: Never define a composite unique constraint that includes a nullable column (Oracle treats rows with identical non-null values and `NULL`s as duplicate violations); use a single nullable unique key column (e.g., `bill_no_key`) set only when finalized.
 - **Oracle-Portability Constraints**:
-  - Never use Oracle reserved words (`user`, `order`, `comment`, `level`, `size`, `date`, `time`, `status`, `type`, `number`, `role`, `online`, `offline`, `access`, `file`, `check`, `group`, `index`, `values`, `session`) as table, column, constraint, or index names.
+  - Never use Oracle reserved words (`user`, `order`, `comment`, `level`, `size`, `date`, `time`, `status`, `type`, `number`, `role`, `online`, `offline`, `access`, `file`, `check`, `group`, `index`, `values`, `session`, etc.) as table, column, constraint, or index names.
   - Keep every identifier (table, column, constraint, index) `<= 30` characters.
   - Never rely on `''` vs `NULL` distinction (Oracle treats empty string as `NULL`).
-  - Store timestamps in UTC (`*_utc`) and booleans as `0/1` integer with `CHECK (col IN (0, 1))`.
-  - Use one consistent ID strategy (`CHAR(36)` UUID/ULID).
+  - Store timestamps in UTC (`*_utc`) configured cleanly on the DB driver and booleans as `0/1` integer with `CHECK (col IN (0, 1))`.
   - Never filter, sort, group, or index `TEXT` columns (they map to Oracle `CLOB`).
   - No PostGIS or engine-specific geo/FTS: store `lat_dec`/`lng_dec` (`DECIMAL(9,6)`), filter via SQL bounding box, compute Haversine in app code.
   - Driver document expiry is derived at request time (`expires_utc > NOW_UTC`), not stored as a status.
