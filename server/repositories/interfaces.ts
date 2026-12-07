@@ -1,0 +1,146 @@
+import type { Knex } from 'knex';
+
+export type CanonicalRoleCode = 'customer' | 'shopkeeper' | 'driver' | 'wholesaler' | 'admin';
+export type StoreKind = 'retail' | 'wholesale';
+export type BillCategory = 'local' | 'gst';
+export type VerifyState = 'pending' | 'verified' | 'rejected';
+
+export interface UserRecord {
+  id: string;
+  fullName: string;
+  phoneE164: string;
+  emailAddr: string | null;
+  cityCode: string | null;
+  isActive: boolean;
+  createdUtc: string;
+  updatedUtc: string;
+}
+
+export interface UserRoleLinkRecord {
+  id: string;
+  userId: string;
+  roleCode: CanonicalRoleCode;
+  isActive: boolean;
+  createdUtc: string;
+}
+
+export interface ShopStoreRecord {
+  id: string;
+  ownerUserId: string;
+  storeName: string;
+  storeKind: StoreKind;
+  billCat: BillCategory;
+  gstinCode: string | null;
+  stateCode: string | null;
+  fssaiCode: string | null;
+  verifyState: VerifyState;
+  isOpen: boolean;
+  isDelivNow: boolean;
+  ownDelivOnly: boolean;
+  minDelivFeePaise: number;
+  minOrderPaise: number;
+  cityCode: string | null;
+  addrLine: string | null;
+  pincode: string | null;
+  latDec: number;
+  lngDec: number;
+  createdUtc: string;
+  updatedUtc: string;
+}
+
+export interface UpsertUserInput {
+  id?: string;
+  fullName: string;
+  phoneE164: string;
+  emailAddr?: string | null;
+  cityCode?: string | null;
+  isActive?: boolean;
+}
+
+export interface UpsertShopInput {
+  id?: string;
+  ownerUserId: string;
+  storeName: string;
+  storeKind: StoreKind;
+  billCat: BillCategory;
+  gstinCode?: string | null;
+  stateCode?: string | null;
+  fssaiCode?: string | null;
+  verifyState?: VerifyState;
+  isOpen?: boolean;
+  isDelivNow?: boolean;
+  ownDelivOnly?: boolean;
+  minDelivFeePaise?: number;
+  minOrderPaise?: number;
+  cityCode?: string | null;
+  addrLine?: string | null;
+  pincode?: string | null;
+  latDec: number;
+  lngDec: number;
+}
+
+export interface BoundingBoxQuery {
+  minLat: number;
+  maxLat: number;
+  minLng: number;
+  maxLng: number;
+  openOnly?: boolean;
+}
+
+export interface IUserRepo {
+  findById(id: string, trx?: Knex.Transaction): Promise<UserRecord | null>;
+  findByPhone(phoneE164: string, trx?: Knex.Transaction): Promise<UserRecord | null>;
+  upsertUser(input: UpsertUserInput, trx?: Knex.Transaction): Promise<UserRecord>;
+  listRoles(userId: string, trx?: Knex.Transaction): Promise<UserRoleLinkRecord[]>;
+  grantRole(userId: string, roleCode: CanonicalRoleCode, trx?: Knex.Transaction): Promise<UserRoleLinkRecord>;
+  setRoleActive(userId: string, roleCode: CanonicalRoleCode, isActive: boolean, trx?: Knex.Transaction): Promise<void>;
+}
+
+export interface IShopRepo {
+  findById(id: string, trx?: Knex.Transaction): Promise<ShopStoreRecord | null>;
+  findByOwner(ownerUserId: string, trx?: Knex.Transaction): Promise<ShopStoreRecord[]>;
+  upsertShop(input: UpsertShopInput, trx?: Knex.Transaction): Promise<ShopStoreRecord>;
+  findRetailInBoundingBox(query: BoundingBoxQuery, trx?: Knex.Transaction): Promise<ShopStoreRecord[]>;
+  findWholesaleStores(trx?: Knex.Transaction): Promise<ShopStoreRecord[]>;
+  updateOperationalStatus(
+    shopId: string,
+    patch: { isOpen?: boolean; isDelivNow?: boolean },
+    trx?: Knex.Transaction,
+  ): Promise<ShopStoreRecord | null>;
+}
+
+// Forward domain contracts implemented in their respective work packages (WP-5 through WP-9).
+export interface IInventoryRepo {
+  readonly domain: 'inventory';
+  findByShopId(shopId: string, trx?: Knex.Transaction): Promise<unknown[]>;
+}
+
+export interface ICatalogRepo {
+  readonly domain: 'catalog';
+  findByBarcodeOrNormKey(params: { barcodeEan?: string | null; normBrand: string; normName: string; normQty: string; normUnit: string }, trx?: Knex.Transaction): Promise<unknown | null>;
+}
+
+export interface IBillRepo {
+  readonly domain: 'billing';
+  findBillById(billId: string, trx?: Knex.Transaction): Promise<unknown | null>;
+}
+
+export interface IDeliveryRepo {
+  readonly domain: 'delivery';
+  findJobByBillId(billId: string, trx?: Knex.Transaction): Promise<unknown | null>;
+}
+
+export interface IWholesaleRepo {
+  readonly domain: 'wholesale';
+  findOrderById(orderId: string, trx?: Knex.Transaction): Promise<unknown | null>;
+}
+
+export interface ITierRepo {
+  readonly domain: 'tiers';
+  listShopTiers(shopId: string, trx?: Knex.Transaction): Promise<unknown[]>;
+}
+
+export interface IAuditRepo {
+  readonly domain: 'audit';
+  recordEvent(event: { actorUserId?: string | null; entityKind: string; entityId: string; actionCode: string; payloadJson?: string | null }, trx?: Knex.Transaction): Promise<void>;
+}

@@ -42,16 +42,47 @@ src/
 └── shared/                       # AppModals, AuthPage, DeliveryLocationModal, DesktopSidebar, DesktopTopbar, DistanceCalculatorModal, Icon, LandingPage, MobileBottomNav, MobileHeader, ProductCardsGrid, SectionHeading, ShopMap, media
 
 server/
-├── index.ts                      # Express API + static/health/CORS prod guard (`NODE_ENV=production` requires `CORS_ALLOWED_ORIGINS`)
-├── db.ts                         # SQLite bootstrap (replaced by Knex + PostgreSQL/Oracle in WP-1)
-└── qualityEnrichment.ts          # Server-side Gemini product enrichment (key stays server-side only)
+├── index.ts                      # Express API + static/health/CORS prod guard (legacy SQLite routes kept additive during WP-1)
+├── db.ts / db.js                 # Legacy SQLite bootstrap (kept serving existing routes until WP-5..WP-9)
+├── qualityEnrichment.js          # Server-side Gemini product enrichment (key stays server-side only)
+├── db/
+│   ├── knex.ts                   # Dialect-selectable Knex factory (`pg` now, `oracledb` Thin later), pool<=20, UTC parsers, `withTransaction`
+│   ├── columnHelpers.ts          # Portable schema helpers (`id` CHAR(36), `money`, `bps`, `flag`, `utcTimestamp`, `latLng`, `bigText`, `str`, `fixedChar`)
+│   ├── rowMapper.ts              # Cross-DB normalization (money/BIGINT bounds check, flags->boolean, UTC ISO dates, `''`->NULL, case-insensitive columns)
+│   ├── oracleConfig.ts           # Thin-mode Oracle Always Free config from env vars only (wallet external)
+│   ├── oracleReservedWords.ts    # Official Oracle 23ai SQL Reserved Words (`docs.oracle.com`)
+│   └── migrations/               # 6 domain migrations (`001_users_and_roles` .. `006_wholesale_and_audit`) tracked via `knex_migrations`
+└── repositories/
+    ├── interfaces.ts             # Domain interfaces for all repositories (`IUserRepo`, `IShopRepo`, `IInventoryRepo`, `ICatalogRepo`, `IBillRepo`, `IDeliveryRepo`, `IWholesaleRepo`, `ITierRepo`, `IAuditRepo`)
+    ├── BaseRepo.ts               # Shared connection/transaction/UUID/mapping base class
+    ├── UserRepo.ts               # Implemented for WP-2/WP-3 (`app_user`, `user_role_link`)
+    └── ShopRepo.ts               # Implemented for WP-2/WP-3 (`shop_store` CRUD, retail bounding box, wholesale filter, status toggles)
+
+scripts/
+├── migrate.ts                    # Knex CLI (`up`, `down`, `status`) against `DATABASE_URL` / `--test`
+└── verify-oracle.ts              # Pending-owner-setup Oracle Thin-mode migration & repository smoke check
+
+tests/
+├── db/                           # Schema lint (`schemaLint.ts`), constraint/transaction/repo/TZ (`TZ=UTC` & `TZ=Asia/Kolkata`) tests (`db.test.ts`, `tzWorker.ts`)
+└── smoke/                        # Playwright UI smoke & visual regression suite (22 snapshots + router tests)
 ```
 
 Every TypeScript / TSX file under `src/` is kept under ~300 lines (current maximum is 297 lines in [ExploreSearch.tsx](../src/roles/customer/pages/ExploreSearch.tsx)).
 
 ---
 
-## 2. Routing Architecture (`HashRouter` vs `BrowserRouter`)
+## 2. Database Layer Architecture (WP-1)
+
+1. **Additive Transition**: The legacy SQLite layer (`server/db.js`) remains intact and serves existing `/api/*` endpoints unchanged until domain routes migrate in `WP-5` through `WP-9`.
+2. **PostgreSQL Locally & Oracle Portability**:
+   - Local PostgreSQL 18.3 runs `ookmart_dev` and `ookmart_test` under non-superuser role `ookmart_app`, capped at `DB_POOL_MAX <= 20`.
+   - `server/db/knex.ts` forces `SET TIME ZONE 'UTC'` on every pooled connection and registers `node-postgres` parsers (`OID 1114` / `OID 1184`) so timestamps read and write identically under `TZ=UTC` and `TZ=Asia/Kolkata`.
+   - All migrations call [columnHelpers.ts](../server/db/columnHelpers.ts) exclusively (enforcing `CHAR(36)` UUID `id`s + exact-length `CHECK`, `BIGINT` paise, `SMALLINT` `0/1` flag `CHECK`s, `<= 30`-char Oracle-safe names, no nullable composite uniques, indexed FKs, and no indexed `TEXT`/`CLOB` columns).
+   - `node-oracledb` Thin-mode configuration ([oracleConfig.ts](../server/db/oracleConfig.ts)) and [verify-oracle.ts](../scripts/verify-oracle.ts) are prepared cleanly (`pending owner setup`).
+
+---
+
+## 3. Routing Architecture (`HashRouter` vs `BrowserRouter`)
 
 ### Decision: `HashRouter` (from `react-router-dom`)
 `HashRouter` is used in [App.tsx](../src/App.tsx) (`#/landing`, `#/auth`, `#/customer/*`, `#/shopkeeper/*`, `#/driver/*`, `#/wholesaler/*`).
@@ -64,7 +95,7 @@ Every TypeScript / TSX file under `src/` is kept under ~300 lines (current maxim
 
 ---
 
-## 3. Canonical URL Map & Auth Guard Placeholder
+## 4. Canonical URL Map & Auth Guard Placeholder
 
 | Prefix / Route | Screen | Guard |
 | :--- | :--- | :--- |
