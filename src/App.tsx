@@ -12,7 +12,9 @@ import OrderHistoryView from './roles/customer/pages/OrderHistoryView';
 import { CustomerDiscoverPage } from './roles/customer/pages/CustomerDiscoverPage';
 import { CustomerShopDetailPage } from './roles/customer/pages/CustomerShopDetailPage';
 import { CustomerFavouritesPage } from './roles/customer/pages/CustomerFavouritesPage';
-import AddProductModal from './components/shopkeeper/AddProductModal';
+import AddProductModal from './roles/shopkeeper/components/AddProductModal';
+import { ShopkeeperDashboardPage } from './roles/shopkeeper/pages/ShopkeeperDashboardPage';
+import { ShopkeeperProfilePage } from './roles/shopkeeper/pages/ShopkeeperProfilePage';
 import { AppProvider, useAppContext } from './app/AppContext';
 import { Icon } from './shared/Icon';
 import { nav, photo } from './shared/media';
@@ -683,7 +685,7 @@ function AppShell() {
     {heading('Wholesale Bulk Catalogue','Standard sack & case wholesale rates for merchants')}
     {productCards()}
   </>
-) : role!=='Customer'&&page!=='Account'?<><div className="page-heading"><div><div className="eyebrow">OOK MART FOR BUSINESS</div><h1>Your business, at a glance.</h1><p>Welcome back. Here’s what’s happening at {role==='Shopkeeper'||role==='Retail Shopkeeper'?'Sharma General Store':role==='Wholesale Shopkeeper'||role==='Wholesaler / Distributor'?'Bharat Wholesale Traders':'Prakash Foods Pvt. Ltd.'}.</p></div><button className="primary" onClick={()=>setModal('Add product')}>Add product <Icon name="plus" size={17}/></button></div><div className="metric-grid">{[['Revenue today','₹24,580','12.8% from yesterday'],['Active orders','28','8 awaiting fulfilment'],['Products in stock','342','12 running low'],['Business customers','186','6 new this week']].map(([a,b,c])=><div className="metric" key={a}><Icon name="chart"/><p>{a}</p><h2>{b}</h2><small>{c}</small></div>)}</div>{heading('Recent orders','Manage your latest customer orders')}<div className="data-table"><div className="table-row table-head"><span>Order / Customer</span><span>Amount</span><span>Status</span><span>Action</span></div>{['Ananya Sharma','Sri Balaji Stores','Priya Nair','Aarav Patel'].map((n,i)=><div className="table-row" key={n}><span><strong>#OOK-{1042+i}</strong><small>{n}</small></span><span>₹{[845,12450,1320,4580][i]}</span><span className="status"> {i===0?'New order':'Processing'}</span><button className="text-button" onClick={()=>notify('Order marked ready for fulfilment')}>Mark ready <Icon name="check" size={15}/></button></div>)}</div>{heading('Your product catalogue','Keep your inventory fresh and up to date')}{productCards()}</>:
+) : role!=='Customer'&&page!=='Account'?<ShopkeeperDashboardPage />:
  <>
  {(page==='Discover'||page==='Nearby shops')&&<CustomerDiscoverPage />}
  {page==='Smart Cart AI'&&<SmartAiBasket shops={shops} products={products} onSelectShopAndCart={(s, items) => { setSelectedShop(s); items.forEach(it => { for (let i = 0; i < it.qty; i++) add(it.name); }); notify(`Loaded ${items.length} items from ${s.name} into cart!`); go('Cart'); }} notify={notify} onOpenQualityModal={(name) => setQualityModalProduct(name)} />}
@@ -1054,23 +1056,25 @@ function AppShell() {
 
       <p className="account-demo">Ook Mart Delivery Fleet Partner App · Panipat v2.4</p>
     </section>
-  ) : role === 'Shopkeeper' || role === 'Retail Shopkeeper' || role === 'Wholesale Shopkeeper' || role === 'Wholesaler / Distributor' ? (
+  ) : role === 'Shopkeeper' || role === 'Retail Shopkeeper' ? (
+    <ShopkeeperProfilePage />
+  ) : role === 'Wholesale Shopkeeper' || role === 'Wholesaler / Distributor' ? (
     <section className="merchant-profile">
       <div className="mp-hero-card">
         <div className="mp-hero-top">
           <span className="mp-avatar">
-            {role.startsWith('Whole') ? 'BA' : 'RS'}
+            BA
           </span>
           <div className="mp-identity">
             <div className="mp-title-row">
-              <h1>{role.startsWith('Whole') ? (authName || 'Bharat Aggarwal') : (authName || 'Ramesh Sharma')}</h1>
+              <h1>{authName || 'Bharat Aggarwal'}</h1>
               <span className="mp-verified-badge"><Icon name="shield" size={12}/> Business Verified</span>
             </div>
             <p className="mp-sub">
-              <span>{role.startsWith('Whole') ? '📦 Bharat Wholesale Traders' : '🏪 Sharma General Store'}</span>
+              <span>📦 Bharat Wholesale Traders</span>
             </p>
             <div className="mp-hub-tag">
-              <Icon name="pin" size={12}/> {role.startsWith('Whole') ? 'GT Road, Panipat · GST: 06BBBBB1111B1Z2' : 'Model Town, Panipat · GST: 06AAAAA0000A1Z5'}
+              <Icon name="pin" size={12}/> GT Road, Panipat · GST: 06BBBBB1111B1Z2
             </div>
           </div>
         </div>
@@ -1078,15 +1082,15 @@ function AppShell() {
 
       <div className="dp-scorecard">
         <div className="dp-score-item">
-          <div className="dp-score-val">₹{role.startsWith('Whole') ? '1,84,000' : '24,580'}</div>
+          <div className="dp-score-val">₹1,84,000</div>
           <div className="dp-score-lbl">Today's Sales</div>
         </div>
         <div className="dp-score-item">
-          <div className="dp-score-val">{role.startsWith('Whole') ? '42' : '28'}</div>
+          <div className="dp-score-val">42</div>
           <div className="dp-score-lbl">Active Orders</div>
         </div>
         <div className="dp-score-item">
-          <div className="dp-score-val">{role.startsWith('Whole') ? '86' : '342'}</div>
+          <div className="dp-score-val">86</div>
           <div className="dp-score-lbl">Products</div>
         </div>
         <div className="dp-score-item">
