@@ -1,5 +1,5 @@
 import { useAppContext } from '../../../app/AppContext';
-import ShopMap from '../../../ShopMap';
+import ShopMap from '../../../shared/ShopMap';
 import { Icon } from '../../../shared/Icon';
 import { photo } from '../../../shared/media';
 import { SectionHeading } from '../../../shared/SectionHeading';
