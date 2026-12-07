@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { installDeterministicHarness, printInterceptedUrls } from './networkStubs';
 
 async function attachErrorListeners(page: Page) {
   const pageErrors: string[] = [];
@@ -22,28 +23,13 @@ async function assertCleanErrors(pageErrors: string[], consoleErrors: string[]) 
   expect(consoleErrors, `Console errors: ${consoleErrors.join('\n')}`).toEqual([]);
 }
 
-async function screenshotMaskLocators(page: Page): Promise<Locator[]> {
-  return [
-    page.locator('img[src*="unsplash.com"]'),
-    page.locator('.hero-photo'),
-    page.locator('img[src*="qrserver.com"]'),
-    page.locator('iframe[src*="openstreetmap.org"]'),
-    page.locator('.delivery-map-canvas'),
-    page.locator('.live-location-banner p'),
-    page.locator('.calc-hero-badge p'),
-    page.locator('.live-gps-active-strip'),
-    page.locator('div[style*="monospace"]'),
-  ];
-}
-
 async function snap(page: Page, name: string) {
   await page.locator('.toast').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
   if (!name.includes('modal')) {
     await page.evaluate(() => window.scrollTo(0, 0));
   }
-  const mask = await screenshotMaskLocators(page);
+  // Zero masks: all external media, tiles, QR tokens, clock & location are deterministic
   await expect(page).toHaveScreenshot(`${name}.png`, {
-    mask,
     fullPage: false,
   });
 }
@@ -66,6 +52,16 @@ async function switchRoleViaAccount(page: Page, roleLabel: 'Customer' | 'Shopkee
 }
 
 test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
+  let interceptedUrls = new Set<string>();
+
+  test.beforeEach(async ({ page, context }) => {
+    interceptedUrls = await installDeterministicHarness(page, context);
+  });
+
+  test.afterEach(async ({}, testInfo) => {
+    printInterceptedUrls(testInfo.title, interceptedUrls);
+  });
+
   test('Landing & Auth pages and shared modals', async ({ page }) => {
     const { pageErrors, consoleErrors } = await attachErrorListeners(page);
 

@@ -24,6 +24,11 @@ export default defineConfig({
     timezoneId: 'Asia/Kolkata',
     locale: 'en-IN',
     reducedMotion: 'reduce',
+    geolocation: { latitude: 29.3885, longitude: 76.9652 },
+    launchOptions: {
+      // Physically disable DNS resolution for all hosts except localhost/127.0.0.1
+      args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'],
+    },
   },
   webServer: {
     command: 'npm run dev',
