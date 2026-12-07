@@ -1,0 +1,49 @@
+---
+description: Authoritative engineering, database, security, payment, GST, ads, localization, and workflow rules for Ook Mart.
+---
+
+# Ook Mart Workspace Rules
+
+> Derived from `docs/PRODUCT_SPEC.md` and `docs/PLAN.md`. Follow these rules on every change.
+
+## 1. Money, Server Authority & Payments
+- **Money as Integer Paise**: Store and compute all monetary values as integer paise (`BIGINT` / `NUMBER(19,0)`, 1 INR = 100 paise). Store discount and GST rates as integer basis points (`*_bps`, e.g., `500` = 5.00%). Never store money as floats/`REAL`.
+- **Server-Side Calculations**: All bill totals, line subtotals, discount allocations, GST tax breakups, stock checks/decrements, delivery fees, and tier calculations must run on the server and be covered by automated tests. Never trust client-sent totals.
+- **Payment Authorization Rule**: Only a shopkeeper confirmation (`ManualConfirm`) or a verified payment-provider callback (`PaymentProvider`) may transition a bill to `paid` and lock it (`is_immutable = 1`). A customer must never be able to mark their own bill `paid`.
+- **Stock Reservation & Walk-In Rule**: Reserve stock (with expiry) when a payment QR is created and release on expiry/cancel; decrement stock atomically on `paid`. Customer online orders enforce stock strictly. Shopkeeper walk-in bills must never fail on stale stock: record the sale, clamp `stock_qty` at `0`, and log a `stock-discrepancy` audit event.
+
+## 2. GST & Invoice Rules
+- **Inclusive Retail Pricing**: Retail prices (`sell_paise`, `mrp_paise`) are tax-inclusive; compute GST by back-calculation (`round(net_incl * gst_bps / (10000 + gst_bps))`).
+- **Pre-Tax Line Discount**: Allocate bill/tier discounts per line before computing tax.
+- **Tax Split & Wholesale Flag**: Store `state_code` (2 chars derived from GSTIN) on `shop_store` to compute `CGST + SGST` (intra-state) vs `IGST` (inter-state). Wholesale order lines (`ws_order_line`) carry `price_incl_tax` (`0/1`).
+- **Invoice Numbering**: Use a per-shop, per-financial-year consecutive `bill_no` (`<= 16` characters).
+- **Legal Disclaimer**: Composition-scheme Bill of Supply and e-Invoicing remain open items marked `CA review required`. Never claim statutory legal compliance in code, UI, or docs.
+
+## 3. Oracle-Portable Database & Migration Rules
+- **Query Builder & Pool**: Use Knex.js behind a typed repository/transaction layer (`pool.max <= 20`). Local dev uses PostgreSQL 18.3; production target is Oracle Autonomous Database via `node-oracledb` Thin mode.
+- **Migrations Only**: All schema changes must go through numbered, idempotent migration files (`schema_migr`). Never auto-create/alter tables inside request handlers.
+- **Oracle-Portability Constraints**:
+  - Never use Oracle reserved words (`user`, `order`, `comment`, `level`, `size`, `date`, `time`, `status`, `type`, `number`, `role`, `online`, `offline`, `access`, `file`, `check`, `group`, `index`, `values`, `session`) as table, column, constraint, or index names.
+  - Keep every identifier (table, column, constraint, index) `<= 30` characters.
+  - Never rely on `''` vs `NULL` distinction (Oracle treats empty string as `NULL`).
+  - Store timestamps in UTC (`*_utc`) and booleans as `0/1` integer with `CHECK (col IN (0, 1))`.
+  - Use one consistent ID strategy (`CHAR(36)` UUID/ULID).
+  - Never filter, sort, group, or index `TEXT` columns (they map to Oracle `CLOB`).
+  - No PostGIS or engine-specific geo/FTS: store `lat_dec`/`lng_dec` (`DECIMAL(9,6)`), filter via SQL bounding box, compute Haversine in app code.
+  - Driver document expiry is derived at request time (`expires_utc > NOW_UTC`), not stored as a status.
+
+## 4. Security, RBAC, Secrets & AI
+- **No Secrets in Repo or Client**: Never commit API keys, passwords, or `.env` files, and never print secret values in logs or responses. Keep secrets exclusively in server-side env vars.
+- **Auth & Ownership on Every Endpoint**: Require authentication, role checks, and resource ownership checks on every non-public API endpoint. Wholesalers (`store_kind = 'wholesale'`) are invisible to regular customers.
+- **Prod Fail-Safe**: Refuse to start in `NODE_ENV=production` if dev auth/seed flags or seed data are present, or if `CORS_ALLOWED_ORIGINS` is unset.
+- **Gemini Server-Side Only**: Call Gemini only from server code. Catalog matching normalizes brand/name/qty/unit (`NOT NULL` columns) and checks `barcode_ean` / global catalog first (`"Is this the product?"` confirm step); shopkeeper confirms AI-suggested HSN/GST. `ground_html` stays `NULL` and unpersisted until Google Search grounding display terms are verified.
+
+## 5. Ads, Localization & Code Structure
+- **Ads (AdMob Only)**: Use Google AdMob only on Capacitor native builds via one config-driven `<AdSlot />` component (`1` on Customer Home, `3` configurable on Payment-Success). Render nothing (`null`) on Web. Never show ads on Payment QR, Bill Verification, or Shopkeeper/Driver/Wholesaler/Admin dashboards. Always label `"Advertisement"`, separate from receipts/buttons, load after receipt content, collapse on error, and follow UMP consent.
+- **Localization**: Place all user-facing text in English (`en`) and Hindi (`hi`) localization files; avoid hardcoded UI copy in new/migrated screens.
+- **File Size & Refactoring**: Keep source files concise and modular (target `<= 300` lines per file). Refactors must preserve behavior cleanly (no silent behavior changes).
+- **Git & Scope Discipline**: Ignore `expo-app/` unless explicitly asked. Never alter `server/` during frontend-only refactors. Commit after each completed work package.
+
+## 6. Communication & Verification Protocol
+- **Ask Before Assuming**: If requirements or product decisions are ambiguous, ask the user before assuming.
+- **Mandatory Task Report**: End every finished task with: (1) **what changed**, (2) **how to run it**, (3) **actual verification results** (never assumptions), (4) **what is untested**, and (5) **open questions**.
