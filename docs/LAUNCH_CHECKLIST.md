@@ -1,0 +1,60 @@
+# Ook Mart — Pre-Launch Compliance & Operations Checklist
+
+> **Disclaimer**: This checklist tracks operational, security, and regulatory readiness items prior to public production release. Tax and legal items marked **CA review required** or **Legal review required** must be signed off by qualified professionals; this repository does not claim statutory compliance by default.
+
+---
+
+## 1. India Telecom & SMS OTP Compliance (DLT)
+- [ ] Select production SMS OTP provider (e.g., MSG91, Twilio India, Kaleyra, Gupshup).
+- [ ] Complete **TRAI DLT (Distributed Ledger Technology)** Principal Entity registration on an operator portal (Jio/Airtel/Vodafone Idea/BSNL).
+- [ ] Register Sender ID (Header) and exact OTP SMS **Content Templates** with DLT Template IDs.
+- [ ] Configure `SMS_PROVIDER`, `DLT_ENTITY_ID`, `DLT_TEMPLATE_ID` in production server environment only.
+- [ ] Confirm dev fixed OTP (`123456`) and `ALLOW_DEV_AUTH` are impossible in `NODE_ENV=production` (enforced by startup guard).
+
+## 2. Payment Gateway KYC & Webhooks
+- [ ] Complete merchant/aggregator KYC for chosen gateway (e.g., Razorpay / Cashfree / PayU) — PAN, GSTIN, Bank Cancelled Cheque, Business Registration, Live Website/App Privacy & Refund Policy URLs.
+- [ ] Implement and verify HMAC webhook signature verification (`PaymentProvider` production adapter in `WP-13+`).
+- [ ] Verify settlement routing / sub-merchant split compliance (RBI Payment Aggregator guidelines) if platform collects funds on behalf of shops.
+
+## 3. GST, Tax Formats & Financial Governance *(CA Review Required)*
+- [ ] **CA review required**: Validate `gst` Tax Invoice template (GSTIN, 16-char max per-shop consecutive FY invoice number, HSN/SAC codes, CGST+SGST vs IGST place-of-supply logic, tax-inclusive back-calculation rounding rules).
+- [ ] **CA review required**: Validate `local` (non-GST unregistered merchant) receipt format so it does not misrepresent tax collection.
+- [ ] **CA review required**: Confirm whether **Composition Scheme ("Bill of Supply")** support is needed for eligible small shopkeepers.
+- [ ] **CA review required**: Confirm **e-Invoicing (IRP / IRN / QR)** and **TCS (Section 52 CGST)** obligations for e-commerce operators before enabling online payment collection.
+
+## 4. Account Deletion & Statutory Invoice Retention
+- [ ] Provide self-service **Delete Account** workflow in Customer, Shopkeeper, Driver, and Wholesaler profiles (and via web URL for Google Play / Apple App Store policies).
+- [ ] **Personal Data Anonymization vs Tax Retention**:
+  - Anonymize personal profile identifiers (`full_name` -> `Deleted User`, clear `phone_e164`/`email_addr`/saved addresses, deactivate `cust_qr_token`, delete unrequired KYC docs after legal hold).
+  - **Retain immutable `bill_doc`, `bill_line`, `bill_payment`, and `ws_order` tax/accounting records** for statutory GST retention period (typically 6–8 years under GST law — **CA/Legal review required**) linked to anonymized customer IDs.
+
+## 5. Rate Limiting, Auth & Security Hardening
+- [ ] Add strict rate limiting on `/api/auth/otp/request` (per phone & per IP, cooldown + daily cap) and `/api/auth/otp/verify` (lockout after N failed attempts).
+- [ ] Add global API rate limiting (`express-rate-limit` or reverse-proxy limits) and request body size caps.
+- [ ] Enforce **CORS allowlist** from `CORS_ALLOWED_ORIGINS` env var (API refuses to start in `NODE_ENV=production` if unset; no `*` wildcard).
+  - Include production web origin(s) (e.g., `https://app.ookmart.in`) **plus Capacitor native WebView origins** observed from `capacitor.config.ts` & Capacitor 8 platform defaults:
+    - **Android** (`server.androidScheme: 'https'`, default `hostname: 'localhost'`): `https://localhost`
+    - **iOS** (default `iosScheme: 'capacitor'`, default `hostname: 'localhost'`): `capacitor://localhost`
+    - *(If `server.hostname` is changed in `capacitor.config.ts`, update these allowlisted origins to match `https://<hostname>` and `capacitor://<hostname>`.)*
+- [ ] Rotate all previously exposed development/gateway keys and store secrets only in environment variables / secret manager.
+- [ ] Confirm private KYC document storage (`storage/private_docs/` or private S3/OCI bucket) has public access blocked and short-lived signed/authenticated downloads only.
+- [ ] Enable HTTPS/TLS everywhere (reject plain HTTP in production mobile builds).
+
+## 6. Database Backups & Oracle Always Free Limits
+- [ ] **Oracle Always Free Autonomous Database Limits**:
+  - **Inactivity Auto-Stop**: Oracle Always Free Autonomous Databases are automatically stopped after **7 consecutive days of inactivity** (no connections/activity) and may be reclaimed if stopped/idle past Oracle's grace period (e.g., ~90 days). Set up a lightweight health ping / cron or upgrade before launch.
+  - **Backup/Restore Limitation**: Oracle Always Free does **not** allow manual on-demand backups or self-service point-in-time restore without upgrading to a paid tier.
+- [ ] Schedule automated logical exports (`pg_dump` for PostgreSQL or Data Pump / logical backup script) to encrypted off-host storage and test restore drills before launch.
+- [ ] Keep DB connection pool size `<= 20` per API instance.
+
+## 7. Monitoring, Alerting & Error Tracking
+- [ ] Set up uptime checks on `GET /api/health` (including DB connectivity check).
+- [ ] Configure structured server logging (request ID, status, latency, **zero PII/OTP/secrets in logs**) and centralized log retention.
+- [ ] Configure error tracking (e.g., Sentry) and alerts for payment/stock-discrepancy audit events, 5xx spikes, and DB pool exhaustion.
+
+## 8. App Store & Google Play Developer Accounts & AdMob Disclosures
+- [ ] Register **Google Play Console** developer account & **Apple Developer Program** account (DUNS/organization verification if publishing under business entity).
+- [ ] Verify **AdMob** plugin compatibility with Capacitor version, configure production AdMob App ID & Ad Unit IDs in release env only, and enable **Google UMP Consent SDK**.
+- [ ] Complete **Google Play Data Safety** form accurately declaring Google Mobile Ads SDK data (Approximate IP location, Advertising ID/App Set ID, App interactions, Diagnostics) + Location + Account deletion URL.
+- [ ] Complete **Apple App Store Privacy Nutrition Labels** + Info.plist usage descriptions (`NSLocationWhenInUseUsageDescription`, `NSCameraUsageDescription` for QR scanner, `NSUserTrackingUsageDescription` if ATT enabled).
+- [ ] Publish final **Privacy Policy** (including DPDP Act Data Fiduciary & Grievance Officer details + AdMob notice) and **Terms of Service** on a public HTTPS URL.
