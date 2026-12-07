@@ -17,6 +17,8 @@ import { CustomerFavouritesPage } from './roles/customer/pages/CustomerFavourite
 import AddProductModal from './roles/shopkeeper/components/AddProductModal';
 import { ShopkeeperDashboardPage } from './roles/shopkeeper/pages/ShopkeeperDashboardPage';
 import { ShopkeeperProfilePage } from './roles/shopkeeper/pages/ShopkeeperProfilePage';
+import { WholesalerDashboardPage } from './roles/wholesaler/pages/WholesalerDashboardPage';
+import { WholesalerProfilePage } from './roles/wholesaler/pages/WholesalerProfilePage';
 import { AppProvider, useAppContext } from './app/AppContext';
 import { Icon } from './shared/Icon';
 import { nav, photo } from './shared/media';
@@ -479,45 +481,7 @@ function AppShell() {
 ) : role==='Delivery Guy'&&page!=='Account' ? (
   <DriverDispatchPage />
 ) : role==='Wholesale Shopkeeper'&&page!=='Account' ? (
-  <>
-    <div className="page-heading">
-      <div>
-        <div className="eyebrow">OOK MART B2B WHOLESALE</div>
-        <h1>Wholesale Supply & Bulk Trading</h1>
-        <p>Welcome back, Bharat ji. Bharat Wholesale Traders, Panipat Hub.</p>
-      </div>
-      <button className="primary" onClick={()=>setModal('Add product')}>Add bulk SKU <Icon name="plus" size={17}/></button>
-    </div>
-    <div className="metric-grid">
-      {[
-        ['B2B Volume today','₹1,42,800','18.4% from last week'],
-        ['Retailer orders','18','4 ready for truck dispatch'],
-        ['Bulk inventory','850 sacks','Wheat, Rice & Oil in stock'],
-        ['Partner Stores','34 shops','Active Panipat accounts']
-      ].map(([a,b,c])=><div className="metric" key={a}><Icon name="chart"/><p>{a}</p><h2>{b}</h2><small>{c}</small></div>)}
-    </div>
-    {heading('Pending wholesale restock requests','Retail stores requesting bulk supply')}
-    <div className="data-table">
-      <div className="table-row table-head">
-        <span>Retail Shop</span>
-        <span>Bulk Items</span>
-        <span>Invoice Amount</span>
-        <span>Action</span>
-      </div>
-      {[
-        ['Sharma General Store','10x 50kg Atta, 5x 15L Oil','₹42,500'],
-        ['Sri Balaji Stores','20x 25kg Basmati Rice','₹38,200'],
-        ['Aggarwal Daily Needs','15x Sugar Quintal Bags','₹62,100']
-      ].map(([shop,items,amt])=><div className="table-row" key={shop}>
-        <span><strong>{shop}</strong><small>{items}</small></span>
-        <span>{items}</span>
-        <span><strong>{amt}</strong></span>
-        <button className="text-button" onClick={()=>notify(`GST invoice generated for ${shop}`)}>Dispatch & Bill <Icon name="check" size={15}/></button>
-      </div>)}
-    </div>
-    {heading('Wholesale Bulk Catalogue','Standard sack & case wholesale rates for merchants')}
-    {productCards()}
-  </>
+  <WholesalerDashboardPage />
 ) : role!=='Customer'&&page!=='Account'?<ShopkeeperDashboardPage />:
  <>
  {(page==='Discover'||page==='Nearby shops')&&<CustomerDiscoverPage />}
@@ -536,103 +500,7 @@ function AppShell() {
   ) : role === 'Shopkeeper' || role === 'Retail Shopkeeper' ? (
     <ShopkeeperProfilePage />
   ) : role === 'Wholesale Shopkeeper' || role === 'Wholesaler / Distributor' ? (
-    <section className="merchant-profile">
-      <div className="mp-hero-card">
-        <div className="mp-hero-top">
-          <span className="mp-avatar">
-            BA
-          </span>
-          <div className="mp-identity">
-            <div className="mp-title-row">
-              <h1>{authName || 'Bharat Aggarwal'}</h1>
-              <span className="mp-verified-badge"><Icon name="shield" size={12}/> Business Verified</span>
-            </div>
-            <p className="mp-sub">
-              <span>📦 Bharat Wholesale Traders</span>
-            </p>
-            <div className="mp-hub-tag">
-              <Icon name="pin" size={12}/> GT Road, Panipat · GST: 06BBBBB1111B1Z2
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="dp-scorecard">
-        <div className="dp-score-item">
-          <div className="dp-score-val">₹1,84,000</div>
-          <div className="dp-score-lbl">Today's Sales</div>
-        </div>
-        <div className="dp-score-item">
-          <div className="dp-score-val">42</div>
-          <div className="dp-score-lbl">Active Orders</div>
-        </div>
-        <div className="dp-score-item">
-          <div className="dp-score-val">86</div>
-          <div className="dp-score-lbl">Products</div>
-        </div>
-        <div className="dp-score-item">
-          <div className="dp-score-val gold"><span>★</span> 4.8</div>
-          <div className="dp-score-lbl">Rating</div>
-        </div>
-      </div>
-
-      <div className="dp-menu-card">
-        <button type="button" onClick={() => go('Discover')}>
-          <Icon name="chart" size={17}/>
-          <div>
-            <strong>Store Dashboard & Orders</strong>
-            <small>Manage inventory, orders and store revenue</small>
-          </div>
-          <Icon name="chevron" size={16}/>
-        </button>
-
-        <button type="button" onClick={() => setModal('Add product')}>
-          <Icon name="plus" size={17}/>
-          <div>
-            <strong>Add New Product to Catalogue</strong>
-            <small>Upload items, update prices & stock</small>
-          </div>
-          <Icon name="chevron" size={16}/>
-        </button>
-
-        <button type="button" onClick={() => setModal('Switch account')}>
-          <Icon name="shop" size={17}/>
-          <div>
-            <strong>Switch Business Role / Account</strong>
-            <small>Customer, Shopkeeper, Delivery Partner</small>
-          </div>
-          <Icon name="chevron" size={16}/>
-        </button>
-
-        <button type="button" onClick={() => go('Landing')}>
-          <Icon name="home" size={17}/>
-          <div>
-            <strong>Welcome & Login Portal</strong>
-            <small>Return to front gateway</small>
-          </div>
-          <Icon name="chevron" size={16}/>
-        </button>
-
-        <button 
-          type="button" 
-          className="dp-logout-btn"
-          onClick={() => {
-            loginWithRole('customer');
-            go('Landing');
-            notify('Logged out of merchant account.');
-          }}
-        >
-          <Icon name="logout" size={17}/>
-          <div>
-            <strong>Log out of Store Account</strong>
-            <small>End session and return to guest mode</small>
-          </div>
-          <Icon name="chevron" size={16}/>
-        </button>
-      </div>
-
-      <p className="account-demo">Ook Mart Merchant Portal · Panipat v2.4</p>
-    </section>
+    <WholesalerProfilePage />
   ) : (
     <CustomerProfileView
       customerName={authName || 'Ananya Sharma'}
