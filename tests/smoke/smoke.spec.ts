@@ -25,6 +25,7 @@ async function assertCleanErrors(pageErrors: string[], consoleErrors: string[]) 
 async function screenshotMaskLocators(page: Page): Promise<Locator[]> {
   return [
     page.locator('img[src*="unsplash.com"]'),
+    page.locator('.hero-photo'),
     page.locator('img[src*="qrserver.com"]'),
     page.locator('iframe[src*="openstreetmap.org"]'),
     page.locator('.delivery-map-canvas'),
@@ -36,6 +37,10 @@ async function screenshotMaskLocators(page: Page): Promise<Locator[]> {
 }
 
 async function snap(page: Page, name: string) {
+  await page.locator('.toast').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+  if (!name.includes('modal')) {
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
   const mask = await screenshotMaskLocators(page);
   await expect(page).toHaveScreenshot(`${name}.png`, {
     mask,

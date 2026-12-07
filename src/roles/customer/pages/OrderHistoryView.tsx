@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CustomerOrder, customerStore } from '../../data/customerStore';
+import { CustomerOrder, customerStore } from '../../../data/customerStore';
 
 interface Props {
   onReorder: (items: { name: string; qty: number }[]) => void;
@@ -7,6 +7,7 @@ interface Props {
   onViewInvoice?: (orderNumber: string) => void;
 }
 
+// MOCK: replaced in WP-7c/WP-8c (server bill & delivery states)
 const ORDER_STEPS = [
   'Order placed',
   'Waiting for shop confirmation',

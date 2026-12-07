@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { customerStore, DepletionItem, ShoppingList } from '../../data/customerStore';
+import { customerStore, DepletionItem, ShoppingList } from '../../../data/customerStore';
 
 interface Props {
   onAddListToCart: (items: { name: string; qty: number }[]) => void;
@@ -11,6 +11,7 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
   const [depletions, setDepletions] = useState<DepletionItem[]>(() => customerStore.getDepletionItems());
   const [shoppingLists, setShoppingLists] = useState<ShoppingList[]>(() => customerStore.getShoppingLists());
   const [activeListId, setActiveListId] = useState<string>(shoppingLists[0]?.id || '');
+  // MOCK: replaced in WP-10 (server-side monthly budget & forecasts)
   const [monthlyBudget, setMonthlyBudget] = useState(8000);
   const [monthlySpent, setMonthlySpent] = useState(5420);
 

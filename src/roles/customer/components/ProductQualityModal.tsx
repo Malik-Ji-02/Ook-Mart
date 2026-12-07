@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ProductQualityInfo, customerStore } from '../../data/customerStore';
+import { ProductQualityInfo, customerStore } from '../../../data/customerStore';
 
 interface Props {
   productName: string;

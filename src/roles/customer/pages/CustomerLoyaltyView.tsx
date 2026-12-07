@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { CustomerLoyalty, customerStore } from '../../data/customerStore';
+import { CustomerLoyalty, customerStore } from '../../../data/customerStore';
 
 interface Props {
   onOpenQr: () => void;
   notify: (msg: string) => void;
 }
 
+// MOCK: replaced in WP-5 (per-shop loyalty tier thresholds & discounts)
 const ALL_TIERS = [
   { name: 'Bronze', icon: '🥉', points: 0, perk: 'Standard points (1 pt / ₹100)' },
   { name: 'Silver', icon: '🥈', points: 500, perk: '1.5x points + Free delivery above ₹399' },

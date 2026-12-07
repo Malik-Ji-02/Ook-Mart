@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { DigitalBill, customerStore } from '../../data/customerStore';
+import { DigitalBill, customerStore } from '../../../data/customerStore';
 
 interface Props {
   onReorder: (items: { name: string; qty: number }[]) => void;

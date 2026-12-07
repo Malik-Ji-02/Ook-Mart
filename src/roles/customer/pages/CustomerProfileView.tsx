@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { customerStore } from '../../data/customerStore';
+import { customerStore } from '../../../data/customerStore';
 import CustomerLoyaltyView from './CustomerLoyaltyView';
 import DigitalBillsView from './DigitalBillsView';
 import OrderHistoryView from './OrderHistoryView';

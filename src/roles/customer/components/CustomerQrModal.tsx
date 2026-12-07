@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { customerStore } from '../../data/customerStore';
+import { customerStore } from '../../../data/customerStore';
 
 interface Props {
   customerName: string;
@@ -16,6 +16,7 @@ export default function CustomerQrModal({ customerName, onClose, onSimulateScanS
     setQrToken(refreshed);
   };
 
+  // MOCK: replaced in WP-7b (shopkeeper POS scanner creates server bill)
   const handleSimulateScan = () => {
     setScanState('scanning');
     setTimeout(() => {

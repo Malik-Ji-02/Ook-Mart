@@ -1,0 +1,120 @@
+import { useAppContext } from '../../../app/AppContext';
+import { Icon } from '../../../shared/Icon';
+import { photo } from '../../../shared/media';
+
+export function ShopCardsGrid({ limit }: { limit?: number }) {
+  const { shops, search, page, saved, setSaved, shopFilter, setSelectedShop, go, setCalcShop, setModal } =
+    useAppContext();
+
+  const filtered = shops.filter(
+    (s) =>
+      (!search || s.name.toLowerCase().includes(search.toLowerCase())) &&
+      (page !== 'Favourites' || saved.includes(s.name)) &&
+      (shopFilter !== 'Free delivery' || s.fee === 'Free') &&
+      (shopFilter !== 'Top rated' || Number(s.rating) >= 4.7),
+  );
+  const displayed = limit ? filtered.slice(0, limit) : filtered;
+
+  return (
+    <div className="shop-grid">
+      {displayed.map((s) => (
+        <article className="shop-card" key={s.name}>
+          <div
+            className="shop-image"
+            onClick={() => {
+              setSelectedShop(s);
+              go('Shop');
+            }}
+          >
+            <img src={photo(s.img)} alt={s.name} />
+            <span className={'shop-badge ' + s.color}>{s.badge}</span>
+            <button
+              className={'save ' + (saved.includes(s.name) ? 'saved' : '')}
+              aria-label="Save shop"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSaved((v) => (v.includes(s.name) ? v.filter((x) => x !== s.name) : [...v, s.name]));
+              }}
+            >
+              <Icon name="heart" size={17} />
+            </button>
+            <span className="open">● Open now</span>
+          </div>
+          <div className="shop-body">
+            <div className="shop-title">
+              <h3
+                onClick={() => {
+                  setSelectedShop(s);
+                  go('Shop');
+                }}
+              >
+                {s.name}
+              </h3>
+              <span className="rating">★ {s.rating}</span>
+            </div>
+            {s.landmark && (
+              <div
+                style={{
+                  fontSize: '10px',
+                  color: '#718362',
+                  marginTop: '-2px',
+                  marginBottom: '6px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '3px',
+                }}
+              >
+                <Icon name="pin" size={11} />
+                <span>
+                  {s.landmark} (PIN {s.pincode || '132103'})
+                </span>
+              </div>
+            )}
+            <div
+              className="shop-distance-bar"
+              onClick={(e) => {
+                e.stopPropagation();
+                setCalcShop(s);
+                setModal('Distance Calculator');
+              }}
+            >
+              <span className="distance-badge">
+                <Icon name="pin" size={13} />
+                <b>{s.distance} km away</b>
+              </span>
+              <span className="calc-route-btn">Route & ETA ➔</span>
+            </div>
+            <div className="delivery-details">
+              <span>
+                <Icon name="clock" size={14} />
+                {s.time} min
+              </span>
+              <span>
+                <Icon name="truck" size={15} />
+                <b>{s.fee === 'Free' ? 'Free delivery' : s.fee + ' delivery'}</b>
+              </span>
+              <span>Min. ₹{s.min}</span>
+            </div>
+            <div className="offer">
+              <Icon name="gift" size={15} />
+              {s.offer}
+            </div>
+            <div className="shop-card-extra">
+              <span>{s.owner ? `Owner: ${s.owner} · ${s.timing || '7:30 AM–10 PM'}` : s.timing || 'Open 7:30 AM–10 PM'}</span>
+              {s.phone && (
+                <a href={`tel:${s.phone}`} className="shop-call-btn" onClick={(e) => e.stopPropagation()}>
+                  <Icon name="phone" size={12} /> Call
+                </a>
+              )}
+            </div>
+            <div className="freshness">
+              <span />
+              Inventory updated 5 min ago
+              <Icon name="shield" size={12} />
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}

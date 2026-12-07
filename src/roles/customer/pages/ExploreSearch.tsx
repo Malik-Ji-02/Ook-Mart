@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Product, Shop } from '../../data/shopDatabase';
+import { Product, Shop } from '../../../data/shopDatabase';
 
 interface Props {
   products: Product[];

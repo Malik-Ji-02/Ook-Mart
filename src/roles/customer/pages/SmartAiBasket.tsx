@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Shop, Product } from '../../data/shopDatabase';
+import { Shop, Product } from '../../../data/shopDatabase';
 
 interface Props {
   shops: Shop[];
@@ -35,6 +35,7 @@ export default function SmartAiBasket({ shops, products, onSelectShopAndCart, no
   const [hasCompared, setHasCompared] = useState(false);
 
   // Generate comparison items based on the active strategy
+  // MOCK: replaced in WP-10 (server-side city Smart Cart optimizer)
   const comparisonResults = shops.map((s, idx) => {
     let baseBasketPrice = 430 + idx * 28;
     let savings = 65 - idx * 18;
