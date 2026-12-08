@@ -1,5 +1,7 @@
+import fs from 'fs';
+import path from 'path';
 import { expect, test, type Page } from '@playwright/test';
-import { installDeterministicHarness, printInterceptedUrls } from './networkStubs';
+import { installDeterministicHarness, printInterceptedUrls, waitForStableUi } from './networkStubs';
 
 async function attachErrorListeners(page: Page) {
   const pageErrors: string[] = [];
@@ -24,13 +26,26 @@ async function assertCleanErrors(pageErrors: string[], consoleErrors: string[]) 
 }
 
 async function snap(page: Page, name: string) {
-  await page.locator('.toast').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+  await waitForStableUi(page);
   if (!name.includes('modal')) {
     await page.evaluate(() => window.scrollTo(0, 0));
+  }
+  const dumpDir = process.env.PW_DUMP_DIR;
+  if (dumpDir) {
+    fs.mkdirSync(dumpDir, { recursive: true });
+    await page.screenshot({
+      path: path.join(dumpDir, `${name}-darwin.png`),
+      fullPage: false,
+      animations: 'disabled',
+    });
+  }
+  if (process.env.PW_SKIP_SCREENSHOT_ASSERT === '1') {
+    return;
   }
   // Zero masks: all external media, tiles, QR tokens, clock & location are deterministic
   await expect(page).toHaveScreenshot(`${name}.png`, {
     fullPage: false,
+    ...(process.env.PW_ZERO_TOLERANCE === '1' ? { maxDiffPixels: 0, maxDiffPixelRatio: 0 } : {}),
   });
 }
 
@@ -60,6 +75,18 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
   test.afterEach(async ({}, testInfo) => {
     printInterceptedUrls(testInfo.title, interceptedUrls);
+  });
+
+  test('Isolated fixture database exposes exact shop and product counts', async ({ request }) => {
+    const shopsRes = await request.get('/api/shops?lat=29.3885&lng=76.9652');
+    expect(shopsRes.ok()).toBe(true);
+    const shopsJson = await shopsRes.json();
+    expect(shopsJson.shops).toHaveLength(5);
+
+    const productsRes = await request.get('/api/products');
+    expect(productsRes.ok()).toBe(true);
+    const productsJson = await productsRes.json();
+    expect(productsJson.products).toHaveLength(15);
   });
 
   test('Landing & Auth pages and shared modals', async ({ page }) => {

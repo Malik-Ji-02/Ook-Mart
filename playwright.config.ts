@@ -1,10 +1,26 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { defineConfig } from '@playwright/test';
 
 process.env.NO_PROXY = [process.env.NO_PROXY, 'localhost', '127.0.0.1'].filter(Boolean).join(',');
 process.env.no_proxy = [process.env.no_proxy, 'localhost', '127.0.0.1'].filter(Boolean).join(',');
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Prepare isolated SQLite copy outside repo and server/ BEFORE webServer launches
+if (!process.env.SQLITE_PATH) {
+  const fixturePath = path.resolve(__dirname, 'tests/fixtures/wemart.test.sqlite');
+  const tmpDbPath = path.join(os.tmpdir(), `ookmart-pw-${Date.now()}-${process.pid}.sqlite`);
+  fs.copyFileSync(fixturePath, tmpDbPath);
+  process.env.SQLITE_PATH = tmpDbPath;
+}
+
 export default defineConfig({
   testDir: './tests/smoke',
+  globalSetup: './tests/smoke/globalSetup.ts',
   timeout: 45_000,
   expect: {
     timeout: 10_000,
@@ -17,7 +33,7 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:8443',
+    baseURL: 'http://localhost:28443',
     channel: 'chrome',
     headless: true,
     viewport: { width: 430, height: 900 },
@@ -32,8 +48,16 @@ export default defineConfig({
   },
   webServer: {
     command: 'npm run dev',
-    url: 'http://localhost:8443',
+    url: 'http://localhost:28443',
     reuseExistingServer: false,
     timeout: 30_000,
+    env: {
+      ...process.env,
+      PORT: '28443',
+      API_PORT: '28444',
+      VITE_API_PROXY_TARGET: 'http://127.0.0.1:28444',
+      CORS_ALLOWED_ORIGINS: 'http://localhost:28443',
+      SQLITE_PATH: process.env.SQLITE_PATH,
+    },
   },
 });
