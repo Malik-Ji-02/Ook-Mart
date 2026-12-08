@@ -18,6 +18,8 @@ import { ShopkeeperCartQueue } from '../components/ShopkeeperCartQueue';
 import { ShopkeeperLiveControls } from '../components/ShopkeeperLiveControls';
 import { ShopkeeperPaymentModal } from '../components/ShopkeeperPaymentModal';
 import { ShopkeeperPosPanel } from '../components/ShopkeeperPosPanel';
+import { ShopkeeperSalesLedger } from '../components/ShopkeeperSalesLedger';
+import { PaymentSuccessReceiptModal } from '../../customer/components/PaymentSuccessReceiptModal';
 
 function isTodayIst(isoUtc: string | null): boolean {
   if (!isoUtc) return false;
@@ -26,9 +28,10 @@ function isTodayIst(isoUtc: string | null): boolean {
 }
 
 export function ShopkeeperDashboardPage() {
-  const { role, setModal, realtimeTick, isAuthenticated } = useAppContext();
+  const { role, setModal, realtimeTick, isAuthenticated, notify } = useAppContext();
   const { t, formatPaise } = useI18n();
-  const [tab, setTab] = useState<'overview' | 'pos' | 'controls'>('overview');
+  const [tab, setTab] = useState<'overview' | 'pos' | 'ledger' | 'controls'>('overview');
+  const [receiptBill, setReceiptBill] = useState<BillDocDto | null>(null);
   const [shop, setShop] = useState<{
     id: string;
     storeName: string;
@@ -118,6 +121,9 @@ export function ShopkeeperDashboardPage() {
         <button type="button" className={tab === 'pos' ? 'primary' : 'outline'} onClick={() => setTab('pos')}>
           {t('pos.tabBuilder')}
         </button>
+        <button type="button" className={tab === 'ledger' ? 'primary' : 'outline'} onClick={() => setTab('ledger')}>
+          {t('pos.tabLedger')}
+        </button>
         <button type="button" className={tab === 'controls' ? 'primary' : 'outline'} onClick={() => setTab('controls')}>
           {t('pos.tabSettings')}
         </button>
@@ -184,6 +190,10 @@ export function ShopkeeperDashboardPage() {
                     <button type="button" className="text-button" onClick={() => setPaymentBill(b)}>
                       {t('pos.payQrBtn')}
                     </button>
+                  ) : (b.billState === 'paid' || b.billState === 'closed') ? (
+                    <button type="button" className="text-button" onClick={() => setReceiptBill(b)}>
+                      {t('ledger.colReceipt')}
+                    </button>
                   ) : (
                     <span style={{ fontSize: '11px', color: '#6b7a62' }}>{b.fulfillMode}</span>
                   )}
@@ -198,15 +208,32 @@ export function ShopkeeperDashboardPage() {
         </>
       )}
 
+      {tab === 'ledger' && (
+        <ShopkeeperSalesLedger
+          bills={bills}
+          onSelectReceipt={(b) => setReceiptBill(b)}
+        />
+      )}
+
       {tab === 'controls' && <ShopkeeperLiveControls />}
 
       {paymentBill && (
         <ShopkeeperPaymentModal
           bill={paymentBill}
           onClose={() => setPaymentBill(null)}
-          onPaid={() => {
+          onPaid={(paidBill) => {
             void loadDashboard();
+            setReceiptBill(paidBill);
           }}
+        />
+      )}
+
+      {receiptBill && (
+        <PaymentSuccessReceiptModal
+          bill={receiptBill}
+          onClose={() => setReceiptBill(null)}
+          notify={notify}
+          showAdPlaceholder={false}
         />
       )}
     </>

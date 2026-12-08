@@ -1,4 +1,4 @@
-# Ook Mart — Frontend & Server Modular Architecture (Post Phase A / WP-6)
+# Ook Mart — Frontend & Server Modular Architecture (Post Phase B / WP-7d)
 
 > **Reference**: [PLAN.md](./PLAN.md) · [PROGRESS.md](./PROGRESS.md) · [DECISIONS.md](./DECISIONS.md) · [BASELINE.md](./BASELINE.md) · [DEAD_CODE.md](./DEAD_CODE.md) · [STOPGAPS.md](./STOPGAPS.md)
 
@@ -25,20 +25,21 @@ src/
 ├── i18n/
 │   ├── I18nContext.tsx           # Locale state (`en` | `hi`), DOM/HTML lang sync, English fallback lookup
 │   ├── format.ts                 # Intl formatters for INR (paise -> ₹) and `Asia/Kolkata` dates/times
-│   ├── en.json / hi.json         # 262 EN/HI translation keys across shared shell, auth, customer, shopkeeper & modals
+│   ├── en.json / hi.json         # 536 EN/HI translation keys across shared shell, auth, customer, shopkeeper, POS, cart, payments & receipts
 │   └── types.ts                  # Typed translation keys & locale codes
 ├── data/
-│   ├── customerMockData.ts       # Legacy guest/unmigrated mock datasets (orders/bills/planner pending WP-7..WP-10)
-│   ├── customerStore.ts          # LocalStorage cart/order/QR guest stopgap (pending WP-7b/7c)
+│   ├── billingApi.ts             # Typed clients for `/api/bills/preview`, `/api/me/bills*`, `/api/me/addresses*`, `/api/shop/bills*`, `/api/shop/customer-lookup`
+│   ├── customerMockData.ts       # Guest/unmigrated datasets pending WP-8/WP-10 (planner/lists/quality fallback; orders/bills migrated)
+│   ├── customerStore.ts          # Read-only 50-bill offline cache (`ook_offline_bills_cache_v1`, purged on logout) + loyalty/lists/guest QR
 │   ├── customerTypes.ts          # Customer domain types
 │   ├── panipatSeedData.ts        # Offline fallback seed coordinates/items when `/api/public/*` fails offline
 │   └── shopDatabase.ts           # Live PG `/api/public/*`, `/api/shop/*`, `/api/me/tiers`, `/api/catalog/*` clients
 ├── roles/
 │   ├── customer/
-│   │   ├── components/           # CustomerQrModal (/api/me/qr-token), ProductQualityModal (/api/public/catalog/* + report), ShopCardsGrid, ShopCartGroupCard, CheckoutSummaryCard
+│   │   ├── components/           # AddressPickerSection, CheckoutSummaryCard, CustomerPaymentModal, CustomerQrModal, PaymentSuccessReceiptModal, ProductQualityModal, ShopCardsGrid, ShopCartGroupCard
 │   │   └── pages/                # CustomerDiscoverPage, CustomerShopDetailPage, CustomerFavouritesPage, ExploreSearch, SmartAiBasket, MultiShopCart, CustomerLoyaltyView, HouseholdPlannerView, OrderHistoryView, CustomerProfileView, DigitalBillsView
 │   ├── shopkeeper/
-│   │   ├── components/           # AddProductModal (match-confirm -> enrich -> HSN/GST tax confirm), ShopkeeperLiveControls
+│   │   ├── components/           # AddProductModal, ShopkeeperCartQueue, ShopkeeperLiveControls, ShopkeeperPaymentModal, ShopkeeperPosPanel, ShopkeeperSalesLedger, ShopkeeperUpiSettings
 │   │   └── pages/                # ShopkeeperDashboardPage, ShopkeeperProfilePage
 │   ├── driver/
 │   │   ├── components/           # DriverWalletAndDocs, EarningsDaywiseSection, EarningsMonthlySection, EarningsIcon, RouteBottomSheet, renderLeafletRoutes
@@ -46,32 +47,35 @@ src/
 │   │   └── pages/                # DriverDispatchPage, DriverRoutePage, DriverEarningsPage, DriverProfilePage
 │   └── wholesaler/
 │       └── pages/                # WholesalerDashboardPage, WholesalerProfilePage
-└── shared/                       # AppModals, AuthPage, DeliveryLocationModal, DesktopSidebar, DesktopTopbar, DistanceCalculatorModal, Icon, LandingPage, MobileBottomNav, MobileHeader, ProductCardsGrid, SectionHeading, ShopMap, media
+└── shared/                       # AppModals, AuthPage, DeliveryLocationModal, DesktopSidebar, DesktopTopbar, DistanceCalculatorModal, Icon, LandingPage, LocalQrCode, MobileBottomNav, MobileHeader, ProductCardsGrid, QrScannerModal, SectionHeading, ShopMap, media
 
 server/
-├── index.ts                      # Express API + CORS allowlist + rate limits + envGuard + mounted WP-3..WP-6 routers (+ additive SQLite `/api/orders` pending WP-7)
+├── index.ts                      # Express API + CORS allowlist + rate limits + envGuard + reservation sweeper + WP-3..WP-7d routers
 ├── config/
 │   └── envGuard.ts               # Fail-closed prod startup check (secrets, CORS, ALLOW_DEV_AUTH, seed markers)
-├── db.ts / db.js                 # Legacy SQLite bootstrap (kept only for `/api/orders` until WP-7c)
+├── db.ts / db.js                 # Legacy SQLite bootstrap (disabled in prod; unused by frontend after WP-7d)
 ├── db/
 │   ├── knex.ts                   # Dialect-selectable Knex factory (`pg` local, `oracledb` Thin ready), pool<=20, UTC parsers, `withTransaction`
 │   ├── columnHelpers.ts          # Portable schema helpers (`CHAR(36)`, `BIGINT`, `SMALLINT` flags, `<=30` char identifiers)
 │   ├── rowMapper.ts              # Cross-DB normalization
 │   ├── oracleConfig.ts           # Thin-mode Oracle Always Free config from env vars only
 │   ├── oracleReservedWords.ts    # Official Oracle 23ai reserved word lint list
-│   └── migrations/               # 9 migrations (`001_users_and_roles` .. `009_catalog_enrich_job`)
+│   └── migrations/               # 10 migrations (`001_users_and_roles` .. `010_billing_and_addresses` incl. immutable bill triggers)
 ├── routes/
+│   ├── addresses.ts              # `/api/me/addresses*` customer delivery addresses w/ coordinates
 │   ├── auth.ts                   # OTP request/verify, refresh cookie rotation, logout, dev-login, `/api/me/qr-token`
+│   ├── bills.ts                  # `/api/bills/preview`, `/api/me/bills*`, `/api/shop/bills*`, `/api/shop/customer-lookup`
 │   ├── roleScopes.ts             # Route RBAC middleware (`requireAuth`, `requireRoles`, `requireShopOwner`)
 │   ├── routeInspector.ts         # Startup/test route authorization & wholesale-leak inspection helper
 │   ├── publicShops.ts            # `/api/public/config`, `/api/public/shops`, `/api/public/shops/:id`, `/api/public/search` (excludes wholesale)
-│   ├── shopOwner.ts              # `/api/shop/status`, `/api/shop/inventory*`, `/api/shop/tiers`, `/api/shop/customers/:id/tier-override`, `/api/shop/customers/:id/tier-suggestion`
+│   ├── shopOwner.ts              # `/api/shop/me`, `/api/shop/inventory*`, `/api/shop/tiers`, `/api/shop/customers/:id/tier*`, `/api/shop/tier-suggestions`
 │   ├── customerTiers.ts          # `/api/me/tiers`
-│   ├── events.ts                 # `/api/events/stream` SSE endpoint (shopkeeper + customer scoped broadcasts)
+│   ├── events.ts                 # `/api/events/stream` SSE endpoint (shop/customer scoped bills, stock, tiers)
 │   └── catalog.ts                # `/api/catalog/*` (match, attach, new-product + enrich job poll, inventory tax confirm, report inaccuracy) + `/api/public/catalog/*`
 ├── services/
 │   ├── authService.ts / otpService.ts / otpProvider.ts / tokenService.ts / rateLimiter.ts  # Auth, OTP, JWT/refresh rotation, rate limiting
 │   ├── shopService.ts / sseHub.ts / suggestionProvider.ts                                  # PG shop discovery, SSE hub, advisory tier suggestions
+│   ├── billing/                  # `moneyEngine.ts`, `stateMachine.ts`, `paymentProvider.ts`, `stockReservation.ts`, `billPersistence.ts`, `billService.ts`, `billPaymentService.ts`, `addressService.ts`
 │   └── catalogNormalizer.ts / catalogMatcher.ts / enrichWorker.ts                          # Normalizer, barcode/normalized/token matcher, Mock/LiveGemini enrichment worker
 └── repositories/                 # Domain interfaces + BaseRepo, UserRepo, ShopRepo
 
@@ -80,11 +84,12 @@ scripts/
 └── seed/                         # Deterministic UUIDv5 seed modules
 
 tests/
-├── api/                          # Auth/RBAC (`auth.test.ts`), Shops/Tiers/SSE (`shops.test.ts`), Catalog/Enricher (`catalog.test.ts`)
+├── api/                          # Auth/RBAC (`auth.test.ts`), Shops/Tiers/SSE (`shops.test.ts`), Catalog/Enricher (`catalog.test.ts`), Billing (`billing.test.ts`)
+├── billing/                      # Integer money/GST property tests (`moneyEngine.test.ts`) & GST/local/WP-11 receipt tests (`receipt.test.ts`)
 ├── catalog/                      # 40+ Indian FMCG normalization & variant distinction tests (`normalizer.test.ts`)
-├── db/                           # Schema lint + 9 migrations + TZ/constraint checks (`db.test.ts`), WP-2 seed invariants (`seed.test.ts`)
+├── db/                           # Schema lint + 10 migrations + TZ/constraint checks (`db.test.ts`), WP-2 seed invariants (`seed.test.ts`)
 ├── i18n/                         # EN/HI parity, placeholder consistency, formatters (`i18n.test.ts`)
-└── smoke/                        # Isolated Playwright E2E + deterministic visual baselines (11 tests, 25 zero-mask snapshots)
+└── smoke/                        # Isolated Playwright E2E + deterministic visual baselines (14 tests, 25 zero-mask snapshots)
 ```
 
 ---

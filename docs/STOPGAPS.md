@@ -4,7 +4,7 @@ Temporary stopgap code and prototype shortcuts preserved during incremental extr
 
 | Location | Symbol / Pattern | Description / Reason | Removed & Replaced In |
 | :--- | :--- | :--- | :--- |
-| [server/db.ts](../server/db.ts), [server/index.ts](../server/index.ts) | Legacy SQLite `/api/orders` routes | Kept temporarily only until SQLite route retirement (`LEGACY_API_ENABLED`). Frontend checkout now posts to PostgreSQL `/api/me/bills`. | **WP-7d** |
+| [server/db.ts](../server/db.ts), [server/index.ts](../server/index.ts) | Legacy SQLite `/api/orders` routes | Kept isolated behind dev-only `LEGACY_API_ENABLED` flag (returns `404` in production); unused by any frontend route after `WP-7c`/`WP-7d`. | **WP-12 / Final cleanup** |
 | [panipatSeedData.ts](../src/data/panipatSeedData.ts), [media.ts](../src/shared/media.ts), [index.html](../index.html), [DriverRoutePage.tsx](../src/roles/driver/pages/DriverRoutePage.tsx), [ShopMap.tsx](../src/shared/ShopMap.tsx) | Third-party runtime hosts (`images.unsplash.com`, `fonts.googleapis.com`, `a/b/c/d.basemaps.cartocdn.com`, `www.openstreetmap.org`) | Prototype loads external stock photos, fonts, CARTO Voyager tiles, and OSM embed iframes at runtime. | **WP-7..WP-8 / Pre-Launch** (self-hosted media/fonts + verified/contracted map tiles; see `LAUNCH_CHECKLIST.md` §9). |
 
 ## Resolved Stopgaps
@@ -19,3 +19,4 @@ Temporary stopgap code and prototype shortcuts preserved during incremental extr
 | Legacy SQLite `/api/quality` & `/api/shopkeeper/add-product` (`server/qualityEnrichment.js`) | **WP-6** | Replaced with PostgreSQL `cat_item` + `cat_enrich_job` + `/api/catalog/*` (normalized matcher, `Mock`/`LiveGemini` enricher, HSN/GST confirm, provenance + report inaccuracy). |
 | External `api.qrserver.com` QR generation (`CustomerQrModal.tsx`) | **WP-7b** | Replaced completely with local offline `<LocalQrCode />` SVG generator (`qrcode` npm package) and added `<QrScannerModal />` (`@capacitor-mlkit/barcode-scanning@^8` + web `getUserMedia`/`jsqr` + manual fallback). |
 | `customerStore.createOrder`, `DEFAULT_ORDERS` & `AppModals.tsx` `saveOrderToDatabase` (`MultiShopCart`, `OrderHistoryView`, `AppModals`) | **WP-7c** | Replaced localStorage/SQLite order adapters cleanly with server-backed `/api/bills/preview`, `/api/me/bills`, `/api/me/addresses`, and live SSE updates. |
+| `DEFAULT_BILLS` & mock `customerStore.getBills` / `saveBill` (`DigitalBillsView`) | **WP-7d** | Replaced mock bills with server-synced `paid`/`closed` bills, read-only 50-bill offline cache (`ook_offline_bills_cache_v1` cleared on logout), immutable `local`/`gst` `PaymentSuccessReceiptModal`, and `ShopkeeperSalesLedger`. |

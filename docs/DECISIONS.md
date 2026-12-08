@@ -112,3 +112,14 @@
   - Keeping external `api.qrserver.com` (rejected: leaks tokens to third-party host and fails offline).
 - **Sources**: `@capacitor-mlkit/barcode-scanning` npmjs & `@capacitor/barcode-scanner` Capacitor 8 compatibility docs (`capacitorjs.com`, verified Dec 2026 via web search).
 - **Untested Notice**: Web camera/mocked scanner and manual fallback are covered by automated UI tests; **native Android/iOS camera scanning is untested on physical device hardware**.
+
+
+## WP-7c & WP-7d: Customer Cart, Payments, Receipts & Offline Cache Decisions
+
+### D-7c.1: Proactive Client Cart Blockers Mirroring `moneyEngine` Without Failing `400` Calls
+- **Decision**: Expose `hsnConf` on public retail catalog DTOs (`server/services/shopService.ts`), block closed shops (`CustomerShopDetailPage`), and validate closed-shop, paused-delivery, minimum-delivery threshold, stock limits, and unverified GST-HSN status client-side in `MultiShopCart` *before* dispatching `POST /api/bills/preview` or `/api/me/bills`, while enforcing all checks authoritatively inside `moneyEngine.ts` and `BillService`.
+- **Why**: Keeps zero client-calculated totals/taxes while preventing doomed HTTP `400`/`409` console noise during normal basket edits.
+
+### D-7d.1: Read-Only 50-Bill Offline Cache Purged on Logout & Reserved Empty WP-11 Ad Slot
+- **Decision**: Cache only the latest 50 immutable `paid`/`closed` server `BillDocDto` records in `localStorage` (`ook_offline_bills_cache_v1`) strictly for offline read-only invoice display (`DigitalBillsView`), clear that cache (alongside legacy bill/order storage keys) inside `AppContext.logout()`, and place an empty `<section data-ad-slot-placeholder="wp-11">` `>=24px` below the customer receipt actions (zero ads rendered before WP-11).
+- **Why**: Ensures offline invoice access without ever letting cached local data mutate billing calculations or leak across user sessions, and reserves clean WP-11 spacing on Payment-Success receipts without premature ad SDK integration.

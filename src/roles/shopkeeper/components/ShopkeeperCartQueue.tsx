@@ -100,7 +100,7 @@ export function ShopkeeperCartQueue({ bills, onRefresh, onOpenPayment }: Props) 
             const totalChanged = Boolean(origSnap?.totalPaise !== undefined && origSnap.totalPaise !== bill.totalPaise);
 
             return (
-              <div key={bill.id} style={{ border: '1px solid #d9e4cb', borderRadius: '10px', padding: '12px', background: '#fbfdf9' }}>
+              <div key={bill.id} data-testid={`queue-bill-card-${bill.id}`} style={{ border: '1px solid #d9e4cb', borderRadius: '10px', padding: '12px', background: '#fbfdf9' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <div>
                     <strong style={{ fontSize: '13px', color: '#1a492c' }}>
@@ -120,12 +120,12 @@ export function ShopkeeperCartQueue({ bills, onRefresh, onOpenPayment }: Props) 
                       {isOpen ? t('common.close') : 'Manage'}
                     </button>
                     {bill.billState === 'submitted' && (
-                      <button type="button" className="primary" disabled={busyId === bill.id} onClick={() => { void handleVerify(bill); }}>
+                      <button type="button" className="primary" data-testid={`queue-verify-btn-${bill.id}`} disabled={busyId === bill.id} onClick={() => { void handleVerify(bill); }}>
                         {t('pos.verifyBtn')}
                       </button>
                     )}
                     {(bill.billState === 'verified' || bill.billState === 'payment_pending') && (
-                      <button type="button" className="primary" disabled={busyId === bill.id} onClick={() => onOpenPayment(bill)}>
+                      <button type="button" className="primary" data-testid={`queue-payqr-btn-${bill.id}`} disabled={busyId === bill.id} onClick={() => onOpenPayment(bill)}>
                         {t('pos.payQrBtn')}
                       </button>
                     )}

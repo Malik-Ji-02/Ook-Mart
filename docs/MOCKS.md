@@ -18,19 +18,18 @@ Tracked across `src/`, `server/`, `scripts/`, and `docs/`, grouped by target wor
 
 ---
 
-## Remaining Work Packages (`WP-7` .. `WP-10`)
+## Completed in Phase B (`WP-7a` .. `WP-7d`)
 
 ### WP-7a / WP-7b / WP-7c / WP-7d (Billing Engine, Shopkeeper POS, Customer Cart, Payments & Immutable Bills)
-- [gstCalculator.ts:1](../scripts/seed/gstCalculator.ts#L1) — `// TODO(WP-7a): Replace SeedCalculator with production server/services/gstCalculator.ts once WP-7a lands.`
-- [MultiShopCart.tsx:70](../src/roles/customer/pages/MultiShopCart.tsx#L70) — `// MOCK: replaced in WP-7a (server-side delivery fee, loyalty discount, and back-calculated GST)`
-- [ShopkeeperDashboardPage.tsx:14,22](../src/roles/shopkeeper/pages/ShopkeeperDashboardPage.tsx) — `// MOCK: replaced in WP-7b` (top invoice KPI figures / order counters)
-- [CustomerQrModal.tsx:44](../src/roles/customer/components/CustomerQrModal.tsx#L44) — `// MOCK: replaced in WP-7b (shopkeeper POS scanner creates server bill)`
-- [customerStore.ts:188](../src/data/customerStore.ts#L188) — `// MOCK: replaced in WP-7b (server-signed CustomerQRToken)` (guest fallback only; signed-in users fetch `/api/me/qr-token`)
-- [customerStore.ts:89](../src/data/customerStore.ts#L89) — `// TODO(WP-7c): Stopgap adapter for MultiShopCart until WP-7c replaces localStorage checkout with server cart/bill API.`
-- [MultiShopCart.tsx:35](../src/roles/customer/pages/MultiShopCart.tsx#L35) — `// MOCK: replaced in WP-7c (real multi-shop grouping & server cart validation)`
-- [customerMockData.ts:78](../src/data/customerMockData.ts#L78) — `// MOCK: replaced in WP-7c (server-side customer orders)`
-- [OrderHistoryView.tsx:10](../src/roles/customer/pages/OrderHistoryView.tsx#L10) — `// MOCK: replaced in WP-7c/WP-8c (server bill & delivery states)`
-- [customerMockData.ts:26](../src/data/customerMockData.ts#L26) — `// MOCK: replaced in WP-7d (server-issued immutable paid bills synced to offline cache)`
+- `server/services/billing/moneyEngine.ts` + `billService.ts` + `billPaymentService.ts` replaced client delivery/tax math and `gstCalculator` runtime assumptions cleanly.
+- [ShopkeeperDashboardPage.tsx](../src/roles/shopkeeper/pages/ShopkeeperDashboardPage.tsx) — Live PostgreSQL KPIs (`todayPaidSales`, pending carts, low-stock count), POS Walk-In Builder (`ShopkeeperPosPanel`), Incoming Queue (`ShopkeeperCartQueue`), UPI VPA Settings (`ShopkeeperUpiSettings`), `ShopkeeperPaymentModal`, and read-only `ShopkeeperSalesLedger`.
+- [CustomerQrModal.tsx](../src/roles/customer/components/CustomerQrModal.tsx) — Uses offline `<LocalQrCode />` SVG rendering of server `/api/me/qr-token` (`customerStore.getQrToken()` kept strictly as non-logged guest fallback).
+- `customerStore.createOrder` & `DEFAULT_ORDERS` removed completely in **WP-7c**; `MultiShopCart.tsx` + `AddressPickerSection.tsx` + `OrderHistoryView.tsx` now run end-to-end against PostgreSQL (`/api/bills/preview`, `/api/me/addresses`, `/api/me/bills`) and live SSE events.
+- `DEFAULT_BILLS` / mock `saveBill` removed cleanly in **WP-7d**; `DigitalBillsView.tsx` syncs `paid`/`closed` server bills into `customerStore` read-only 50-bill offline cache (`ook_offline_bills_cache_v1`, purged on logout), and `PaymentSuccessReceiptModal.tsx` renders immutable `local` vs `gst` receipts.
+
+---
+
+## Remaining Work Packages (`WP-8` .. `WP-10`)
 
 ### WP-8a / WP-8b / WP-8c (Driver Onboarding, Dispatch & Live Tracking)
 - [AppContext.tsx:61](../src/app/AppContext.tsx#L61) — `// MOCK: replaced in WP-8a/8b (driver runtime state)`

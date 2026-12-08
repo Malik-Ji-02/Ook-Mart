@@ -12,13 +12,15 @@
 - [ ] Confirm dev fixed OTP (`123456`) and `ALLOW_DEV_AUTH` are impossible in `NODE_ENV=production` (enforced by startup guard).
 
 ## 2. Payment Gateway KYC & Webhooks
+- [ ] **UPI Manual Confirmation vs Automated PG at Scale (`WP-7a`..`WP-7d`)**: v1 uses `ManualConfirmProvider` (merchant inspects UPI app/SMS and confirms with optional 12-digit UTR; `MockPaymentProvider` is dev-only). Before scaling beyond owner-verified manual QR, integrate a live UPI Payment Gateway (`WP-13+`) with HMAC webhook verification so bills confirm automatically without human reconciliation.
 - [ ] Complete merchant/aggregator KYC for chosen gateway (e.g., Razorpay / Cashfree / PayU) — PAN, GSTIN, Bank Cancelled Cheque, Business Registration, Live Website/App Privacy & Refund Policy URLs.
 - [ ] Implement and verify HMAC webhook signature verification (`PaymentProvider` production adapter in `WP-13+`).
 - [ ] Verify settlement routing / sub-merchant split compliance (RBI Payment Aggregator guidelines) if platform collects funds on behalf of shops.
 
 ## 3. GST, Tax Formats & Financial Governance *(CA Review Required)*
-- [ ] **CA review required**: Validate `gst` Tax Invoice template (GSTIN, 16-char max per-shop consecutive FY invoice number, HSN/SAC codes, CGST+SGST vs IGST place-of-supply logic, tax-inclusive back-calculation rounding rules).
-- [ ] **CA review required**: Validate `local` (non-GST unregistered merchant) receipt format so it does not misrepresent tax collection.
+- [ ] **CA review required**: Validate `gst` Tax Invoice template (`PaymentSuccessReceiptModal` — GSTIN, 16-char max per-shop consecutive FY invoice number, HSN/SAC codes, CGST+SGST vs IGST place-of-supply logic, tax-inclusive half-up rounding, largest-remainder pre-tax discount allocation).
+- [ ] **CA review required**: Validate `local` (non-GST unregistered merchant) receipt format so it renders zero GST/HSN/GSTIN claims.
+- [ ] **CA review required**: Confirm delivery fee GST treatment (`deliv_gst_bps` defaults to `0` / `0%` in v1) and whether **inter-state B2C retail delivery** (currently blocked in v1 to match shop `state_code`) requires different place-of-supply handling.
 - [ ] **CA review required**: Confirm whether **Composition Scheme ("Bill of Supply")** support is needed for eligible small shopkeepers.
 - [ ] **CA review required**: Confirm **e-Invoicing (IRP / IRN / QR)** and **TCS (Section 52 CGST)** obligations for e-commerce operators before enabling online payment collection.
 
@@ -62,7 +64,8 @@
 - [ ] Complete **Google Play Data Safety** form accurately declaring Google Mobile Ads SDK data (Approximate IP location, Advertising ID/App Set ID, App interactions, Diagnostics) + Location + Account deletion URL.
 - [ ] Complete **Apple App Store Privacy Nutrition Labels** + Info.plist usage descriptions (`NSLocationWhenInUseUsageDescription`, `NSCameraUsageDescription` for QR scanner, `NSUserTrackingUsageDescription` if ATT enabled).
 - [ ] Publish final **Privacy Policy** (including DPDP Act Data Fiduciary & Grievance Officer details + AdMob notice) and **Terms of Service** on a public HTTPS URL.
-- [ ] **Native-speaker Hindi review**: Review all 262 Hindi UI strings in `src/i18n/hi.json` (tracked in [I18N_REVIEW.md](./I18N_REVIEW.md)) and localize remaining un-migrated screens (`DPDP` notice, `Cart`, `Driver`, `Wholesaler`) before public launch.
+- [ ] **Native camera barcode & QR hardware test (`WP-7b`)**: `@capacitor-mlkit/barcode-scanning@^8` + Android/iOS permissions (`AndroidManifest.xml`, `Info.plist`) and web `getUserMedia`/`jsqr`/manual fallback are wired, and web/mocked scan paths are tested in E2E; **physical Android & iOS device camera scanning is untested and MUST be verified on hardware before store submission**.
+- [ ] **Native-speaker Hindi review**: Review all **536** Hindi UI strings in `src/i18n/hi.json` (tracked in [I18N_REVIEW.md](./I18N_REVIEW.md)) and localize remaining un-migrated screens (`Driver`, `Wholesaler`, secondary planner/loyalty views) before public launch.
 
 ## 9. Third-party runtime dependencies
 Network interception in Playwright (`tests/smoke/networkStubs.ts` under `--host-resolver-rules`) identified the following third-party external hosts contacted by the frontend at runtime:
@@ -73,4 +76,4 @@ Network interception in Playwright (`tests/smoke/networkStubs.ts` under `--host-
 | `fonts.googleapis.com` (+ `fonts.gstatic.com`) | Webfont stylesheets & font files (`DM Sans`, `Manrope`) | Verify production availability/privacy requirements (IP logging) or self-host WOFF2 font assets locally in the web/Capacitor bundle prior to launch. |
 | `a/b/c/d.basemaps.cartocdn.com` | CARTO Voyager raster map tiles rendered by Leaflet (`DriverRoutePage`) | Verify CARTO Basemaps terms of service for commercial mobile/web usage, required attribution strings, and rate/tile limits, or configure a contracted commercial tile provider (**WP-8**). |
 | `www.openstreetmap.org` (`export/embed.html`) | Embedded iframe map preview (`ShopMap` / Shop Detail view) | Verify OpenStreetMap Foundation tile/embed usage policy & required `© OpenStreetMap contributors` attribution before production release, or switch to an approved map SDK/tile plan (**WP-5 / WP-8**). |
-| `api.qrserver.com` | External QR code image generation for customer QR pass (`CustomerQrModal`) | Replace completely with server-issued opaque QR tokens rendered locally in-app without sending user identifiers to a third-party image service (**WP-3 / WP-7b**). |
+| `api.qrserver.com` | Previously used for customer QR image generation (`CustomerQrModal`) | **Resolved in WP-7b** (replaced completely by offline `<LocalQrCode />` SVG generator via `qrcode` npm package; zero requests hit `api.qrserver.com`). |

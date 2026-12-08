@@ -20,6 +20,7 @@ import {
 import { triggerHaptic } from './haptics';
 import { pageToPath, pathToPage } from './routes';
 import { useAppEffects } from './useAppEffects';
+import { customerStore } from '../data/customerStore';
 import { useGpsLocation } from './useGpsLocation';
 import { useI18n } from '../i18n/I18nContext';
 
@@ -139,6 +140,9 @@ function useAppState() {
     }
     go('Landing', 'customer');
     void logoutApi();
+    customerStore.clearCachedPaidBills();
+    setCart({});
+    setCartMeta({});
     setAuthUser(null);
     setAuthRoles([]);
     setRole('customer');

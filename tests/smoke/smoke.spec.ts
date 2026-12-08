@@ -660,4 +660,136 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });
+
+  test('14. WP-7d End-to-end payment QR -> read-only customer view -> confirm w/ UTR -> stock decrement -> GST receipt, ledger, Hindi & cache clear on logout', async ({ page }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+
+    // 1. Customer logs in, records stock count on first HSN-confirmed item at Verma Kirana, adds 3 units & submits
+    await switchRoleViaAccount(page, 'Customer');
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+    await page.locator('.shop-card', { hasText: 'Verma Kirana' }).first().click();
+    await expect(page).toHaveURL(/#\/customer\/shop$/);
+
+    const targetAdd = page.locator('.products button.add:not([disabled])[data-hsn-conf="true"]').first();
+    await expect(targetAdd).toBeVisible({ timeout: 10000 });
+    const targetCard = targetAdd.locator('xpath=ancestor::article');
+    const targetItemName = (await targetCard.locator('h3').textContent())?.trim() || '';
+    const beforeBadge = (await targetCard.locator('.tiny-badge').textContent()) || '';
+    const qtyBeforeMatch = beforeBadge.match(/(\d+)/);
+    const qtyBefore = qtyBeforeMatch ? Number(qtyBeforeMatch[1]) : 0;
+    expect(qtyBefore).toBeGreaterThanOrEqual(3);
+
+    await targetAdd.click();
+    await targetAdd.click();
+    await targetAdd.click();
+
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Cart' }).click();
+    await expect(page.getByTestId('cart-server-grand-total')).toBeVisible({ timeout: 10000 });
+    await page.getByTestId('submit-all-orders-btn').click();
+    await expect(page).toHaveURL(/#\/customer\/orders$/, { timeout: 10000 });
+    await expect(page.getByText(/Waiting for shopkeeper/i).first()).toBeVisible({ timeout: 10000 });
+    const firstOrderCard = page.locator('[data-testid^="customer-order-card-"]').first();
+    const orderTestId = (await firstOrderCard.getAttribute('data-testid')) || '';
+    const billId = orderTestId.replace('customer-order-card-', '');
+    expect(billId).toMatch(/^[0-9a-f-]{36}$/i);
+
+    // 2. Shopkeeper verifies THIS exact cart & generates payment QR
+    await switchRoleViaAccount(page, 'Shopkeeper');
+    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+    await page.getByTestId(`queue-verify-btn-${billId}`).click();
+    await expect(page.locator('.toast')).toContainText(/verified/i);
+    await page.getByTestId(`queue-payqr-btn-${billId}`).click();
+    await expect(page.getByTestId('shopkeeper-payment-modal')).toBeVisible();
+    await page.getByTestId('shop-generate-qr-btn').click();
+    await expect(page.locator('[data-testid="shopkeeper-payment-modal"] [data-qr-value] svg')).toBeVisible({ timeout: 10000 });
+    await closeTopModal(page);
+
+    // 3. Customer opens Payment Requested order & verifies read-only QR + NO mark-paid button
+    await switchRoleViaAccount(page, 'Customer');
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+    await page.goto('/#/customer/orders');
+    await page.getByTestId(`customer-order-card-${billId}`).click();
+    await expect(page.getByTestId('order-pay-now-btn')).toBeVisible({ timeout: 10000 });
+    await page.getByTestId('order-pay-now-btn').click();
+    const custPayModal = page.getByTestId('customer-payment-modal');
+    await expect(custPayModal).toBeVisible();
+    await expect(custPayModal.locator('[data-qr-value] svg')).toBeVisible();
+    const upiHref = await page.getByTestId('customer-upi-deeplink').getAttribute('href');
+    expect(upiHref).toMatch(/^upi:\/\/pay\?/);
+    await expect(page.getByTestId('customer-payment-waiting-note')).toBeVisible();
+    await expect(custPayModal.getByRole('button', { name: /Mark.*Paid|Confirm.*Payment|Payment Received/i })).toHaveCount(0);
+    await closeTopModal(page);
+
+    // 4. Shopkeeper confirms UPI payment w/ UTR -> sees immutable Tax Invoice receipt & Sales Ledger filters
+    await switchRoleViaAccount(page, 'Shopkeeper');
+    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+    await page.getByTestId(`queue-payqr-btn-${billId}`).click();
+    await page.getByTestId('shop-payment-received-btn').click();
+    await page.getByTestId('shop-utr-input').fill('UTR778899001122');
+    await page.getByTestId('shop-confirm-upi-btn').dblclick();
+
+    const shopReceipt = page.getByTestId('payment-success-receipt-modal');
+    await expect(shopReceipt).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('receipt-title-badge')).toContainText(/TAX INVOICE/i);
+    await expect(shopReceipt).toContainText(/UTR778899001122/);
+    await expect(shopReceipt).toContainText(/CGST/);
+    await expect(shopReceipt).toContainText(/SGST/);
+    await closeTopModal(page);
+
+    await page.getByRole('button', { name: /Sales Ledger/i }).click();
+    await expect(page.getByTestId('shopkeeper-sales-ledger')).toBeVisible();
+    await expect(page.getByTestId('shopkeeper-sales-ledger')).toContainText(/UTR778899001122/);
+    await page.getByTestId('ledger-cat-filter').selectOption('local');
+    await expect(page.getByTestId('shopkeeper-sales-ledger')).not.toContainText(/UTR778899001122/);
+    await page.getByTestId('ledger-cat-filter').selectOption('gst');
+    await expect(page.getByTestId('shopkeeper-sales-ledger')).toContainText(/UTR778899001122/);
+
+    // 5. Customer checks stock decrement, Digital Bills receipt + empty WP-11 ad container + Hindi receipt + logout cache clear
+    await switchRoleViaAccount(page, 'Customer');
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+    await page.locator('.shop-card', { hasText: 'Verma Kirana' }).locator('h3').first().click();
+    await expect(page).toHaveURL(/#\/customer\/shop$/);
+    const afterCard = page.locator('.products article', { hasText: targetItemName }).first();
+    await expect(afterCard).toBeVisible({ timeout: 10000 });
+    await expect(afterCard.locator('.tiny-badge')).toContainText(/\d+ left/i, { timeout: 10000 });
+    const afterBadge = (await afterCard.locator('.tiny-badge').textContent()) || '';
+    const qtyAfterMatch = afterBadge.match(/(\d+)/);
+    const qtyAfter = qtyAfterMatch ? Number(qtyAfterMatch[1]) : 0;
+    expect(qtyAfter).toBe(qtyBefore - 3);
+
+    await page.goto('/#/customer/account');
+    await page.getByRole('button', { name: /Digital Bills/i }).click();
+    await expect(page.getByText(/Paid Bills \(Read-Only Cache\)/i)).toBeVisible({ timeout: 10000 });
+    const cachedBeforeLogout = await page.evaluate(() => localStorage.getItem('ook_offline_bills_cache_v1'));
+    expect(cachedBeforeLogout).toBeTruthy();
+
+    await page.locator('[data-testid^="digital-bill-card-"]').first().click();
+    const custReceipt = page.getByTestId('payment-success-receipt-modal');
+    await expect(custReceipt).toBeVisible();
+    const adSlotHtml = await custReceipt.locator('[data-ad-slot-placeholder="wp-11"]').innerHTML();
+    expect(adSlotHtml).toBe('');
+    await closeTopModal(page);
+
+    // Hindi receipt check (zero horizontal overflow)
+    await page.goto('/#/landing');
+    await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
+    await page.goto('/#/customer/orders');
+    await page.getByTestId('order-view-receipt-btn').click();
+    await expect(page.getByTestId('payment-success-receipt-modal')).toBeVisible();
+    await expect(page.getByTestId('receipt-title-badge')).toContainText(/कर चालान/i);
+    const hiOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(hiOverflow).toBeLessThanOrEqual(2);
+    await closeTopModal(page);
+
+    // Restore EN + verify offline bill cache clears on logout
+    await page.goto('/#/landing');
+    await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
+    await page.goto('/#/customer/account');
+    await page.getByRole('button', { name: /Log Out/i }).click();
+    await expect(page).toHaveURL(/#\/landing$/);
+    const cachedAfterLogout = await page.evaluate(() => localStorage.getItem('ook_offline_bills_cache_v1'));
+    expect(cachedAfterLogout).toBeNull();
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
 });

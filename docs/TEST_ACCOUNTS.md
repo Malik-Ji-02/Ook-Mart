@@ -36,6 +36,8 @@
 | `Verma Kirana & General Store` | `+919000000031` | `gst` | `06TSTXM1001Z1Z...` *(mod-36 valid)* | `verified` | Yes | Yes | Platform or Own |
 
 > All 8 seeded retail shops carry a synthetic UPI VPA (`ookmartshop1@okaxis` .. `ookmartshop8@okaxis`) and default `deliv_gst_bps = 0`; each seeded customer has a default `Home` `cust_address` row in Panipat.
+>
+> **Phase B Billing Note**: `S1` (`Verma Kirana & General Store`, `gst` mode, HSN-confirmed & `ai_generated` sample items) and `S3` (`Gupta Corner Mart`, `local` zero-GST mode) allow testing both GST Tax Invoices (`S12627/000001` paid sample for Ananya) and Local Digital Receipts; Ananya's seeded `#B21A2ED6` draft (`S1`) is ready for cart/checkout walkthroughs.
 | Sharma Provision Emporium | `+919000000032` | `gst` | `06TSTXM...` | `verified` | Yes | Yes | Own Delivery Only |
 | Gupta Corner Mart | `+919000000033` | `local` | — | `verified` | Yes | Yes | Platform or Own |
 | Aggarwal Daily Needs | `+919000000034` | `local` | — | `verified` | Yes | No *(Pickup)* | Pickup |

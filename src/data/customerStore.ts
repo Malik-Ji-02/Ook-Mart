@@ -1,3 +1,4 @@
+import type { BillDocDto } from './billingApi';
 import type {
   CustomerLoyalty,
   CustomerPreferences,
@@ -8,7 +9,6 @@ import type {
   ShoppingList,
 } from './customerTypes';
 import {
-  DEFAULT_BILLS,
   DEFAULT_DEPLETION_ITEMS,
   DEFAULT_LOYALTY,
   DEFAULT_PREFERENCES,
@@ -46,15 +46,28 @@ function safeSet<T>(key: string, value: T): void {
   }
 }
 
+export const OFFLINE_BILLS_CACHE_KEY = 'ook_offline_bills_cache_v1';
+const OFFLINE_BILLS_CACHE_LIMIT = 50;
+
 export const customerStore = {
-  getBills(): DigitalBill[] {
-    return safeGet<DigitalBill[]>('ook_customer_bills', DEFAULT_BILLS);
+  getCachedPaidBills(): BillDocDto[] {
+    return safeGet<BillDocDto[]>(OFFLINE_BILLS_CACHE_KEY, []);
   },
-  saveBill(bill: DigitalBill): DigitalBill[] {
-    const list = this.getBills();
-    const updated = [bill, ...list.filter((b) => b.id !== bill.id)];
-    safeSet('ook_customer_bills', updated);
-    return updated;
+  saveCachedPaidBills(bills: BillDocDto[]): BillDocDto[] {
+    const paidOnly = bills
+      .filter((b) => b.billState === 'paid' || b.billState === 'closed')
+      .slice(0, OFFLINE_BILLS_CACHE_LIMIT);
+    safeSet(OFFLINE_BILLS_CACHE_KEY, paidOnly);
+    return paidOnly;
+  },
+  clearCachedPaidBills(): void {
+    try {
+      localStorage.removeItem(OFFLINE_BILLS_CACHE_KEY);
+      localStorage.removeItem('ook_customer_bills');
+      localStorage.removeItem('ook_customer_orders');
+    } catch {
+      // ignore storage errors
+    }
   },
 
   getLoyalty(): CustomerLoyalty {

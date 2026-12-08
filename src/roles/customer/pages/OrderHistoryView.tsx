@@ -5,8 +5,11 @@ import {
   patchCustomerBillApi,
   type BillDocDto,
 } from '../../../data/billingApi';
+import { customerStore } from '../../../data/customerStore';
 import { useAppContext } from '../../../app/AppContext';
 import { useI18n } from '../../../i18n/I18nContext';
+import { CustomerPaymentModal } from '../components/CustomerPaymentModal';
+import { PaymentSuccessReceiptModal } from '../components/PaymentSuccessReceiptModal';
 
 interface Props {
   onReorder: (items: { name: string; qty: number }[]) => void;
@@ -29,18 +32,21 @@ function parseSnapshot(raw: string | null): SnapshotData | null {
   }
 }
 
-export default function OrderHistoryView({ onReorder, notify, onViewInvoice, onPayBill }: Props) {
+export default function OrderHistoryView({ onReorder, notify }: Props) {
   const { isAuthenticated, realtimeTick } = useAppContext();
   const { t, formatRupeesFromPaise, formatIstDate } = useI18n();
   const [bills, setBills] = useState<BillDocDto[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [payingBill, setPayingBill] = useState<BillDocDto | null>(null);
+  const [receiptBill, setReceiptBill] = useState<BillDocDto | null>(null);
 
   const loadBills = useCallback(async () => {
     if (!isAuthenticated) return;
     try {
       const list = await listCustomerBillsApi();
       setBills(list);
+      customerStore.saveCachedPaidBills(list);
       setSelectedId((prev) => (prev && list.some((b) => b.id === prev) ? prev : list[0]?.id ?? null));
     } catch {
       // leave current list if offline
@@ -288,21 +294,18 @@ export default function OrderHistoryView({ onReorder, notify, onViewInvoice, onP
                   type="button"
                   className="primary"
                   data-testid="order-pay-now-btn"
-                  onClick={() => {
-                    if (onPayBill) onPayBill(selected);
-                    else notify(t('orders.state.payment_pending'));
-                  }}
+                  onClick={() => setPayingBill(selected)}
                   style={{ padding: '9px 14px', borderRadius: '8px', fontSize: '12px' }}
                 >
                   {t('orders.payNowBtn', { total: formatRupeesFromPaise(selected.totalPaise) })}
                 </button>
               )}
-              {(selected.billState === 'paid' || selected.billState === 'closed') && onViewInvoice && (
+              {(selected.billState === 'paid' || selected.billState === 'closed') && (
                 <button
                   type="button"
                   className="primary"
                   data-testid="order-view-receipt-btn"
-                  onClick={() => onViewInvoice(selected.id)}
+                  onClick={() => setReceiptBill(selected)}
                   style={{ padding: '9px 14px', borderRadius: '8px', fontSize: '12px' }}
                 >
                   {t('orders.viewReceiptBtn')}
@@ -332,6 +335,28 @@ export default function OrderHistoryView({ onReorder, notify, onViewInvoice, onP
           </div>
         )}
       </div>
+
+      {payingBill && (
+        <CustomerPaymentModal
+          bill={payingBill}
+          onClose={() => setPayingBill(null)}
+          onPaid={(paid) => {
+            setPayingBill(null);
+            setReceiptBill(paid);
+            void loadBills();
+          }}
+        />
+      )}
+
+      {receiptBill && (
+        <PaymentSuccessReceiptModal
+          bill={receiptBill}
+          onClose={() => setReceiptBill(null)}
+          notify={notify}
+          onReorder={onReorder}
+          showAdPlaceholder={true}
+        />
+      )}
     </div>
   );
 }

@@ -34,3 +34,29 @@
    - Switch to **Customer** and click **Quality** on a product card (`ProductQualityModal`).
    - Confirm an honest provenance badge renders (`AI-Generated (Unverified)`, `Shopkeeper-Confirmed HSN / Tax`, or `Admin Verified Official Data`) rather than synthetic test claims.
    - Click **Report inaccuracy** and submit -> confirm report confirmation without errors.
+
+---
+
+## 5. Shopkeeper POS, Local QR & UPI VPA Settings (`WP-7b`)
+1. Log in as **Shopkeeper** (`Ramesh Testuser` -> `Verma Kirana & General Store`).
+2. Open **Controls & UPI** -> configure a valid VPA (e.g. `vermakirana@okaxis`) -> confirm saved masked VPA & manual-verification disclaimer (`Ook Mart cannot verify UPI payments automatically in this version...`).
+3. Switch to **POS Bill Builder**:
+   - Click **Scan Customer QR** (camera scanner w/ manual token fallback e.g. `OOK-SEED-QR-001` or phone `9000000011`) -> verify customer attaches (`gold` tier).
+   - Search / tap `+` on an inventory item (`hsn_conf = 0` items show inline **Confirm HSN/GST Now** blocker in GST mode).
+   - Compare server totals between **GST Invoice Mode** and toggling discount/fulfillment -> click **Create Verified Bill** or **Create & Collect QR**.
+4. Switch to **Customer** -> click **In-Store QR Pass** -> verify offline SVG QR renders cleanly (confirm in DevTools Network tab zero requests hit `api.qrserver.com`).
+
+## 6. Server-Backed Customer Cart, Closed-Shop Guard & Shopkeeper Edit Ack (`WP-7c`)
+1. Log in as **Customer** (`Ananya Testuser`) -> open **Verma Kirana** -> add >=₹199 of HSN-confirmed items -> open **Cart**.
+2. Add a new delivery address with optional **📍 Use Map / GPS Pin** -> confirm subtotal, tier discount, delivery fee & GST are calculated exclusively by server preview -> submit order.
+3. Verify `/#/customer/orders` shows `"Waiting for shopkeeper"` immediately.
+4. Switch to **Shopkeeper** -> expand the incoming cart under **Incoming Customer Carts** (`Manage`) -> adjust quantity (`+`/`−`), click **Save Edits**, then click **Verify Bill**.
+5. Switch back to **Customer** -> verify **Orders & Live Tracking** displays the `"Edited by shopkeeper — Review changes"` diff box -> click **Accept Shopkeeper Changes**, and verify **Cancel Order** works cleanly before payment request.
+6. As **Shopkeeper**, toggle **Store Closed** -> verify Customer Shop Detail displays the closed-store banner with disabled `+ ADD` buttons (reopen store afterward).
+
+## 7. Payment Collection, Read-Only Customer Pay, Immutable Receipt, Sales Ledger & Logout Cache Purge (`WP-7d`)
+1. Submit & verify an order for **Verma Kirana** as Customer -> Shopkeeper clicks **Payment QR** -> **Generate UPI Payment QR** -> observe countdown timer & **Copy UPI Link** button (note **Regenerate QR** appears after expiry).
+2. Switch to **Customer** -> `/#/customer/orders` -> click **Pay Now** -> confirm QR + `upi://pay?...` deep link render cleanly and **verify NO "Mark Paid" button exists**.
+3. Switch back to **Shopkeeper** -> click **Payment QR** -> **Payment Received** -> confirm exact ₹ amount & enter test UTR (e.g. `UTR778899001122`) -> click **Confirm UPI Received**.
+4. Confirm **TAX INVOICE** modal opens showing `GSTIN`, `HSN`, `CGST + SGST`, `UTR`, Print & Share actions; check **Sales Ledger** tab filters (`All Dates` / `Today` / `Last 7 Days` and `GST Tax Invoices` / `Local Receipts`).
+5. As **Customer**, check Shop Detail stock decremented by ordered qty, open **Profile -> Digital Bills**, click the receipt to view immutable tax invoice + empty `WP-11` slot placeholder below actions, test **EN / हिं** switch (`कर चालान`), and verify clicking **Log Out** clears `localStorage.ook_offline_bills_cache_v1`.

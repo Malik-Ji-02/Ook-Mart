@@ -2,21 +2,26 @@
 
 > Status: All initial Hindi strings below were generated for WP-4 technical parity and **require native-speaker review** for natural tone, kirana/wholesale terminology, and Devanagari conciseness on 430px viewports.
 
-## 1. Migrated Screens (WP-4 + Part 0 Completion)
+## 1. Migrated Screens (WP-4 + Part 0 + Phase B `WP-7b..7d`)
 - Landing (`src/shared/LandingPage.tsx`) + Language toggle button (`EN / हिन्दी`)
 - Auth 3-Step OTP & Validation Errors (`src/shared/AuthPage.tsx`) + Auth Toasts (`src/app/AppContext.tsx`)
-- Role Switcher Modal (`src/shared/AppModals.tsx`)
+- Role Switcher & Basket Checkout Redirect Modals (`src/shared/AppModals.tsx`)
 - Main Navigation, Header, GPS Prompt, Cart Bar & Footer (`MobileBottomNav`, `MobileHeader`, `AppShell`)
 - Customer Home & Shop Detail (`CustomerDiscoverPage`, `CustomerShopDetailPage`, `ShopCardsGrid`, `ProductCardsGrid`) + Customer Preferences Language Selector (`CustomerProfileView`)
+- **Phase B Billing, Cart, Orders, Payments & Receipts**:
+  - `MultiShopCart`, `ShopCartGroupCard`, `CheckoutSummaryCard`, `AddressPickerSection`
+  - `OrderHistoryView`, `DigitalBillsView`, `CustomerPaymentModal`, `PaymentSuccessReceiptModal`
+  - `ShopkeeperPosPanel`, `ShopkeeperCartQueue`, `ShopkeeperPaymentModal`, `ShopkeeperSalesLedger`, `ShopkeeperUpiSettings`
+  - `CustomerQrModal`, `QrScannerModal`
 - Shopkeeper Dashboard, Store Profile, Live Store Controls, Inventory & Tier Settings (`ShopkeeperDashboardPage`, `ShopkeeperProfilePage`, `ShopkeeperLiveControls`)
 - Add Product Modal (`AddProductModal` — form, barcode/unit/stock, candidate confirm & HSN/GST tax steps)
 
 ## 2. Still Un-Migrated Screens (Tracked for Upcoming Feature Work Packages)
-- Customer secondary views & modals (`CustomerLoyaltyView`, `DigitalBillsView`, `OrderHistoryView`, `HouseholdPlannerView`, `MultiShopCart`, `SmartAiBasket`, `ExploreSearch`, `CustomerQrModal`, `ProductQualityModal`, Distance/Location/Shop-info modals) -> Phase B (`WP-7b`/`WP-7c`/`WP-7d`) & Phase C/D
+- Customer remaining discovery/planner views (`CustomerLoyaltyView`, `HouseholdPlannerView`, `SmartAiBasket`, `ExploreSearch`, `ProductQualityModal`, Distance/Location/Shop-info modals) -> WP-8 / WP-10
 - Delivery Driver views (`DriverDispatchPage`, `DriverRoutePage`, `DriverEarningsPage`, `DriverProfilePage`) -> WP-8a/8b/8c
 - Wholesaler views (`WholesalerDashboardPage`, `WholesalerProfilePage`) -> WP-9
 
-## 3. Hindi Translation Inventory (262 keys — All Pending Native Review)
+## 3. Hindi Translation Inventory (536 keys total in `en.json` / `hi.json` — All Pending Native Review)
 
 | Key | English | Hindi (`hi.json`) | Review Status |
 | :--- | :--- | :--- | :--- |
@@ -282,3 +287,5 @@
 | `customerPrefs.languageHeading` | App Language | ऐप की भाषा | needs native-speaker review |
 | `customerPrefs.languageSub` | Choose your preferred display language | अपनी पसंदीदा प्रदर्शन भाषा चुनें | needs native-speaker review |
 | `customerPrefs.languageSavedToast` | Language switched to {{langName}}. | भाषा बदलकर {{langName}} कर दी गई। | needs native-speaker review |
+
+> **Phase B Additions (`274` keys added in `WP-7b..WP-7d`, bringing total to `536` keys)**: All `customerQr.*`, `scanner.*`, `pos.*`, `shopDetail.closedBanner`, `cart.*`, `orders.*`, `payment.*`, `receipt.*`, `bills.*`, and `ledger.*` keys in `src/i18n/en.json` and `src/i18n/hi.json` are parity-tested by `tests/i18n/i18n.test.ts` (`4/4` pass) and **require native Hindi merchant/kirana copy review** before launch.
