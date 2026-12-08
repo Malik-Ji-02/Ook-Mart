@@ -155,9 +155,8 @@
 ## 6. Security, Data Integrity & Engineering Risks Found
 
 1. **Hardcoded Secret Key in Source Code & Git History**:
-   - `server/qualityEnrichment.js:4` commits a live credential literal:
-     `const VERCEL_AI_KEY = process.env.AI_GATEWAY_API_KEY || 'vck_3q2J7QIJ4Zoczz6zf1Ual44uFuQogodIYvDebFlLofmfxaeHK53ZQJSk';`
-   - Must be rotated/revoked by the owner and moved exclusively to `.env` (gitignored).
+   - `server/qualityEnrichment.js:4` committed a live credential literal (`vck_...<REDACTED>`).
+   - Removed from code in `WP-0`, redacted from docs, and must be rotated/revoked by the owner and stored exclusively in `.env` (gitignored).
 2. **Zero Authentication & Missing Authorization Checks**:
    - `Auth` login (`src/App.tsx:531`) ignores password validation and calls `loginWithRole()` directly; 1-tap role switching (`#wholesale`, `#delivery`, `Switch account`) bypasses all credentials.
    - `server/apiMiddleware.js` has **no auth middleware, no role checks, no ownership checks**:

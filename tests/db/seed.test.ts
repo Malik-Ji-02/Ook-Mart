@@ -43,7 +43,18 @@ test('1. envGuard rejects dev flags, missing CORS, and seeded DB rows in product
     () => validateEnvFlags({ NODE_ENV: 'production', CORS_ALLOWED_ORIGINS: '' }),
     /CORS_ALLOWED_ORIGINS/,
   );
-  assert.doesNotThrow(() => validateEnvFlags({ NODE_ENV: 'production', CORS_ALLOWED_ORIGINS: 'https://app.ookmart.in' }));
+  assert.throws(
+    () => validateEnvFlags({ NODE_ENV: 'production', CORS_ALLOWED_ORIGINS: 'https://app.ookmart.in' }),
+    /JWT_SECRET/,
+  );
+  assert.doesNotThrow(() =>
+    validateEnvFlags({
+      NODE_ENV: 'production',
+      CORS_ALLOWED_ORIGINS: 'https://app.ookmart.in',
+      JWT_SECRET: 'test-prod-jwt-secret-value-at-least-32-chars-01',
+      OTP_HMAC_SECRET: 'test-prod-otp-secret-value-at-least-32-chars-02',
+    }),
+  );
 
   assert.throws(() => assertSeedAllowed({ NODE_ENV: 'production', ALLOW_DEV_SEED: 'true' }), /production/);
   assert.throws(() => assertSeedAllowed({ NODE_ENV: 'development', ALLOW_DEV_SEED: 'false' }), /ALLOW_DEV_SEED/);

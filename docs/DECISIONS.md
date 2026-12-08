@@ -1,0 +1,37 @@
+# Ook Mart — Architecture & Product Decisions Log
+
+> Records design, security, localization, API, and schema decisions made across Phase A (`WP-3`–`WP-6`) and beyond: what was decided, alternatives considered, and why.
+
+---
+
+## WP-3: Auth, Roles & RBAC
+
+### D-3.1 Customer Onboarding Re-Check (`docs/PLAN.md` §D.1)
+- **Decision**: Keep customer sign-up minimal: 10-digit Indian mobile number (`+91`) + 6-digit OTP (`POST /api/auth/otp/request` → `POST /api/auth/otp/verify`), followed by prompting for **Full Name** only when a brand-new customer completes OTP verification (or inline in sign-up once OTP succeeds). Email and delivery address remain progressive/optional post-login.
+- **Alternatives considered**: Requiring Full Name + Email + Pincode upfront before OTP; password-based registration.
+- **Why**: Comparable Indian hyperlocal/food platforms (Blinkit, Swiggy, Zomato, Dukaan) all optimize first-session customer signup around `+91` mobile + OTP verification and defer optional email/delivery address until first order or profile edit. Passwordless phone OTP matches §D.1 and reduces drop-off.
+- **Sources**: Comparable platform patterns verified via web search across [Blinkit](https://blinkit.com/), [Swiggy](https://partner.swiggy.com/), [Zomato](https://www.zomato.com/), and [Dukaan](https://mydukaan.io/).
+
+### D-3.2 Access & Refresh Token Storage on Web vs Capacitor Native
+- **Decision**:
+  - **Access token (JWT, short TTL 15 min)**: Held **only in React memory** on both web and Capacitor native apps (never stored in `localStorage`, never passed in query strings or logged).
+  - **Refresh token (opaque 256-bit random token, 30-day TTL, rotating w/ reuse-family revocation)**:
+    - **Web**: Delivered and read exclusively via an **`HttpOnly`, `SameSite=Lax`, `Path=/api/auth` (`Secure` in HTTPS/prod)** cookie (`ook_refresh`), never readable by client JavaScript.
+    - **Capacitor Native (`https://localhost` / `capacitor://localhost`)**: Returned in `/api/auth/otp/verify` and `/api/auth/refresh` response JSON for native clients identifying via `X-Ook-Client: native` (or stored client-side ONLY on `Capacitor.isNativePlatform()`) using Capacitor's native Preferences/Keychain bridge while sending `Authorization: Bearer` / body token on refresh; web browsers never persist the refresh token in `localStorage` or `sessionStorage`.
+- **Alternatives considered**:
+  1. Storing both access + refresh JWTs in `localStorage` on web (rejected: vulnerable to token exfiltration via any XSS vector).
+  2. Relying solely on `HttpOnly` cookies on Capacitor native iOS/Android WebViews (rejected: `capacitor://localhost` and Android custom-scheme `https://localhost` WebViews frequently drop or mis-scope cross-origin `SameSite` cookies against remote HTTPS API hosts).
+- **Why**: Keeps web immune to XSS refresh-token theft via `HttpOnly` cookies while ensuring Capacitor 8 Android/iOS native builds work reliably across `https://localhost` and `capacitor://localhost`. Documented XSS, CSRF (`Origin`/`SameSite=Lax`), and lost-device revocation (`auth_refresh_token` family revocation) risks in `docs/LAUNCH_CHECKLIST.md`.
+
+### D-3.3 Canonical Role Codes Across UI & Server
+- **Decision**: Replace all legacy display-string role keys (`"Customer"`, `"Shopkeeper"`, `"Delivery Guy"`, `"Wholesale Shopkeeper"`, `"delivery guy"`, `"wholesale shopkeeper"`) in client state, routes, modals, and persistence with canonical DB codes (`customer`, `shopkeeper`, `driver`, `wholesaler`, `admin`), mapping URLs cleanly (`/customer/*`, `/shopkeeper/*`, `/driver/*`, `/wholesaler/*`, `/admin/*`) and mapping display labels via `WP-4` i18n keys.
+- **Why**: Eliminates brittle string translation bugs and ensures 1-to-1 parity with `user_role_link.role_code` and server RBAC middleware (`requireRole`).
+
+### D-3.4 In-Memory `IRateLimiter` & Configurable Env Limits
+- **Decision**: Define an async `IRateLimiter` interface in `server/services/rateLimiter.ts` backed by a sliding/fixed window in-memory store for single-instance v1, with limits configurable via env (`OTP_COOLDOWN_SEC`, `OTP_DAILY_MAX`, `OTP_IP_DAILY_MAX`, `OTP_VERIFY_MAX_ATTEMPTS`, `GLOBAL_RATE_LIMIT_MAX`, `JSON_BODY_LIMIT`).
+- **Alternatives considered**: Introducing Redis right now (rejected: adds unprovisioned infra blocker locally) or hardcoding magic numbers (rejected: prevents fast automated tests).
+- **Why**: Clean seam for future Redis/PostgreSQL store in multi-instance production while keeping zero external runtime dependencies now.
+
+### D-3.5 Legacy SQLite Routes Gate (`LEGACY_API_ENABLED`)
+- **Decision**: Keep legacy `/api/{shops,products,orders,quality,shopkeeper/add-product}` SQLite routes disabled (`404`) whenever `NODE_ENV === 'production'` unless `LEGACY_API_ENABLED === 'true'` is explicitly set; default enabled (`true`) in `development`/`test` while `WP-5`–`WP-7` migrate screens sequentially.
+- **Why**: Prevents legacy unauthenticated SQLite routes from ever being exposed accidentally in production.

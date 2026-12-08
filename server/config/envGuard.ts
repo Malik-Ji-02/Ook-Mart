@@ -4,9 +4,21 @@ import { createKnex } from '../db/knex.js';
 export const SEED_PHONE_PREFIX = '+9190000000';
 export const SEED_EMAIL_SUFFIX = '@ookmart.example.test';
 
+export const DEV_DEFAULT_JWT_SECRET = 'ookmart-dev-only-jwt-secret-do-not-use-in-prod-32c';
+export const DEV_DEFAULT_OTP_SECRET = 'ookmart-dev-only-otp-hmac-secret-not-for-prod-32c';
+
+const KNOWN_BAD_SECRET_VALUES = new Set([
+  DEV_DEFAULT_JWT_SECRET,
+  DEV_DEFAULT_OTP_SECRET,
+  'changeme',
+  'change-me',
+  'secret',
+  'dev-secret',
+]);
+
 /**
  * Synchronous validation of environment flags before serving traffic.
- * Fails closed when NODE_ENV === 'production' if dev flags or unsafe CORS settings are enabled.
+ * Fails closed when NODE_ENV === 'production' if dev flags, missing/weak auth secrets, or unsafe CORS settings are enabled.
  */
 export function validateEnvFlags(env: NodeJS.ProcessEnv = process.env): void {
   const nodeEnv = (env.NODE_ENV || 'development').trim().toLowerCase();
@@ -26,6 +38,14 @@ export function validateEnvFlags(env: NodeJS.ProcessEnv = process.env): void {
   }
   if (!(env.CORS_ALLOWED_ORIGINS || '').trim()) {
     violations.push('CORS_ALLOWED_ORIGINS must be set when NODE_ENV=production');
+  }
+  const jwtSecret = (env.JWT_SECRET || '').trim();
+  if (!jwtSecret || jwtSecret.length < 32 || KNOWN_BAD_SECRET_VALUES.has(jwtSecret)) {
+    violations.push('JWT_SECRET must be a strong non-default secret (>= 32 chars) when NODE_ENV=production');
+  }
+  const otpSecret = (env.OTP_HMAC_SECRET || '').trim();
+  if (!otpSecret || otpSecret.length < 32 || KNOWN_BAD_SECRET_VALUES.has(otpSecret)) {
+    violations.push('OTP_HMAC_SECRET must be a strong non-default secret (>= 32 chars) when NODE_ENV=production');
   }
 
   if (violations.length > 0) {

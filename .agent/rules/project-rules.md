@@ -50,5 +50,5 @@ description: Authoritative engineering, database, security, payment, GST, ads, l
 - **Git & Scope Discipline**: Ignore `expo-app/` unless explicitly asked. Never alter `server/` during frontend-only refactors. Commit after each completed work package.
 
 ## 6. Communication & Verification Protocol
-- **Ask Before Assuming**: If requirements or product decisions are ambiguous, ask the user before assuming.
+- **Autonomous Multi-Package Decisions**: In multi-package autonomous runs, resolve normal implementation and UX design choices directly and log each decision (decision, alternatives considered, rationale) in `docs/DECISIONS.md`. Stop and ask the user only for hard stop conditions: (a) a verification gate fails and two fix attempts do not solve it; (b) a secret, paid account, or external signup is required; (c) an operation would delete non-dev/test data, rewrite git history, force-push, or add a remote; (d) an unverified statutory legal or tax claim would be required; or (e) two project rules conflict directly.
 - **Mandatory Task Report**: End every finished task with: (1) **what changed**, (2) **how to run it**, (3) **actual verification results** (never assumptions), (4) **what is untested**, and (5) **open questions**.

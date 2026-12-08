@@ -1,0 +1,14 @@
+# Ook Mart — Work Package Progress Tracker
+
+> Branch: `audit-and-plan` · Reference: [PLAN.md](./PLAN.md) · Decisions: [DECISIONS.md](./DECISIONS.md)
+
+| Package | Status | Tag / Final Commit | Gates & Verification Summary | Oracle Status | Open / Deferred Items |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **WP-0** | Done | `462f1e0` / `3f585f6` | TS, build, standalone API + proxy parity, prod CORS guard | N/A | — |
+| **WP-0b** | Done | `08e8813` | `7/7` smoke (`0` diff px across all 25 baseline shots vs `eb7f793`) | N/A | — |
+| **WP-1** | Done | `b7bda7c` | `6/6` `test:db`, `up -> down -> up`, schema lint, `TZ` parity | Pending (`ORACLE_*` unset) | Oracle Always Free check deferred until credentials exist in `.env` |
+| **WP-2** | Done | `wp2-complete` (`8a28f9a` incl. `007` guard) | `db:reset`, `db:seed` x2, `db:seed:verify`, `5/5` `test:seed`, `7/7` `test:db`, `007` cancel guard | Pending (`ORACLE_*` unset) | Seeded dev DB ready for WP-3..WP-6 |
+| **WP-3** | In Progress | — | Pending | Pending | Auth, OTP, RBAC, QR tokens, `check:secrets`, seeded smoke DB |
+| **WP-4** | Pending | — | Pending | Pending | EN/HI i18n, parity tests, Hindi screenshots, `I18N_REVIEW.md` |
+| **WP-5** | Pending | — | Pending | Pending | Shops/status/inventory/tiers API + SSE + wire frontend |
+| **WP-6** | Pending | — | Pending | Pending | Catalog normalize/match, enrichment worker, `Mock`/`LiveGemini`, `AddProductModal` |

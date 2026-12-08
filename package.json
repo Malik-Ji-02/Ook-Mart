@@ -21,6 +21,8 @@
         "db:verify:oracle": "tsx scripts/verify-oracle.ts",
         "test:db": "tsx --test tests/db/db.test.ts",
         "test:seed": "tsx --test tests/db/seed.test.ts",
+        "test:api": "tsx --test tests/api/*.test.ts",
+        "check:secrets": "tsx scripts/check-secrets.ts",
         "test:smoke": "playwright test",
         "test:smoke:update": "playwright test --update-snapshots",
         "preview": "vite preview",
