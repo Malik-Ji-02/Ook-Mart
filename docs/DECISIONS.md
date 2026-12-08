@@ -35,3 +35,16 @@
 ### D-3.5 Legacy SQLite Routes Gate (`LEGACY_API_ENABLED`)
 - **Decision**: Keep legacy `/api/{shops,products,orders,quality,shopkeeper/add-product}` SQLite routes disabled (`404`) whenever `NODE_ENV === 'production'` unless `LEGACY_API_ENABLED === 'true'` is explicitly set; default enabled (`true`) in `development`/`test` while `WP-5`–`WP-7` migrate screens sequentially.
 - **Why**: Prevents legacy unauthenticated SQLite routes from ever being exposed accidentally in production.
+
+
+## WP-4: Localization (`en` & `hi`) Decisions
+
+### D-4.1: Custom Lightweight Typed `I18nProvider` vs `i18next`
+- **Decision**: Implement a lightweight typed React `I18nProvider` (`src/i18n/I18nContext.tsx`, `en.json`, `hi.json`, `format.ts`) instead of adding `i18next`.
+- **Alternatives considered**: `react-i18next` + `i18next-browser-languagedetector`.
+- **Why**: Zero external dependency overhead in mobile bundle, TypeScript compile-time safety on `TranslationKey = keyof typeof en`, explicit English fallback for any missing key, persisted `localStorage` override (`ook_locale`) with `navigator.language` Hindi detection (`hi` / `hi-*`), and `Intl` INR + `Asia/Kolkata` formatters.
+
+### D-4.2: Language Switcher Placement Without Breaking Baseline Layouts
+- **Decision**: Expose the EN/हिन्दी toggle in `LandingPage` top nav, `AuthPage` top bar, `CustomerProfileView` Preferences tab, and `ShopkeeperProfilePage` menu (`App Language / ऐप की भाषा`). Save any baseline diffs in `docs/screens/wp-4/`.
+- **Alternatives considered**: Putting a switch button in every role header (`MobileHeader`), which crowds the `430px` top icon row across all 20+ screenshots.
+- **Why**: Keeps the `MobileHeader` action row clean while giving both unauthenticated (Landing/Auth) and authenticated Customer/Shopkeeper users immediate access.

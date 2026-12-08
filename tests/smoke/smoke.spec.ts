@@ -360,4 +360,76 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });
+
+  test('Localization (EN <-> HI): switches migrated screens to Hindi without raw keys or overflow', async ({ page }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+    const wp4Dir = path.resolve(process.cwd(), 'docs/screens/wp-4');
+    fs.mkdirSync(wp4Dir, { recursive: true });
+
+    const assertHindiHealth = async () => {
+      const check = await page.evaluate(() => {
+        const overflow = document.documentElement.scrollWidth > document.documentElement.clientWidth;
+        const bodyText = document.body.innerText || '';
+        const rawKeyMatches = bodyText.match(/\b(?:lang|common|nav|header|shell|landing|role|auth|modal|discover|shopCard|shopDetail|shopkeeper|shopProfile|addProduct|customerPrefs)\.[a-zA-Z0-9_]+\b/g) || [];
+        return { overflow, rawKeyMatches };
+      });
+      expect(check.overflow, 'Horizontal overflow detected in Hindi mode').toBe(false);
+      expect(check.rawKeyMatches, `Raw translation keys leaked: ${check.rawKeyMatches.join(', ')}`).toEqual([]);
+    };
+
+    await page.goto('/');
+    await page.getByRole('button', { name: /Switch app language/i }).click();
+    await expect(page.getByRole('heading', { name: /थोड़ा और लोकल/i })).toBeVisible();
+    await assertHindiHealth();
+    await waitForStableUi(page);
+    await page.screenshot({ path: path.join(wp4Dir, 'hi-00-landing.png'), animations: 'disabled' });
+
+    await page.getByRole('button', { name: /Ook Mart में लॉग इन करें/i }).click();
+    await expect(page.getByRole('button', { name: /OTP सत्यापन कोड भेजें/i })).toBeVisible();
+    await assertHindiHealth();
+    await waitForStableUi(page);
+    await page.screenshot({ path: path.join(wp4Dir, 'hi-01-auth-login.png'), animations: 'disabled' });
+
+    await page.locator('.auth-demo-grid button').first().click();
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+    await expect(page.getByRole('heading', { name: /सुप्रभात, अनन्या/i })).toBeVisible();
+    await assertHindiHealth();
+    await waitForStableUi(page);
+    await page.screenshot({ path: path.join(wp4Dir, 'hi-10-customer-home.png'), animations: 'disabled' });
+
+    await page.goto('/#/landing');
+    await page.locator('.landing-role-chips button').nth(1).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+    await expect(page.getByRole('heading', { name: /आपका व्यापार, एक नज़र में।/i })).toBeVisible();
+    await assertHindiHealth();
+    await waitForStableUi(page);
+    await page.screenshot({ path: path.join(wp4Dir, 'hi-30-shopkeeper-dashboard.png'), animations: 'disabled' });
+
+    await page.getByRole('button', { name: /उत्पाद जोड़ें/i }).click();
+    await expect(page.getByRole('heading', { name: 'नया उत्पाद जोड़ें' })).toBeVisible();
+    await assertHindiHealth();
+    await waitForStableUi(page);
+    await page.screenshot({ path: path.join(wp4Dir, 'hi-31-modal-add-product.png'), animations: 'disabled' });
+    await closeTopModal(page);
+
+    await page.locator('.mobile-bottom-nav button', { hasText: 'दुकान' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/account$/);
+    await expect(page.getByText(/ऐप की भाषा/)).toBeVisible();
+    await assertHindiHealth();
+    await waitForStableUi(page);
+    await page.screenshot({ path: path.join(wp4Dir, 'hi-32-shopkeeper-profile.png'), animations: 'disabled' });
+
+    await page.getByRole('button', { name: /व्यापार भूमिका \/ खाता बदलें/i }).click();
+    await expect(page.getByRole('heading', { name: 'खाता बदलें' })).toBeVisible();
+    await assertHindiHealth();
+    await waitForStableUi(page);
+    await page.screenshot({ path: path.join(wp4Dir, 'hi-33-modal-switch-account.png'), animations: 'disabled' });
+    await closeTopModal(page);
+
+    // Toggle back cleanly to English on Shopkeeper profile
+    await page.locator('.dp-lang-btn').click();
+    await expect(page.getByRole('heading', { name: 'Ramesh Testuser' })).toBeVisible();
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
 });

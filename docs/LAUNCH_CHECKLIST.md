@@ -61,6 +61,7 @@
 - [ ] Complete **Google Play Data Safety** form accurately declaring Google Mobile Ads SDK data (Approximate IP location, Advertising ID/App Set ID, App interactions, Diagnostics) + Location + Account deletion URL.
 - [ ] Complete **Apple App Store Privacy Nutrition Labels** + Info.plist usage descriptions (`NSLocationWhenInUseUsageDescription`, `NSCameraUsageDescription` for QR scanner, `NSUserTrackingUsageDescription` if ATT enabled).
 - [ ] Publish final **Privacy Policy** (including DPDP Act Data Fiduciary & Grievance Officer details + AdMob notice) and **Terms of Service** on a public HTTPS URL.
+- [ ] **Native-speaker Hindi review**: Review all 262 Hindi UI strings in `src/i18n/hi.json` (tracked in [I18N_REVIEW.md](./I18N_REVIEW.md)) and localize remaining un-migrated screens (`DPDP` notice, `Cart`, `Driver`, `Wholesaler`) before public launch.
 
 ## 9. Third-party runtime dependencies
 Network interception in Playwright (`tests/smoke/networkStubs.ts` under `--host-resolver-rules`) identified the following third-party external hosts contacted by the frontend at runtime:
