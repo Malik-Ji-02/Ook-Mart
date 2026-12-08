@@ -1,4 +1,4 @@
-// TODO(WP-7a): Replace SeedCalculator with production server/services/gstCalculator.ts once WP-7a lands.
+// Shared integer-paise seed helper aligned with server/services/billing/moneyEngine.ts rules (WP-7a).
 
 export type BillCategory = 'local' | 'gst';
 

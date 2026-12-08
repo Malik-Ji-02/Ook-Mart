@@ -77,3 +77,25 @@
 ### D-6.2: Never Auto-Link Fuzzy Catalog Candidates
 - **Decision**: Barcode (`barcode_ean`) and normalized exact signatures (`norm_brand`, `norm_name`, `norm_qty`, `norm_unit`) return `autoLink: true`, whereas fuzzy matches return `autoLink: false` and top-5 similarity candidates for explicit shopkeeper confirmation ("Is this the product?").
 - **Why**: Automatically linking a wrong variant (e.g. `500 ml` vs `1 L` or toned vs full-cream milk) would corrupt HSN codes, GST slabs, and pricing across stores.
+
+
+## WP-7a: Billing Engine, Money Rounding, Invoices & Payments Decisions
+
+### D-7a.1: Rounding, Largest-Remainder Discount Allocation & Deterministic Odd-Paisa CGST/SGST Split
+- **Decision**:
+  1. **Rounding policy**: Tax back-calculation uses integer **half-up rounding** (`tax = floor((netIncl * gstBps + floor((10000 + gstBps) / 2)) / (10000 + gstBps))`).
+  2. **Discount precedence**: First compute customer tier discount (`roundHalfUp(subtotalPaise * tierDiscBps / 10000)`), then apply optional shopkeeper manual discount (fixed rupee amount or percentage of post-tier subtotal `subtotalPaise - tierDiscPaise`), capped so total discount `<= subtotalPaise` (bill never negative).
+  3. **Per-line pre-tax allocation**: Allocate total discount across lines proportionally to line gross (`unitSellPaise * qty`) using **largest-remainder** (Hamilton method, deterministic line-index tie-breaker) so `sum(lineDiscPaise) === discPaise + tierDiscPaise` to the exact paisa.
+  4. **CGST / SGST odd-paisa split**: For intra-state `gst` lines (`posStateCode === shopStateCode`), `cgstPaise = Math.floor(taxPaise / 2)` and `sgstPaise = taxPaise - cgstPaise` (any odd 1 paisa deterministically allocates to SGST so `cgstPaise + sgstPaise === taxPaise` strictly).
+- **Alternatives considered**: Banker's half-to-even rounding; assigning odd paisa to CGST; rounding discounts per line independently without remainder allocation.
+- **Why**: Keeps exact integer algebra across `bill_line` sums and `bill_doc` totals (`taxable + cgst + sgst + igst === subtotal - discTotal`) and matches `SeedCalculator` (`WP-2`).
+
+### D-7a.2: NPCI UPI Linking & QR Payload Specification
+- **Decision**: Construct UPI QR/deep-link payloads strictly using NPCI Unified Payments Interface (UPI) Deep Linking and QR Code Specifications:
+  `upi://pay?pa=<url-encoded VPA>&pn=<url-encoded merchant name>&am=<INR with exact 2 decimals>&cu=INR&tn=<alphanumeric note <=50 chars>&tr=<alphanumeric txn ref>`
+- **Sources**: Official NPCI UPI Linking & QR Spec (`npci.org.in`, verified Dec 2026 via web search).
+- **Why**: Ensures every Indian PSP app (GPay, PhonePe, Paytm, BHIM) parses exact locked INR amount, payee VPA, and unique tracking reference cleanly.
+
+### D-7a.3: Delivery Taxability & V1 Same-State Delivery Restriction (`CA review required`)
+- **Decision**: Restrict v1 customer delivery orders to the shop's own `state_code` (cross-state B2C retail delivery blocked in v1), add configurable per-shop `deliv_gst_bps` defaulting to `0` (`0%`), and mark both **delivery-fee GST rate/sac rules** and **inter-state B2C delivery rules** `CA review required` in `docs/PLAN.md`.
+- **Why**: Delivery fee taxability in hyperlocal commerce depends on composite-supply vs standalone SAC rules under GST law; defaulting to `0` while keeping the column configurable prevents false tax claims without blocking future CA-approved updates.

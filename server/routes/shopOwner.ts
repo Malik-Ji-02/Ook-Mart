@@ -27,6 +27,8 @@ export function createShopOwnerRouter(
         ownDelivOnly: typeof body.ownDelivOnly === 'boolean' ? body.ownDelivOnly : undefined,
         minDelivFeePaise: typeof body.minDelivFeePaise === 'number' ? body.minDelivFeePaise : undefined,
         minOrderPaise: typeof body.minOrderPaise === 'number' ? body.minOrderPaise : undefined,
+        upiVpa: body.upiVpa === null || typeof body.upiVpa === 'string' ? body.upiVpa : undefined,
+        delivGstBps: typeof body.delivGstBps === 'number' ? body.delivGstBps : undefined,
       });
 
       if (updated.storeKind === 'retail' && updated.verifyState === 'verified') {

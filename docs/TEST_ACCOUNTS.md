@@ -33,7 +33,9 @@
 
 | Shop Name | Owner Mobile | Category | GSTIN (Synthetic, 4th PAN `X`) | Verify State | Open | Delivering Now | Delivery Mode |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Verma Kirana & General Store | `+919000000031` | `gst` | `06TSTXM1001Z1Z...` *(mod-36 valid)* | `verified` | Yes | Yes | Platform or Own |
+| `Verma Kirana & General Store` | `+919000000031` | `gst` | `06TSTXM1001Z1Z...` *(mod-36 valid)* | `verified` | Yes | Yes | Platform or Own |
+
+> All 8 seeded retail shops carry a synthetic UPI VPA (`ookmartshop1@okaxis` .. `ookmartshop8@okaxis`) and default `deliv_gst_bps = 0`; each seeded customer has a default `Home` `cust_address` row in Panipat.
 | Sharma Provision Emporium | `+919000000032` | `gst` | `06TSTXM...` | `verified` | Yes | Yes | Own Delivery Only |
 | Gupta Corner Mart | `+919000000033` | `local` | — | `verified` | Yes | Yes | Platform or Own |
 | Aggarwal Daily Needs | `+919000000034` | `local` | — | `verified` | Yes | No *(Pickup)* | Pickup |

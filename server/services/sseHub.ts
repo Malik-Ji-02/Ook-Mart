@@ -1,7 +1,15 @@
 import type { Response } from 'express';
 import type { CanonicalRoleCode } from '../repositories/interfaces.js';
 
-export type SseEventType = 'shop.status' | 'inventory.updated' | 'tier.updated';
+export type SseEventType =
+  | 'shop.status'
+  | 'inventory.updated'
+  | 'inv:updated'
+  | 'tier.updated'
+  | 'bill:submitted'
+  | 'bill:updated'
+  | 'bill:payment_pending'
+  | 'bill:paid';
 
 export interface SseClient {
   id: string;
@@ -87,6 +95,52 @@ export class SseHub {
       const isTargetCustomer = client.userId === params.custUserId;
       const isShopOwner = client.ownedShopIds.has(params.shopId);
       if (isTargetCustomer || isShopOwner || client.activeRole === 'admin') {
+        try {
+          client.res.write(line);
+        } catch {
+          // ignore broken pipe
+        }
+      }
+    }
+  }
+
+  emitToShop(shopId: string, event: SseEventType, payload: Record<string, unknown>): void {
+    const line = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
+    for (const client of this.clients.values()) {
+      if (client.ownedShopIds.has(shopId) || client.activeRole === 'admin') {
+        try {
+          client.res.write(line);
+        } catch {
+          // ignore broken pipe
+        }
+      }
+    }
+  }
+
+  emitToUser(userId: string, event: SseEventType, payload: Record<string, unknown>): void {
+    const line = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
+    for (const client of this.clients.values()) {
+      if (client.userId === userId) {
+        try {
+          client.res.write(line);
+        } catch {
+          // ignore broken pipe
+        }
+      }
+    }
+  }
+
+  emitBillEvent(params: {
+    event: 'bill:submitted' | 'bill:updated' | 'bill:payment_pending' | 'bill:paid';
+    shopId: string;
+    custUserId?: string | null;
+    payload: Record<string, unknown>;
+  }): void {
+    const line = `event: ${params.event}\ndata: ${JSON.stringify(params.payload)}\n\n`;
+    for (const client of this.clients.values()) {
+      const isShopOwner = client.ownedShopIds.has(params.shopId);
+      const isBillCustomer = Boolean(params.custUserId && client.userId === params.custUserId);
+      if (isShopOwner || isBillCustomer || client.activeRole === 'admin') {
         try {
           client.res.write(line);
         } catch {

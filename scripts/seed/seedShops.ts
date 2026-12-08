@@ -52,6 +52,30 @@ export async function seedUsersAndShops(
       { user_id: cid, token_code: token, is_active: 1, rotated_utc: seedTimestamp(20 + i) },
       { token_code: token, is_active: 1, rotated_utc: seedTimestamp(20 + i) },
     );
+
+    const addrId = uuidV5(`cust_address:home:${i + 1}`);
+    await upsertById(
+      trx,
+      'cust_address',
+      addrId,
+      {
+        user_id: cid,
+        label: 'Home',
+        addr_line: `House ${101 + i}, Model Town Sector ${11 + (i % 3)}`,
+        pincode: `13210${3 + (i % 4)}`,
+        lat_dec: Number((center.lat + (i - 5) * 0.0012).toFixed(6)),
+        lng_dec: Number((center.lng + (i - 5) * 0.0011).toFixed(6)),
+        is_default: 1,
+        created_utc: seedTimestamp(25 + i),
+        updated_utc: seedTimestamp(25 + i),
+      },
+      {
+        addr_line: `House ${101 + i}, Model Town Sector ${11 + (i % 3)}`,
+        pincode: `13210${3 + (i % 4)}`,
+        is_default: 1,
+        updated_utc: seedTimestamp(25 + i),
+      },
+    );
   }
 
   const retailSpecs: Array<{
@@ -96,6 +120,7 @@ export async function seedUsersAndShops(
         gstin_code: gstin, state_code: sp.state, fssai_code: `10825001000${101 + i}`,
         verify_state: sp.verify, is_open: sp.open ? 1 : 0, is_deliv_now: sp.deliv ? 1 : 0,
         own_deliv_only: sp.ownOnly ? 1 : 0, min_deliv_fee_paise: sp.feePaise, min_order_paise: sp.minOrderPaise,
+        upi_vpa: `ookmartshop${i + 1}@okaxis`, deliv_gst_bps: 0,
         city_code: center.cityCode, addr_line: `Seed Market Block ${i + 1}, Sector ${11 + (i % 5)}`,
         pincode: `13210${3 + (i % 4)}`, lat_dec: lat, lng_dec: lng, created_utc: createdTs, updated_utc: createdTs,
       },
@@ -103,7 +128,8 @@ export async function seedUsersAndShops(
         store_name: sp.name, bill_cat: sp.billCat, gstin_code: gstin, state_code: sp.state,
         verify_state: sp.verify, is_open: sp.open ? 1 : 0, is_deliv_now: sp.deliv ? 1 : 0,
         own_deliv_only: sp.ownOnly ? 1 : 0, min_deliv_fee_paise: sp.feePaise,
-        min_order_paise: sp.minOrderPaise, lat_dec: lat, lng_dec: lng, updated_utc: createdTs,
+        min_order_paise: sp.minOrderPaise, upi_vpa: `ookmartshop${i + 1}@okaxis`, deliv_gst_bps: 0,
+        lat_dec: lat, lng_dec: lng, updated_utc: createdTs,
       },
     );
 

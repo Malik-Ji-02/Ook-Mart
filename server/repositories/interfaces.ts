@@ -39,6 +39,8 @@ export interface ShopStoreRecord {
   ownDelivOnly: boolean;
   minDelivFeePaise: number;
   minOrderPaise: number;
+  upiVpa: string | null;
+  delivGstBps: number;
   cityCode: string | null;
   addrLine: string | null;
   pincode: string | null;
@@ -72,6 +74,8 @@ export interface UpsertShopInput {
   ownDelivOnly?: boolean;
   minDelivFeePaise?: number;
   minOrderPaise?: number;
+  upiVpa?: string | null;
+  delivGstBps?: number;
   cityCode?: string | null;
   addrLine?: string | null;
   pincode?: string | null;

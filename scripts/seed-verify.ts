@@ -19,6 +19,7 @@ export async function verifySeedInvariants(db: Knex): Promise<void> {
   assert.equal(await countRows(db, 'shop_store', { store_kind: 'wholesale' }), 3, 'Expected 3 wholesalers');
   assert.equal(await countRows(db, 'driver_profile'), 6, 'Expected 6 drivers');
   assert.equal(await countRows(db, 'global_catalog'), 150, 'Expected 150 catalog products');
+  assert.ok((await countRows(db, 'cust_address')) >= 12, 'Expected default seeded cust_address rows');
 
   // Every user holding the customer role has an active cust_qr_token
   const custRoleUsers = await db('user_role_link').select('user_id').where({ role_code: 'customer', is_active: 1 });

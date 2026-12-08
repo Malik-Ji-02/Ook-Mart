@@ -15,6 +15,7 @@ import {
 import type { ShopStoreRecord } from '../repositories/interfaces.js';
 import { ShopRepo } from '../repositories/ShopRepo.js';
 import { AuthError } from './authService.js';
+import { validateUpiVpa } from './billing/moneyEngine.js';
 import { TIER_ORDER, type TierCode, type TierConfigInput } from './suggestionProvider.js';
 
 export interface PublicServiceAreaConfig {
@@ -330,6 +331,8 @@ export class ShopService {
       ownDelivOnly?: boolean;
       minDelivFeePaise?: number;
       minOrderPaise?: number;
+      upiVpa?: string | null;
+      delivGstBps?: number;
     },
   ) {
     const cleanId = assertUuid36(shopId, 'shopId');
@@ -349,6 +352,19 @@ export class ShopService {
           throw new AuthError(400, 'INVALID_MIN_ORDER', 'Minimum order must be a non-negative integer in paise.');
         }
         updates.min_order_paise = patch.minOrderPaise;
+      }
+      if (patch.upiVpa !== undefined) {
+        const cleaned = patch.upiVpa === null ? null : patch.upiVpa.trim();
+        if (cleaned && !validateUpiVpa(cleaned)) {
+          throw new AuthError(400, 'INVALID_UPI_VPA', 'UPI ID must be in valid handle format (e.g. merchant@okaxis).');
+        }
+        updates.upi_vpa = cleaned || null;
+      }
+      if (patch.delivGstBps !== undefined) {
+        if (![0, 500, 1200, 1800, 2800].includes(patch.delivGstBps)) {
+          throw new AuthError(400, 'INVALID_DELIV_GST', 'Delivery GST rate must be 0, 500, 1200, 1800, or 2800 bps.');
+        }
+        updates.deliv_gst_bps = patch.delivGstBps;
       }
 
       await trx('shop_store').where({ id: cleanId }).update(updates);

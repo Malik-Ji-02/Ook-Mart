@@ -10,6 +10,8 @@ import { db as sqliteDb, initDb as initSqliteDb } from './db.js';
 import { getDb } from './db/knex.js';
 import { createAuthMiddleware, sendApiError } from './middleware/auth.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createAddressesRouter } from './routes/addresses.js';
+import { createBillsRouter } from './routes/bills.js';
 import { createCatalogRouter } from './routes/catalog.js';
 import { createCustomerTiersRouter } from './routes/customerTiers.js';
 import { createEventsRouter } from './routes/events.js';
@@ -17,6 +19,10 @@ import { createPublicShopsRouter } from './routes/publicShops.js';
 import { createRoleScopeRouter } from './routes/roleScopes.js';
 import { createShopOwnerRouter } from './routes/shopOwner.js';
 import { AuthService } from './services/authService.js';
+import { AddressService } from './services/billing/addressService.js';
+import { BillPaymentService } from './services/billing/billPaymentService.js';
+import { BillService } from './services/billing/billService.js';
+import { startReservationSweeper } from './services/billing/stockReservation.js';
 import { DbCatalogMatcher, type ICatalogMatcher } from './services/catalogMatcher.js';
 import { CatalogEnrichWorker, resolveCatalogEnricher, type ICatalogEnricher } from './services/enrichWorker.js';
 import { resolveOtpProvider, type IOtpProvider } from './services/otpProvider.js';
@@ -37,6 +43,7 @@ export interface CreateAppOptions {
   catalogMatcher?: ICatalogMatcher;
   catalogEnricher?: ICatalogEnricher;
   enableEnrichPolling?: boolean;
+  enableReservationSweeper?: boolean;
   env?: NodeJS.ProcessEnv;
 }
 
@@ -154,12 +161,21 @@ export function createApp(options: CreateAppOptions = {}) {
       enrichWorker.start(Number(env.ENRICH_POLL_MS) || 1500);
     }
 
+    const billService = new BillService(knexDb, rateLimiter, sseHub);
+    const paymentService = new BillPaymentService(knexDb, sseHub, env);
+    const addressService = new AddressService(knexDb);
+    if (options.enableReservationSweeper ?? isEntrypoint) {
+      startReservationSweeper(knexDb, sseHub, Number(env.RESV_SWEEP_MS) || 30_000);
+    }
+
     app.use('/api', createPublicShopsRouter(shopService, env));
     app.use('/api', createCatalogRouter(knexDb, catalogMatcher, enrichWorker, authMw));
     app.use('/api', createAuthRouter(authService, authMw, env));
     app.use('/api', createRoleScopeRouter(knexDb, authMw));
     app.use('/api', createShopOwnerRouter(shopService, authMw, sseHub, suggestionProvider));
     app.use('/api', createCustomerTiersRouter(shopService, authMw));
+    app.use('/api', createBillsRouter(billService, paymentService, authMw));
+    app.use('/api', createAddressesRouter(addressService, authMw));
     app.use('/api', createEventsRouter(knexDb, authMw, sseHub));
   }
 

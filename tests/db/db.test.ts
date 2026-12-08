@@ -35,11 +35,11 @@ test('1. Migrations run cleanly up -> down -> up again on ookmart_test', async (
   await db.migrate.latest();
   const [downBatch, downLog] = await db.migrate.rollback(undefined, true);
   assert.ok(downBatch >= 0);
-  assert.ok(downLog.length >= 9, `Expected >= 9 migrations rolled back, got ${downLog.length}`);
+  assert.ok(downLog.length >= 10, `Expected >= 10 migrations rolled back, got ${downLog.length}`);
 
   const [upBatch, upLog] = await db.migrate.latest();
   assert.ok(upBatch >= 1);
-  assert.equal(upLog.length, 9, `Expected 9 domain migrations re-applied cleanly, got ${upLog.length}`);
+  assert.equal(upLog.length, 10, `Expected 10 domain migrations re-applied cleanly, got ${upLog.length}`);
 
   // Confirm Knex migration tables exist and no custom schema_migr table exists
   const hasKnexMigr = await db.schema.hasTable('knex_migrations');
@@ -207,6 +207,10 @@ test('3. Database constraints reject sell > mrp, negative stock, duplicate (shop
   await assert.rejects(
     () => db('bill_doc').where({ id: paidBillId }).update({ bill_state: 'cancelled', is_immutable: 0 }),
     /immutable|cancelled|ORA-20002/i,
+  );
+  await assert.rejects(
+    () => db('bill_doc').where({ id: paidBillId }).update({ total_paise: 99999 }),
+    /immutable|cannot be modified|ORA-20004/i,
   );
   await db('bill_doc').where({ id: draft1 }).update({ bill_state: 'cancelled' });
   await assert.rejects(

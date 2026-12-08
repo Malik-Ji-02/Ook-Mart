@@ -77,6 +77,12 @@ export class AuthService {
       if (verified.roles.includes('customer')) {
         await this.ensureCustomerQrRow(verified.user.id, trx);
       }
+      // Link any prior unlinked walk-in bills matching the verified phone to this user account
+      await trx('bill_doc')
+        .where({ cust_phone: verified.user.phoneE164 })
+        .whereNull('cust_user_id')
+        .update({ cust_user_id: verified.user.id });
+
       const session = await this.issueSessionTokens(
         verified.user,
         verified.activeRole,

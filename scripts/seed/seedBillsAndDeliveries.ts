@@ -93,36 +93,47 @@ export async function seedBillsAndDeliveries(trx: Knex.Transaction, ctx: SeedEnt
     const paidAt = isFinal ? seedTimestamp(p.offsetMin + 5) : null;
     const closedAt = p.billState === 'closed' ? seedTimestamp(p.offsetMin + 25) : null;
 
-    await upsertById(
-      trx, 'bill_doc', billId,
-      {
-        bill_no: billNo, bill_no_key: billNoKey, shop_id: shop.id, cust_user_id: custUserId,
-        cust_phone: p.custPhone, bill_cat: shop.billCat, bill_state: p.billState, fulfill_mode: p.fulfillMode,
-        shop_gstin: shop.gstinCode, pos_state_code: p.posStateCode, subtotal_paise: calc.subtotalPaise,
-        disc_paise: calc.discPaise, tier_disc_paise: calc.tierDiscPaise, deliv_fee_paise: calc.delivFeePaise,
-        taxable_paise: calc.taxablePaise, cgst_paise: calc.cgstPaise, sgst_paise: calc.sgstPaise,
-        igst_paise: calc.igstPaise, total_paise: calc.totalPaise, is_immutable: isFinal ? 1 : 0,
-        created_utc: createdAt, paid_utc: paidAt, closed_utc: closedAt,
-      },
-      {
-        bill_state: p.billState, subtotal_paise: calc.subtotalPaise, taxable_paise: calc.taxablePaise,
-        cgst_paise: calc.cgstPaise, sgst_paise: calc.sgstPaise, igst_paise: calc.igstPaise,
-        total_paise: calc.totalPaise, is_immutable: isFinal ? 1 : 0,
-      },
-    );
+    const existingBill = await trx('bill_doc').select('bill_state', 'is_immutable').where({ id: billId }).first();
+    const alreadyImmutableOrTerminal =
+      Boolean(existingBill) &&
+      (Number(existingBill.is_immutable) === 1 || String(existingBill.bill_state) === 'cancelled');
+
+    if (!alreadyImmutableOrTerminal) {
+      const insertState = isFinal ? 'verified' : p.billState;
+      await upsertById(
+        trx, 'bill_doc', billId,
+        {
+          bill_no: billNo, bill_no_key: billNoKey, shop_id: shop.id, cust_user_id: custUserId,
+          cust_phone: p.custPhone, bill_cat: shop.billCat, bill_state: insertState, fulfill_mode: p.fulfillMode,
+          shop_gstin: shop.gstinCode, pos_state_code: p.posStateCode, subtotal_paise: calc.subtotalPaise,
+          disc_paise: calc.discPaise, tier_disc_paise: calc.tierDiscPaise, deliv_fee_paise: calc.delivFeePaise,
+          taxable_paise: calc.taxablePaise, cgst_paise: calc.cgstPaise, sgst_paise: calc.sgstPaise,
+          igst_paise: calc.igstPaise, total_paise: calc.totalPaise, is_immutable: 0,
+          origin_kind: p.custIdx === null ? 'walk_in' : 'customer_cart',
+          created_utc: createdAt, paid_utc: paidAt, closed_utc: closedAt,
+        },
+        {
+          bill_state: insertState, subtotal_paise: calc.subtotalPaise, taxable_paise: calc.taxablePaise,
+          cgst_paise: calc.cgstPaise, sgst_paise: calc.sgstPaise, igst_paise: calc.igstPaise,
+          total_paise: calc.totalPaise, is_immutable: 0,
+        },
+      );
+    }
 
     for (let idx = 0; idx < calc.lines.length; idx++) {
       const l = calc.lines[idx];
-      await upsertById(
-        trx, 'bill_line', uuidV5(`bill_line:${billId}:${idx}`),
-        {
-          bill_id: billId, inv_item_id: l.invItemId, item_title: l.itemTitle, pack_label: l.packLabel,
-          hsn_code: l.hsnCode, qty: l.qty, unit_mrp_paise: l.unitMrpPaise, unit_sell_paise: l.unitSellPaise,
-          line_disc_paise: l.lineDiscPaise, gst_bps: l.gstBps, taxable_paise: l.taxablePaise,
-          cgst_paise: l.cgstPaise, sgst_paise: l.sgstPaise, igst_paise: l.igstPaise, line_tot_paise: l.lineTotPaise,
-        },
-        { line_tot_paise: l.lineTotPaise },
-      );
+      if (!alreadyImmutableOrTerminal) {
+        await upsertById(
+          trx, 'bill_line', uuidV5(`bill_line:${billId}:${idx}`),
+          {
+            bill_id: billId, inv_item_id: l.invItemId, item_title: l.itemTitle, pack_label: l.packLabel,
+            hsn_code: l.hsnCode, qty: l.qty, unit_mrp_paise: l.unitMrpPaise, unit_sell_paise: l.unitSellPaise,
+            line_disc_paise: l.lineDiscPaise, gst_bps: l.gstBps, taxable_paise: l.taxablePaise,
+            cgst_paise: l.cgstPaise, sgst_paise: l.sgstPaise, igst_paise: l.igstPaise, line_tot_paise: l.lineTotPaise,
+          },
+          { line_tot_paise: l.lineTotPaise },
+        );
+      }
 
       if (p.resvState) {
         const resvExp = p.resvState === 'expired' ? pastExp : futureExp;
@@ -136,6 +147,10 @@ export async function seedBillsAndDeliveries(trx: Knex.Transaction, ctx: SeedEnt
           activeResvByInv.set(l.invItemId, (activeResvByInv.get(l.invItemId) ?? 0) + l.qty);
         }
       }
+    }
+
+    if (!alreadyImmutableOrTerminal && isFinal) {
+      await trx('bill_doc').where({ id: billId }).update({ bill_state: p.billState, is_immutable: 1 });
     }
 
     if (p.payMethod && p.payProv) {
@@ -207,7 +222,11 @@ export async function seedBillsAndDeliveries(trx: Knex.Transaction, ctx: SeedEnt
   }
 
   for (const [shopId, seq] of maxSeqByShop.entries()) {
-    await trx('shop_inv_seq').where({ shop_id: shopId, fy_code: '2627' }).update({ last_seq: seq });
+    const curRow = await trx('shop_inv_seq').select('last_seq').where({ shop_id: shopId, fy_code: '2627' }).first();
+    const curSeq = curRow ? Number(curRow.last_seq ?? 0) : 0;
+    if (curSeq < seq) {
+      await trx('shop_inv_seq').where({ shop_id: shopId, fy_code: '2627' }).update({ last_seq: seq });
+    }
   }
   for (const [invId, resvTotal] of activeResvByInv.entries()) {
     await trx('shop_inventory').where({ id: invId }).update({ resv_qty: resvTotal });
