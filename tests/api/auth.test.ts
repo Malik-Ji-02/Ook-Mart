@@ -83,6 +83,15 @@ test('1. Route auth coverage: every route outside explicit allowlist requires re
   const allowlist = new Set([
     'GET /api/health',
     'GET /api/public/ping',
+    'GET /api/public/config',
+    'GET /api/public/shops',
+    'GET /api/shops',
+    'GET /api/public/shops/:shopId',
+    'GET /api/shops/:shopId',
+    'GET /api/public/shops/:shopId/inventory',
+    'GET /api/shops/:shopId/inventory',
+    'GET /api/public/search',
+    'GET /api/products',
     'POST /api/auth/otp/request',
     'POST /api/auth/otp/verify',
     'POST /api/auth/refresh',
@@ -355,8 +364,11 @@ test('6. Expired JWT fails 401, ProductionOtpProvider blocks seed phones, and de
     });
     assert.equal(devRes.status, 404);
 
-    const legacyRes = await fetch(`${prodUrl}/api/shops`);
+    const legacyRes = await fetch(`${prodUrl}/api/orders`);
     assert.equal(legacyRes.status, 404);
+
+    const pubShopsRes = await fetch(`${prodUrl}/api/shops`);
+    assert.equal(pubShopsRes.status, 200);
   } finally {
     await new Promise<void>((resolve) => prodSrv.close(() => resolve()));
   }

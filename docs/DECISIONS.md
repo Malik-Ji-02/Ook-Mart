@@ -48,3 +48,20 @@
 - **Decision**: Expose the EN/हिन्दी toggle in `LandingPage` top nav, `AuthPage` top bar, `CustomerProfileView` Preferences tab, and `ShopkeeperProfilePage` menu (`App Language / ऐप की भाषा`). Save any baseline diffs in `docs/screens/wp-4/`.
 - **Alternatives considered**: Putting a switch button in every role header (`MobileHeader`), which crowds the `430px` top icon row across all 20+ screenshots.
 - **Why**: Keeps the `MobileHeader` action row clean while giving both unauthenticated (Landing/Auth) and authenticated Customer/Shopkeeper users immediate access.
+
+
+## WP-5: Shops, Status, Inventory & Tiers Decisions
+
+### D-5.1: Scoped SSE Delivery Without JWT in URL Query Params
+- **Decision**: Stream `GET /api/events/stream` over `fetch` (`ReadableStream`) using the standard `Authorization: Bearer <token>` header (`src/app/sseClient.ts`), with an automatic 30s polling fallback when disconnected or browsing as guest.
+- **Alternatives considered**: Browser `EventSource` with `?token=<jwt>`.
+- **Why**: Avoids leaking short-lived JWTs in browser history, proxy logs, and server access logs while retaining real `requireAuth` enforcement and exact `tier.updated` / `shop.status` / `inventory.updated` scoping.
+
+### D-5.2: Deterministic `HeuristicSuggestionProvider` Behind `ISuggestionProvider`
+- **Decision**: Implement `HeuristicSuggestionProvider` (near-threshold customer spend detection + Gold discount bps check) behind `ISuggestionProvider`, returning `advisoryOnly: true` suggestions without modifying DB state.
+- **Alternatives considered**: Sending customer PII/spend tables to an external LLM.
+- **Why**: Keeps customer spend private inside the server, runs deterministically with zero API cost, and enforces the human-in-the-loop confirm rule (`PUT /api/shop/customers/:id/tier`).
+
+### D-5.3: Client Basket Deduplication of Multi-Shop Catalog Search Until WP-7c
+- **Decision**: Keep `/api/public/search` returning distinct `(shopId, invItemId)` rows for shop-level discovery while `fetchProductsFromApi()` deduplicates by `catItemId` (lowest price) for the shared Home product strip until WP-7c migrates `cart` to `(shopId, invItemId)`.
+- **Why**: Prevents duplicate React keys or double-counting name-keyed `cart[p.name]` items during WP-5/WP-6 while keeping API contracts per-shop ready.

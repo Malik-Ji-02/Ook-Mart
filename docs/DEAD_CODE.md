@@ -18,4 +18,4 @@ Per the WP-0b rule (*do not delete dead code or change behavior during extractio
   - `Catalogue` -> `target: 'Nearby shops'` (also falls through `page !== 'Account'` into the same dashboard component as `Discover` in `src/app/AppShell.tsx`)
   - `Store` -> `target: 'Account'`
 - In `src/shared/MobileBottomNav.tsx`, the branch checking `if (target === 'Distance Calculator')` is never reached because no bottom nav item currently sets `target` to `'Distance Calculator'` (Distance Calculator is opened from `MobileHeader.tsx`, `DeliveryLocationModal.tsx`, and `CustomerDiscoverPage.tsx`).
-- `role === 'Retail Shopkeeper'` and `'Wholesaler / Distributor'` (referenced in `AppShell.tsx` `Account` switch and `ShopkeeperDashboardPage.tsx`) fall back to customer nav items in `MobileBottomNav.tsx` because `MobileBottomNav.tsx` only checks `'Shopkeeper' || 'Wholesale Shopkeeper'`.
+- **Updated in WP-3 / WP-5**: Role keys are now canonical (`shopkeeper`, `wholesaler`, `driver`, `customer`, `admin`); unused context helpers (`preference`, `compared`, `ordered`, `currentShops`) remain untouched until WP-7/WP-10 cleanup.

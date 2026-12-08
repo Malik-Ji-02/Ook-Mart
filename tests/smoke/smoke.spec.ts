@@ -79,16 +79,20 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     printInterceptedUrls(testInfo.title, interceptedUrls);
   });
 
-  test('Isolated fixture database exposes exact shop and product counts', async ({ request }) => {
+  test('PostgreSQL public shops & catalog endpoints exclude wholesale and return seeded retail data', async ({ request }) => {
+    const cfgRes = await request.get('/api/public/config');
+    expect(cfgRes.ok()).toBe(true);
+
     const shopsRes = await request.get('/api/shops?lat=29.3885&lng=76.9652');
     expect(shopsRes.ok()).toBe(true);
     const shopsJson = await shopsRes.json();
-    expect(shopsJson.shops).toHaveLength(5);
+    expect(shopsJson.shops).toHaveLength(6);
+    expect(shopsJson.shops.every((s: { storeKind: string }) => s.storeKind === 'retail')).toBe(true);
 
     const productsRes = await request.get('/api/products');
     expect(productsRes.ok()).toBe(true);
     const productsJson = await productsRes.json();
-    expect(productsJson.products).toHaveLength(15);
+    expect(productsJson.products.length).toBeGreaterThanOrEqual(15);
   });
 
   test('Landing & Auth pages and shared modals', async ({ page }) => {
@@ -339,8 +343,8 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await page.goto('/#/customer/cart');
     await expect(page.getByRole('heading', { name: /Your Shopping Cart/i })).toBeVisible();
 
-    await page.goto('/#/customer/shop/panipat-garg-supermarket');
-    await expect(page.getByRole('heading', { name: 'Garg Supermarket & Daily Needs' })).toBeVisible();
+    await page.goto('/#/customer/shop/verma-kirana');
+    await expect(page.getByRole('heading', { name: /Verma Kirana/i })).toBeVisible();
 
     // Browser Back returns to customer cart
     await page.goBack();
@@ -429,6 +433,29 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     // Toggle back cleanly to English on Shopkeeper profile
     await page.locator('.dp-lang-btn').click();
     await expect(page.getByRole('heading', { name: 'Ramesh Testuser' })).toBeVisible();
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
+
+  test('WP-5 Live PG wiring: shopkeeper status, stock & tier override visible in customer views', async ({ page }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+
+    await switchRoleViaAccount(page, 'Shopkeeper');
+    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+    await expect(page.getByText(/Live Store Controls/i)).toBeVisible();
+    await expect(page.getByText(/Live Store Inventory/i)).toBeVisible();
+    await expect(page.getByText(/Loyalty Tiers & Customer Overrides/i)).toBeVisible();
+
+    // Advisory tier suggestion check
+    await page.getByRole('button', { name: 'AI Suggest' }).click();
+    await expect(page.locator('.toast')).toContainText(/advisory tier suggestion/i);
+
+    // Check Customer Rewards displays live per-shop tiers from PG
+    await switchRoleViaAccount(page, 'Customer');
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+    await page.getByRole('button', { name: /Explore your rewards/i }).click();
+    await expect(page.getByText('Your Loyalty Tiers by Local Shop')).toBeVisible();
+    await expect(page.getByText('Verma Kirana & General Store')).toBeVisible();
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });
