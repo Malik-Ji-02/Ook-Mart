@@ -30,6 +30,8 @@ description: Authoritative engineering, database, security, payment, GST, ads, l
   - Keep every identifier (table, column, constraint, index) `<= 30` characters.
   - Never rely on `''` vs `NULL` distinction (Oracle treats empty string as `NULL`).
   - Store timestamps in UTC (`*_utc`) configured cleanly on the DB driver and booleans as `0/1` integer with `CHECK (col IN (0, 1))`.
+  - **Row-Level Invoice Sequence Lock**: `shop_inv_seq` increments MUST acquire a row-level lock (`SELECT ... FOR UPDATE`) inside the billing finalization transaction before incrementing `last_seq`.
+  - **No `onConflict` or Engine-Specific SQL**: Never call Knex `.onConflict()` or PostgreSQL-only SQL (`DISTINCT ON`, `ILIKE`, non-portable `RETURNING`, etc.) in shared migrations, repositories, or seeders; use transaction-scoped repository upsert helpers compatible with both PostgreSQL and Oracle.
   - Never filter, sort, group, or index `TEXT` columns (they map to Oracle `CLOB`).
   - No PostGIS or engine-specific geo/FTS: store `lat_dec`/`lng_dec` (`DECIMAL(9,6)`), filter via SQL bounding box, compute Haversine in app code.
   - Driver document expiry is derived at request time (`expires_utc > NOW_UTC`), not stored as a status.
@@ -38,6 +40,7 @@ description: Authoritative engineering, database, security, payment, GST, ads, l
 - **No Secrets in Repo or Client**: Never commit API keys, passwords, or `.env` files, and never print secret values in logs or responses. Keep secrets exclusively in server-side env vars.
 - **Auth & Ownership on Every Endpoint**: Require authentication, role checks, and resource ownership checks on every non-public API endpoint. Wholesalers (`store_kind = 'wholesale'`) are invisible to regular customers.
 - **Prod Fail-Safe**: Refuse to start in `NODE_ENV=production` if dev auth/seed flags or seed data are present, or if `CORS_ALLOWED_ORIGINS` is unset.
+- **SMS Seed Guard (`WP-3+`)**: Auth/OTP dispatchers must block real SMS API calls to synthetic seeded phone numbers (`+919000000001`..`+919000000099`) even if SMS provider credentials are present in the environment.
 - **Gemini Server-Side Only**: Call Gemini only from server code. Catalog matching normalizes brand/name/qty/unit (`NOT NULL` columns) and checks `barcode_ean` / global catalog first (`"Is this the product?"` confirm step); shopkeeper confirms AI-suggested HSN/GST. `ground_html` stays `NULL` and unpersisted until Google Search grounding display terms are verified.
 
 ## 5. Ads, Localization & Code Structure

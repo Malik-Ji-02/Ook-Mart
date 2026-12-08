@@ -83,6 +83,8 @@
 7. **Timestamps & Booleans**: Timestamps stored in UTC (`*_utc`); booleans stored as `SMALLINT`/`NUMBER(1)` with `CHECK (col IN (0, 1))`.
 8. **IDs & Geo**: Every `id` across all tables is a **UUID of exactly 36 characters** (`CHAR(36)`); `lat_dec` / `lng_dec` (`DECIMAL(9,6)`) indexed with SQL bounding box + Haversine in app code.
 9. **Nullable Unique Keys**: **No composite unique constraint over nullable columns** (Oracle treats multiple rows with identical non-null values and `NULL`s as duplicate key violations). Use a single nullable unique column (e.g., `bill_no_key`) populated only when finalized (`paid`).
+10. **Sequence Row Lock (`shop_inv_seq`)**: Every per-shop financial-year invoice counter increment MUST lock the `shop_inv_seq` row with `SELECT ... FOR UPDATE` inside the atomic billing transaction before incrementing `last_seq` and building `bill_no`.
+11. **No PG-Only Query Builders**: Never use Knex `.onConflict()` or PostgreSQL-specific SQL (`DISTINCT ON`, `ILIKE`, non-portable `RETURNING` clauses) in shared repositories or seeders; use explicit transaction-scoped upsert helpers compatible with both `pg` and `oracledb`.
 
 ### C.2 Entity-Relationship Diagram
 
@@ -228,7 +230,8 @@ Comparable platforms: **Udaan / Jumbotail / IndiaMART**.
 3. **Seed Composition (Strictly Synthetic PII)**:
    - Fake contacts only (`+91 90000 00001..99`, `@ookmart.example.test`).
    - **1 Admin**, **12 Customers** (varying per-shop tiers + manual overrides), **8 Retail Shops** (open/closed, delivering/not delivering, `local` vs `gst`, fixed delivery charges), **3 Wholesalers/Factories** (`store_kind='wholesale'`), **6 Drivers** (approved online, approved offline, pending review, rejected, approved with expired `driver_doc.expires_utc` derived at request time, active assigned job), **~150 catalog products** with barcodes/HSN/GST rates & per-shop inventory (healthy, low-stock, `0`-stock), **stock reservations**, **bills in every state** (`draft`..`closed`) & both categories (`local`/`gst`), **deliveries in every status**, and **wholesale orders** (with `price_incl_tax`).
-4. **Dev Quick Login Switcher, Fixed OTP (`123456`), `docs/TEST_ACCOUNTS.md`, and `MockGeminiEnricher`** for zero-cost offline tests.
+4. **Dev Quick Login Switcher, Fixed OTP (`123456`), Synthetic Phone SMS Guard, `docs/TEST_ACCOUNTS.md`, and `MockGeminiEnricher`**:
+   - Dev accounts use seeded synthetic phone range `+919000000001..+919000000099`. In `WP-3`, the OTP dispatcher MUST enforce an explicit guard blocking real SMS API calls to synthetic `+9190000000xx` seed numbers even if SMS provider keys exist in env.
 
 ---
 
