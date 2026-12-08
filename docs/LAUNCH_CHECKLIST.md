@@ -42,6 +42,7 @@
 - [ ] Rotate all previously exposed development/gateway keys and store secrets only in environment variables / secret manager.
 - [ ] Confirm private KYC document storage (`storage/private_docs/` or private S3/OCI bucket) has public access blocked and short-lived signed/authenticated downloads only.
 - [ ] Enable HTTPS/TLS everywhere (reject plain HTTP in production mobile builds).
+- [ ] Configure `GEMINI_API_KEY` and `GEMINI_MODEL=gemini-2.5-flash` on the API server only (`MOCK_ENRICHER=false`, `ENRICH_GROUNDING=false` unless Google Search grounding terms are verified & approved), and establish an admin verification queue for `cat_item.verify_state = 'ai_generated'` and customer catalog inaccuracy reports.
 
 ## 6. Database Backups & Oracle Always Free Limits
 - [ ] **Oracle Always Free Autonomous Database Limits**:

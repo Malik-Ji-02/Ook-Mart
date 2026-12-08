@@ -65,3 +65,15 @@
 ### D-5.3: Client Basket Deduplication of Multi-Shop Catalog Search Until WP-7c
 - **Decision**: Keep `/api/public/search` returning distinct `(shopId, invItemId)` rows for shop-level discovery while `fetchProductsFromApi()` deduplicates by `catItemId` (lowest price) for the shared Home product strip until WP-7c migrates `cart` to `(shopId, invItemId)`.
 - **Why**: Prevents duplicate React keys or double-counting name-keyed `cart[p.name]` items during WP-5/WP-6 while keeping API contracts per-shop ready.
+
+
+## WP-6: Global Catalog, Matching & Gemini Enrichment Decisions
+
+### D-6.1: `GEMINI_MODEL=gemini-2.5-flash` & Structured Outputs With `ENRICH_GROUNDING=false`
+- **Decision**: Default `GEMINI_MODEL=gemini-2.5-flash` (`ai.google.dev` Structured Outputs docs, Dec 2026 verified) with `responseMimeType: 'application/json'` and strict `responseSchema`, `ENRICH_GROUNDING=false` by default, and `global_catalog.ground_html` always `NULL`. Pass `GEMINI_API_KEY` solely via `x-goog-api-key` header (never URL query params) and run all errors through `redactSecret(...)`.
+- **Alternatives considered**: Passing API key via `?key=` URL query parameter or enabling unreviewed web grounding HTML snippets.
+- **Why**: Sending the key in `x-goog-api-key` prevents accidental leakage in network error messages/URLs, and keeping `ENRICH_GROUNDING=false` + `ground_html=NULL` avoids caching or rendering unverified external web HTML.
+
+### D-6.2: Never Auto-Link Fuzzy Catalog Candidates
+- **Decision**: Barcode (`barcode_ean`) and normalized exact signatures (`norm_brand`, `norm_name`, `norm_qty`, `norm_unit`) return `autoLink: true`, whereas fuzzy matches return `autoLink: false` and top-5 similarity candidates for explicit shopkeeper confirmation ("Is this the product?").
+- **Why**: Automatically linking a wrong variant (e.g. `500 ml` vs `1 L` or toned vs full-cream milk) would corrupt HSN codes, GST slabs, and pricing across stores.

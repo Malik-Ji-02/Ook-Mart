@@ -1,6 +1,6 @@
-# Ook Mart — Frontend & Server Modular Architecture (Post WP-0b)
+# Ook Mart — Frontend & Server Modular Architecture (Post Phase A / WP-6)
 
-> **Reference**: [PLAN.md](./PLAN.md) · [BASELINE.md](./BASELINE.md) · [DEAD_CODE.md](./DEAD_CODE.md) · [STOPGAPS.md](./STOPGAPS.md)
+> **Reference**: [PLAN.md](./PLAN.md) · [PROGRESS.md](./PROGRESS.md) · [DECISIONS.md](./DECISIONS.md) · [BASELINE.md](./BASELINE.md) · [DEAD_CODE.md](./DEAD_CODE.md) · [STOPGAPS.md](./STOPGAPS.md)
 
 ---
 
@@ -8,115 +8,116 @@
 
 ```
 src/
-├── App.tsx                       # Root <HashRouter><AppProvider><AppShell /></AppProvider></HashRouter>
+├── App.tsx                       # Root <HashRouter><I18nProvider><AppProvider><AppShell /></AppProvider></I18nProvider></HashRouter>
 ├── main.tsx                      # React 19 entry point + CSS imports (index.css, mobile.css)
 ├── index.css / mobile.css        # Preserve-theme design tokens & 480px mobile-first shell
 ├── app/
-│   ├── AppContext.tsx            # Shared application state provider + router-backed navigation (`go`, `setPage`)
+│   ├── AppContext.tsx            # Shared app/auth/i18n/SSE-synced state provider + router navigation
 │   ├── AppShell.tsx              # Top-level shell layout (`DesktopSidebar`, `DesktopTopbar`, `<Routes>`, mobile chrome, modals)
-│   ├── AuthGuard.tsx             # TODO(WP-3) passthrough role-route guard placeholder
+│   ├── AuthGuard.tsx             # JWT + canonical RBAC role guard (`customer`, `shopkeeper`, `driver`, `wholesaler`, `admin`)
+│   ├── authClient.ts             # In-memory JWT access token, `HttpOnly` refresh cookie + `ook_has_session` hint, OTP & dev-login clients
+│   ├── sseClient.ts              # Fetch-based Authenticated SSE client (`/api/events/stream`) with 30s polling fallback
 │   ├── MainRoleRoutes.tsx        # Declarative React Router routes across Customer, Shopkeeper, Driver, Wholesaler
 │   ├── haptics.ts                # Capacitor haptic feedback wrapper (no-op on web)
 │   ├── routes.ts                 # Canonical route mapping (`pageToPath`, `pathToPage`, `getRoleFromPath`, `LEGACY_HASH_REDIRECTS`)
-│   ├── useAppEffects.ts          # API boot fetches, legacy hash redirects, role-from-path sync, Capacitor native lifecycle/backButton
-│   └── useGpsLocation.ts         # Browser + Capacitor Geolocation hook & Panipat bounds clamping
+│   ├── useAppEffects.ts          # Boot auth refresh, SSE subscription, API fetches, legacy hash redirects, Capacitor lifecycle
+│   └── useGpsLocation.ts         # Browser/Capacitor Geolocation hook + `/api/public/config` service-area defaults
+├── i18n/
+│   ├── I18nContext.tsx           # Locale state (`en` | `hi`), DOM/HTML lang sync, English fallback lookup
+│   ├── format.ts                 # Intl formatters for INR (paise -> ₹) and `Asia/Kolkata` dates/times
+│   ├── en.json / hi.json         # 262 EN/HI translation keys across shared shell, auth, customer, shopkeeper & modals
+│   └── types.ts                  # Typed translation keys & locale codes
 ├── data/
-│   ├── customerMockData.ts       # Mock customer profiles/loyalty/bills/orders/planner (`// MOCK:` markers)
-│   ├── customerStore.ts          # Temporary localStorage store (`// TODO(WP-7c)` on `createOrder`)
+│   ├── customerMockData.ts       # Legacy guest/unmigrated mock datasets (orders/bills/planner pending WP-7..WP-10)
+│   ├── customerStore.ts          # LocalStorage cart/order/QR guest stopgap (pending WP-7b/7c)
 │   ├── customerTypes.ts          # Customer domain types
-│   ├── panipatSeedData.ts        # Static Panipat shops, products, presets (`// TODO(WP-5)` + `// MOCK:` markers)
-│   └── shopDatabase.ts           # Haversine route estimation + `/api/*` fetchers with offline seed fallback
+│   ├── panipatSeedData.ts        # Offline fallback seed coordinates/items when `/api/public/*` fails offline
+│   └── shopDatabase.ts           # Live PG `/api/public/*`, `/api/shop/*`, `/api/me/tiers`, `/api/catalog/*` clients
 ├── roles/
 │   ├── customer/
-│   │   ├── components/           # CustomerQrModal, ProductQualityModal, ShopCardsGrid, ShopCartGroupCard, CheckoutSummaryCard
+│   │   ├── components/           # CustomerQrModal (/api/me/qr-token), ProductQualityModal (/api/public/catalog/* + report), ShopCardsGrid, ShopCartGroupCard, CheckoutSummaryCard
 │   │   └── pages/                # CustomerDiscoverPage, CustomerShopDetailPage, CustomerFavouritesPage, ExploreSearch, SmartAiBasket, MultiShopCart, CustomerLoyaltyView, HouseholdPlannerView, OrderHistoryView, CustomerProfileView, DigitalBillsView
 │   ├── shopkeeper/
-│   │   ├── components/           # AddProductModal
+│   │   ├── components/           # AddProductModal (match-confirm -> enrich -> HSN/GST tax confirm), ShopkeeperLiveControls
 │   │   └── pages/                # ShopkeeperDashboardPage, ShopkeeperProfilePage
 │   ├── driver/
 │   │   ├── components/           # DriverWalletAndDocs, EarningsDaywiseSection, EarningsMonthlySection, EarningsIcon, RouteBottomSheet, renderLeafletRoutes
-│   │   ├── data/                 # mockDeliveries, mockEarnings (`// MOCK:` markers)
+│   │   ├── data/                 # mockDeliveries, mockEarnings (pending WP-8b/8c)
 │   │   └── pages/                # DriverDispatchPage, DriverRoutePage, DriverEarningsPage, DriverProfilePage
 │   └── wholesaler/
 │       └── pages/                # WholesalerDashboardPage, WholesalerProfilePage
 └── shared/                       # AppModals, AuthPage, DeliveryLocationModal, DesktopSidebar, DesktopTopbar, DistanceCalculatorModal, Icon, LandingPage, MobileBottomNav, MobileHeader, ProductCardsGrid, SectionHeading, ShopMap, media
 
 server/
-├── index.ts                      # Express API + static/health/CORS + envGuard prod startup check (legacy SQLite routes kept additive during WP-1..WP-4)
+├── index.ts                      # Express API + CORS allowlist + rate limits + envGuard + mounted WP-3..WP-6 routers (+ additive SQLite `/api/orders` pending WP-7)
 ├── config/
-│   └── envGuard.ts               # Fail-closed startup guard rejecting prod dev-flags / DB seed markers; assertSeedAllowed for seed scripts
-├── db.ts / db.js                 # Legacy SQLite bootstrap (supports SQLITE_PATH for test isolation; kept serving existing routes until WP-5..WP-9)
-├── qualityEnrichment.js          # Server-side Gemini product enrichment (key stays server-side only)
+│   └── envGuard.ts               # Fail-closed prod startup check (secrets, CORS, ALLOW_DEV_AUTH, seed markers)
+├── db.ts / db.js                 # Legacy SQLite bootstrap (kept only for `/api/orders` until WP-7c)
 ├── db/
-│   ├── knex.ts                   # Dialect-selectable Knex factory (`pg` now, `oracledb` Thin later), pool<=20, UTC parsers, `withTransaction`
-│   ├── columnHelpers.ts          # Portable schema helpers (`id` CHAR(36), `money`, `bps`, `flag`, `utcTimestamp`, `latLng`, `bigText`, `str`, `fixedChar`)
-│   ├── rowMapper.ts              # Cross-DB normalization (money/BIGINT bounds check, flags->boolean, UTC ISO dates, `''`->NULL, case-insensitive columns)
-│   ├── oracleConfig.ts           # Thin-mode Oracle Always Free config from env vars only (wallet external)
-│   ├── oracleReservedWords.ts    # Official Oracle 23ai SQL Reserved Words (`docs.oracle.com`)
-│   └── migrations/               # 6 domain migrations (`001_users_and_roles` .. `006_wholesale_and_audit`) tracked via `knex_migrations`
-└── repositories/
-    ├── interfaces.ts             # Domain interfaces for all repositories (`IUserRepo`, `IShopRepo`, `IInventoryRepo`, `ICatalogRepo`, `IBillRepo`, `IDeliveryRepo`, `IWholesaleRepo`, `ITierRepo`, `IAuditRepo`)
-    ├── BaseRepo.ts               # Shared connection/transaction/UUID/mapping base class
-    ├── UserRepo.ts               # Implemented for WP-2/WP-3 (`app_user`, `user_role_link`)
-    └── ShopRepo.ts               # Implemented for WP-2/WP-3 (`shop_store` CRUD, retail bounding box, wholesale filter, status toggles)
+│   ├── knex.ts                   # Dialect-selectable Knex factory (`pg` local, `oracledb` Thin ready), pool<=20, UTC parsers, `withTransaction`
+│   ├── columnHelpers.ts          # Portable schema helpers (`CHAR(36)`, `BIGINT`, `SMALLINT` flags, `<=30` char identifiers)
+│   ├── rowMapper.ts              # Cross-DB normalization
+│   ├── oracleConfig.ts           # Thin-mode Oracle Always Free config from env vars only
+│   ├── oracleReservedWords.ts    # Official Oracle 23ai reserved word lint list
+│   └── migrations/               # 9 migrations (`001_users_and_roles` .. `009_catalog_enrich_job`)
+├── routes/
+│   ├── auth.ts                   # OTP request/verify, refresh cookie rotation, logout, dev-login, `/api/me/qr-token`
+│   ├── roleScopes.ts             # Route RBAC middleware (`requireAuth`, `requireRoles`, `requireShopOwner`)
+│   ├── routeInspector.ts         # Startup/test route authorization & wholesale-leak inspection helper
+│   ├── publicShops.ts            # `/api/public/config`, `/api/public/shops`, `/api/public/shops/:id`, `/api/public/search` (excludes wholesale)
+│   ├── shopOwner.ts              # `/api/shop/status`, `/api/shop/inventory*`, `/api/shop/tiers`, `/api/shop/customers/:id/tier-override`, `/api/shop/customers/:id/tier-suggestion`
+│   ├── customerTiers.ts          # `/api/me/tiers`
+│   ├── events.ts                 # `/api/events/stream` SSE endpoint (shopkeeper + customer scoped broadcasts)
+│   └── catalog.ts                # `/api/catalog/*` (match, attach, new-product + enrich job poll, inventory tax confirm, report inaccuracy) + `/api/public/catalog/*`
+├── services/
+│   ├── authService.ts / otpService.ts / otpProvider.ts / tokenService.ts / rateLimiter.ts  # Auth, OTP, JWT/refresh rotation, rate limiting
+│   ├── shopService.ts / sseHub.ts / suggestionProvider.ts                                  # PG shop discovery, SSE hub, advisory tier suggestions
+│   └── catalogNormalizer.ts / catalogMatcher.ts / enrichWorker.ts                          # Normalizer, barcode/normalized/token matcher, Mock/LiveGemini enrichment worker
+└── repositories/                 # Domain interfaces + BaseRepo, UserRepo, ShopRepo
 
 scripts/
-├── migrate.ts                    # Knex CLI (`up`, `down`, `status`) against `DATABASE_URL` / `--test`
-├── verify-oracle.ts              # Pending-owner-setup Oracle Thin-mode migration & repository smoke check
-├── seed.ts                       # Idempotent transactional dev seed CLI (`npm run db:seed`)
-├── reset-db.ts                   # Dev-only rollback + re-migrate + seed CLI (`npm run db:reset`)
-├── seed-verify.ts                # Automated seed data & GST/reservation invariant verifier (`npm run db:seed:verify`)
-├── seed-summary.ts               # Database table counts & role/bill breakdown (`npm run db:summary`)
-└── seed/                         # Deterministic UUIDv5 modules (`prng`, `validators`, `gstCalculator`, `catalogData`, `seedShops`, `seedDriversAndCatalog`, `seedBillsAndDeliveries`, `seedWholesale`)
+├── migrate.ts / seed.ts / reset-db.ts / seed-verify.ts / seed-summary.ts / verify-oracle.ts
+└── seed/                         # Deterministic UUIDv5 seed modules
 
 tests/
-├── db/                           # Schema lint, DB constraint/TZ parity (`db.test.ts`), and WP-2 envGuard/SeedCalculator/seed idempotency (`seed.test.ts`)
-└── smoke/                        # Isolated SQLite fixture + deterministic offline Playwright UI smoke & visual baseline (`25` zero-mask snapshots + router tests)
+├── api/                          # Auth/RBAC (`auth.test.ts`), Shops/Tiers/SSE (`shops.test.ts`), Catalog/Enricher (`catalog.test.ts`)
+├── catalog/                      # 40+ Indian FMCG normalization & variant distinction tests (`normalizer.test.ts`)
+├── db/                           # Schema lint + 9 migrations + TZ/constraint checks (`db.test.ts`), WP-2 seed invariants (`seed.test.ts`)
+├── i18n/                         # EN/HI parity, placeholder consistency, formatters (`i18n.test.ts`)
+└── smoke/                        # Isolated Playwright E2E + deterministic visual baselines (11 tests, 25 zero-mask snapshots)
 ```
 
-Every TypeScript / TSX file under `src/` is kept under ~300 lines (current maximum is 297 lines in [ExploreSearch.tsx](../src/roles/customer/pages/ExploreSearch.tsx)).
+---
+
+## 2. Database & Security Architecture (WP-1 .. WP-6)
+
+1. **PostgreSQL + Knex & Oracle Portability**:
+   - Local PostgreSQL 18.3 runs `ookmart_dev` and `ookmart_test` under non-superuser role `ookmart_app` with pool size `<= 20`.
+   - Migrations `001` through `009` exclusively use `columnHelpers.ts` and are checked by `tests/db/db.test.ts` (Oracle 23ai reserved words, `<= 30`-char identifiers, UTC timestamps, numeric/flag bounds).
+   - `node-oracledb` Thin-mode config (`server/db/oracleConfig.ts`) and `scripts/verify-oracle.ts` remain ready and marked pending owner credentials (`ORACLE_*`).
+2. **Auth, RBAC & Multi-Role Tokens (WP-3)**:
+   - Short-lived JWT access tokens stay strictly in JS memory (`authClient.ts`), backed by rotating opaque `HttpOnly` refresh cookies (`Path=/api/auth`) on web and explicit headers/refresh storage on native builds.
+   - Canonical roles: `customer`, `shopkeeper`, `driver`, `wholesaler`, `admin`. Multi-role accounts switch active perspective cleanly.
+3. **Shop Discovery, Inventory, Tiers & Real-Time SSE (WP-5)**:
+   - `/api/public/*` queries `shop_store`, `shop_inventory`, and `cat_item` while strictly excluding `wholesaler` / unverified records from retail customer discovery.
+   - `sseHub` pushes real-time store `open`/`delivering` toggles and stock adjustments to subscribers, with a 30s polling fallback.
+   - Per-shop tiers support configurable thresholds, manual shopkeeper overrides, and strictly advisory AI suggestions (`HeuristicSuggestionProvider`).
+4. **Global Catalog Normalization, Matching & Enrichment (WP-6)**:
+   - `catalogNormalizer.ts` canonicalizes Unicode, hinglish spelling variants (`dahi`/`curd`, `haldi`/`turmeric`, `ghee`/`desighee`), brands, pack quantities/units (`500ml` = `0.5l`, `1kg` = `1000g`), and EAN barcodes into `norm_key`.
+   - `DbCatalogMatcher` matches by exact barcode first, exact `norm_key` second, and weighted token/Jaccard fuzzy candidates third, surfaced in `"Is this the product?"` confirm UI (`AddProductModal`).
+   - New catalog items enqueue `cat_enrich_job` resolved asynchronously via `MockEnricher` or server-only `LiveGeminiEnricher` (`GEMINI_MODEL=gemini-2.5-flash`, `verify_state='ai_generated'`, `ground_html=null`, secrets scrubbed on error) followed by mandatory shopkeeper HSN/GST confirmation before activation.
 
 ---
 
-## 2. Database Layer Architecture (WP-1)
+## 3. Routing Architecture (`HashRouter` & `AuthGuard`)
 
-1. **Additive Transition**: The legacy SQLite layer (`server/db.js`) remains intact and serves existing `/api/*` endpoints unchanged until domain routes migrate in `WP-5` through `WP-9`.
-2. **PostgreSQL Locally & Oracle Portability**:
-   - Local PostgreSQL 18.3 runs `ookmart_dev` and `ookmart_test` under non-superuser role `ookmart_app`, capped at `DB_POOL_MAX <= 20`.
-   - `server/db/knex.ts` forces `SET TIME ZONE 'UTC'` on every pooled connection and registers `node-postgres` parsers (`OID 1114` / `OID 1184`) so timestamps read and write identically under `TZ=UTC` and `TZ=Asia/Kolkata`.
-   - All migrations call [columnHelpers.ts](../server/db/columnHelpers.ts) exclusively (enforcing `CHAR(36)` UUID `id`s + exact-length `CHECK`, `BIGINT` paise, `SMALLINT` `0/1` flag `CHECK`s, `<= 30`-char Oracle-safe names, no nullable composite uniques, indexed FKs, and no indexed `TEXT`/`CLOB` columns).
-   - `node-oracledb` Thin-mode configuration ([oracleConfig.ts](../server/db/oracleConfig.ts)) and [verify-oracle.ts](../scripts/verify-oracle.ts) are prepared cleanly (`pending owner setup`).
-
----
-
-## 3. Routing Architecture (`HashRouter` vs `BrowserRouter`)
-
-### Decision: `HashRouter` (from `react-router-dom`)
-`HashRouter` is used in [App.tsx](../src/App.tsx) (`#/landing`, `#/auth`, `#/customer/*`, `#/shopkeeper/*`, `#/driver/*`, `#/wholesaler/*`).
-
-### Why `HashRouter` over `BrowserRouter` right now
-1. **Static builds & `npm start` without editing `server/`**: WP-0b explicitly forbids modifying `server/`. Without a server catch-all fallback serving `dist/index.html` on arbitrary client subpaths, `BrowserRouter` would return HTTP `404` when deep-linking directly to `/customer/cart` or `/driver/route` against `dist-server/index.js` or static object storage. `HashRouter` resolves `index.html` at `/` and lets the client router read the hash fragment (`#/customer/cart`).
-2. **Capacitor iOS (`capacitor://localhost`) & Android (`https://localhost`) compatibility**: Capacitor WebViews load local bundled assets (`dist/index.html`) from `capacitor://localhost` and `https://localhost`. Hash routes work reliably on cold-start reloads and arbitrary deep links without native asset-handler rewrites.
-3. **Preserves legacy hash compatibility**: The pre-WP-0b app used raw `window.location.hash` shortcuts (`#auth`, `#route`, `#earnings`, etc.). `useAppEffects.ts` translates those legacy bare hashes via `LEGACY_HASH_REDIRECTS` cleanly into canonical routes (`#/auth`, `#/driver/route`, `#/driver/earnings`).
-4. **Reversible migration path**: Switching to `BrowserRouter` in `App.tsx` is a single-component swap once `server/index.ts` adds an HTML5 SPA fallback middleware (for non-`/api/*` `GET` routes) and Android App Links / iOS Universal Links are configured.
-
----
-
-## 4. Canonical URL Map & Auth Guard Placeholder
+`HashRouter` in `src/App.tsx` supports static builds, Capacitor native asset loading (`https://localhost` on Android, `capacitor://localhost` on iOS), and legacy hash redirects (`useAppEffects.ts`). Protected role routes wrap `<MainRoleRoutes />` in `<AuthGuard>` enforcing authenticated roles and redirecting unauthenticated sessions to `#/auth`.
 
 | Prefix / Route | Screen | Guard |
 | :--- | :--- | :--- |
-| `/`, `/landing` | Welcome & 1-tap Demo Portal ([LandingPage.tsx](../src/shared/LandingPage.tsx)) | Public |
-| `/auth` | Login / Sign Up ([AuthPage.tsx](../src/shared/AuthPage.tsx)) | Public |
-| `/customer/discover`, `/customer/nearby` | Customer Home & Nearby Shops | `<AuthGuard allowedRole="customer">` (`TODO(WP-3)`) |
-| `/customer/search` | Product & Store Explore Search | `<AuthGuard allowedRole="customer">` (`TODO(WP-3)`) |
-| `/customer/smart-cart` | Smart Cart AI Optimizer | `<AuthGuard allowedRole="customer">` (`TODO(WP-3)`) |
-| `/customer/cart` | Multi-Shop Cart & Checkout | `<AuthGuard allowedRole="customer">` (`TODO(WP-3)`) |
-| `/customer/shop`, `/customer/shop/:shopId` | Shop Detail & Catalogue | `<AuthGuard allowedRole="customer">` (`TODO(WP-3)`) |
-| `/customer/rewards`, `/customer/favourites`, `/customer/lists`, `/customer/orders`, `/customer/account` | Loyalty, Favourites, Lists, Orders, Customer Profile | `<AuthGuard allowedRole="customer">` (`TODO(WP-3)`) |
-| `/shopkeeper/dashboard`, `/shopkeeper/orders`, `/shopkeeper/catalogue`, `/shopkeeper/search`, `/shopkeeper/account` | Shopkeeper Business Dashboard & Store Profile | `<AuthGuard allowedRole="shopkeeper">` (`TODO(WP-3)`) |
-| `/driver/dispatch`, `/driver/search`, `/driver/route`, `/driver/earnings`, `/driver/account` | Driver Dispatch, Live Leaflet Route Map, Earnings, Profile | `<AuthGuard allowedRole="driver">` (`TODO(WP-3)`) |
-| `/wholesaler/dashboard`, `/wholesaler/orders`, `/wholesaler/catalogue`, `/wholesaler/search`, `/wholesaler/account` | B2B Wholesaler Dashboard & Account | `<AuthGuard allowedRole="wholesaler">` (`TODO(WP-3)`) |
-
-- **Browser Back / Forward & Deep Links**: `AppContext` derives `page` from `useLocation().pathname` via [routes.ts](../src/app/routes.ts) and keeps `role` synchronized via `getRoleFromPath(pathname)` when navigating directly to any role URL or using browser Back/Forward across roles.
-- **Stopgaps & Dead Code**: Client-side temporary stopgaps are tracked in [STOPGAPS.md](./STOPGAPS.md); preserved dead/hidden code from the extraction is documented in [DEAD_CODE.md](./DEAD_CODE.md).
+| `/`, `/landing` | Welcome & Landing Portal ([LandingPage.tsx](../src/shared/LandingPage.tsx)) | Public |
+| `/auth` | 3-Step Mobile OTP + Dev Quick Login ([AuthPage.tsx](../src/shared/AuthPage.tsx)) | Public |
+| `/customer/*` | Discovery, Nearby Shops, Shop Detail, Smart Cart, Cart, Rewards, Lists, Orders, Profile | `<AuthGuard allowedRole="customer">` |
+| `/shopkeeper/*` | Business Dashboard, Live Controls, Live Inventory, Tiers, Store Profile | `<AuthGuard allowedRole="shopkeeper">` |
+| `/driver/*` | Dispatch, Live Leaflet Route Map, Earnings, Profile | `<AuthGuard allowedRole="driver">` |
+| `/wholesaler/*` | B2B Wholesaler Dashboard & Account | `<AuthGuard allowedRole="wholesaler">` |
