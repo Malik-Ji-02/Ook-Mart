@@ -10,12 +10,15 @@ import { db as sqliteDb, initDb as initSqliteDb } from './db.js';
 import { getDb } from './db/knex.js';
 import { createAuthMiddleware, sendApiError } from './middleware/auth.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createCatalogRouter } from './routes/catalog.js';
 import { createCustomerTiersRouter } from './routes/customerTiers.js';
 import { createEventsRouter } from './routes/events.js';
 import { createPublicShopsRouter } from './routes/publicShops.js';
 import { createRoleScopeRouter } from './routes/roleScopes.js';
 import { createShopOwnerRouter } from './routes/shopOwner.js';
 import { AuthService } from './services/authService.js';
+import { DbCatalogMatcher, type ICatalogMatcher } from './services/catalogMatcher.js';
+import { CatalogEnrichWorker, resolveCatalogEnricher, type ICatalogEnricher } from './services/enrichWorker.js';
 import { resolveOtpProvider, type IOtpProvider } from './services/otpProvider.js';
 import { InMemoryRateLimiter, readRateLimitConfig, type IRateLimiter } from './services/rateLimiter.js';
 import { ShopService } from './services/shopService.js';
@@ -31,6 +34,9 @@ export interface CreateAppOptions {
   rateLimiter?: IRateLimiter;
   suggestionProvider?: ISuggestionProvider;
   sseHub?: SseHub;
+  catalogMatcher?: ICatalogMatcher;
+  catalogEnricher?: ICatalogEnricher;
+  enableEnrichPolling?: boolean;
   env?: NodeJS.ProcessEnv;
 }
 
@@ -141,8 +147,15 @@ export function createApp(options: CreateAppOptions = {}) {
     const shopService = new ShopService(knexDb, env);
     const sseHub = options.sseHub ?? new SseHub();
     const suggestionProvider = options.suggestionProvider ?? new HeuristicSuggestionProvider();
+    const catalogMatcher = options.catalogMatcher ?? new DbCatalogMatcher(knexDb);
+    const catalogEnricher = options.catalogEnricher ?? resolveCatalogEnricher(env);
+    const enrichWorker = new CatalogEnrichWorker(knexDb, catalogEnricher, sseHub, env.GEMINI_API_KEY);
+    if (options.enableEnrichPolling) {
+      enrichWorker.start(Number(env.ENRICH_POLL_MS) || 1500);
+    }
 
     app.use('/api', createPublicShopsRouter(shopService, env));
+    app.use('/api', createCatalogRouter(knexDb, catalogMatcher, enrichWorker, authMw));
     app.use('/api', createAuthRouter(authService, authMw, env));
     app.use('/api', createRoleScopeRouter(knexDb, authMw));
     app.use('/api', createShopOwnerRouter(shopService, authMw, sseHub, suggestionProvider));

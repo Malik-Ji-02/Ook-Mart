@@ -23,6 +23,7 @@
         "test:seed": "tsx --test tests/db/seed.test.ts",
         "test:api": "tsx --test --test-concurrency=1 tests/api/*.test.ts",
         "test:i18n": "tsx --test tests/i18n/*.test.ts",
+        "test:catalog": "tsx --test tests/catalog/*.test.ts",
         "check:secrets": "tsx scripts/check-secrets.ts",
         "test:smoke": "playwright test",
         "test:smoke:update": "playwright test --update-snapshots",

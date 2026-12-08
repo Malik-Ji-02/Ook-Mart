@@ -309,6 +309,112 @@ export async function fetchMyCustomerTiersApi(): Promise<{ tiers: CustomerShopTi
   return apiJson('/api/me/tiers');
 }
 
+export interface CatalogItemDto {
+  catItemId: string;
+  barcodeEan: string | null;
+  itemName: string;
+  brandName: string;
+  packQty: string;
+  packUnit: string;
+  categoryCode: string | null;
+  hsnCode: string | null;
+  gstBps: number;
+  verifyState: 'ai_generated' | 'shopkeeper_confirmed' | 'admin_verified';
+  fssaiCode: string | null;
+  mfgName: string | null;
+  certJson: string | null;
+  ingredJson: string | null;
+  qualEvidence: string | null;
+  sourceRef: string | null;
+  enrichSrc: string | null;
+  similarityScore?: number;
+}
+
+export interface CatalogMatchResponse {
+  matchType: 'barcode_exact' | 'norm_exact' | 'fuzzy' | 'none';
+  autoLink: boolean;
+  exactMatch: CatalogItemDto | null;
+  candidates: CatalogItemDto[];
+}
+
+export async function matchCatalogProductApi(params: {
+  barcodeEan?: string | null;
+  brand: string;
+  itemName: string;
+  packQty: string;
+  packUnit: string;
+}): Promise<CatalogMatchResponse> {
+  return apiJson('/api/catalog/match', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+}
+
+export async function attachFromCatalogApi(params: {
+  catItemId: string;
+  mrpPaise: number;
+  sellPaise: number;
+  stockQty: number;
+}): Promise<{ inventoryItemId: string; shopId: string; catalogItem: CatalogItemDto }> {
+  return apiJson('/api/shop/inventory/from-catalog', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+}
+
+export async function createNewCatalogProductApi(params: {
+  barcodeEan?: string | null;
+  brand: string;
+  itemName: string;
+  packQty: string;
+  packUnit: string;
+  categoryCode?: string;
+  mrpPaise: number;
+  sellPaise: number;
+  stockQty: number;
+}): Promise<{ catalogItem: CatalogItemDto; inventoryItemId: string; job: { id: string } | null }> {
+  return apiJson('/api/shop/inventory/new-product', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+}
+
+export async function fetchEnrichJobStatusApi(jobId: string): Promise<{
+  job: { id: string; jobState: string; catalogItem: CatalogItemDto | null; lastError: string | null };
+}> {
+  return apiJson(`/api/catalog/enrich-jobs/${encodeURIComponent(jobId)}`);
+}
+
+export async function confirmInventoryTaxApi(
+  invItemId: string,
+  params: { hsnCode?: string; gstBpsOvrd?: number },
+): Promise<{ invItemId: string; hsnConf: boolean; effectiveGstBps: number; catalogItem: CatalogItemDto | null }> {
+  return apiJson(`/api/shop/inventory/${encodeURIComponent(invItemId)}/confirm-tax`, {
+    method: 'PATCH',
+    body: JSON.stringify(params),
+  });
+}
+
+export async function reportCatalogItemApi(catItemId: string, reason: string): Promise<{ reported: boolean }> {
+  return apiJson(`/api/catalog/${encodeURIComponent(catItemId)}/report`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export async function lookupPublicCatalogApi(name: string): Promise<CatalogItemDto | null> {
+  try {
+    const res = await fetch(`/api/public/catalog/lookup?name=${encodeURIComponent(name)}`, {
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return null;
+    const body = await res.json();
+    return body?.data?.catalogItem ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function saveOrderToDatabase(orderData: {
   customer_name: string;
   shop_name: string;

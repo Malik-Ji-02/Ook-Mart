@@ -459,4 +459,45 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });
+
+  test('WP-6 Catalog matching, new-product enrichment & HSN tax confirmation flow', async ({ page }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+
+    await switchRoleViaAccount(page, 'Shopkeeper');
+    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+    await expect(page.getByText(/Live Store Inventory/i)).toBeVisible();
+
+    // Open Add Product modal and submit a brand-new product to exercise MockEnricher + HSN confirm
+    await page.getByRole('button', { name: 'Add product' }).click();
+    await page.getByPlaceholder('e.g. Vita Pure Desi Cow Ghee').fill('WP6 Artisanal Roasted Makhana');
+    await page.getByPlaceholder('e.g. Vita Haryana / Amul').fill('Panipat Harvest');
+    await page.getByPlaceholder('e.g. 660').fill('180');
+    await page.getByPlaceholder('e.g. 630').fill('165');
+    await page.getByRole('button', { name: /Submit & Auto-Enrich Product/i }).click();
+
+    // If fuzzy matches appear, explicitly pick "None of these — Create New"
+    const createNewBtn = page.getByRole('button', { name: /None of these — Create New/i });
+    const confirmTaxBtn = page.getByRole('button', { name: /Confirm HSN & Tax Slab/i });
+    await Promise.race([
+      createNewBtn.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {}),
+      confirmTaxBtn.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {}),
+    ]);
+    if (await createNewBtn.isVisible().catch(() => false)) {
+      await createNewBtn.click();
+    }
+
+    // Confirm HSN & Tax Slab after enrichment finishes
+    await expect(confirmTaxBtn).toBeVisible({ timeout: 15000 });
+    await confirmTaxBtn.click();
+    await expect(page.locator('.toast')).toContainText(/Added WP6 Artisanal Roasted Makhana with auto-enriched quality/i);
+
+    // Check Customer Quality modal provenance badge & Report inaccuracy flow
+    await switchRoleViaAccount(page, 'Customer');
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+    await page.locator('.products .product button', { hasText: 'Quality' }).first().click();
+    await expect(page.getByRole('button', { name: /Report inaccuracy/i })).toBeVisible();
+    await expect(page.locator('.modal')).toContainText(/(AI-Generated \(Unverified\)|Shopkeeper-Confirmed HSN \/ Tax|Admin Verified Official Data)/);
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
 });
