@@ -1,4 +1,5 @@
 import { useAppContext } from '../../../app/AppContext';
+import { useI18n } from '../../../i18n/I18nContext';
 import { Icon } from '../../../shared/Icon';
 import { categories, photo } from '../../../shared/media';
 import { SectionHeading } from '../../../shared/SectionHeading';
@@ -6,6 +7,7 @@ import { ProductCardsGrid } from '../../../shared/ProductCardsGrid';
 import { ShopCardsGrid } from '../components/ShopCardsGrid';
 
 export function CustomerDiscoverPage() {
+  const { t, formatRupees } = useI18n();
   const {
     page,
     delivery,
@@ -28,21 +30,21 @@ export function CustomerDiscoverPage() {
       <div className="page-heading">
         <div>
           <h1>
-            {page === 'Discover' ? 'Good morning, Ananya' : 'Discover your neighbourhood'}
+            {page === 'Discover' ? t('discover.greeting') : t('discover.nearbyTitle')}
             <span className="greeting-sun">
               <Icon name="sun" size={25} />
             </span>
           </h1>
-          <p>Your favourite local shops. A smarter way to shop.</p>
+          <p>{t('discover.subtitle')}</p>
         </div>
         <div className="segmented">
           <button className={delivery === 'Delivery' ? 'selected' : ''} onClick={() => setDelivery('Delivery')}>
             <Icon name="truck" size={16} />
-            Delivery
+            {t('discover.modeDelivery')}
           </button>
           <button className={delivery === 'Visit store' ? 'selected' : ''} onClick={() => setDelivery('Visit store')}>
             <Icon name="shop" size={16} />
-            Visit store
+            {t('discover.modeVisit')}
           </button>
         </div>
       </div>
@@ -69,10 +71,10 @@ export function CustomerDiscoverPage() {
               <span style={{ fontSize: '20px' }}>⏳</span>
               <div>
                 <div style={{ fontSize: '12px', fontWeight: 700, color: '#1c4a2e' }}>
-                  Household Pantry Alert: Vita Full Cream Milk runs out tomorrow
+                  {t('discover.pantryAlertTitle')}
                 </div>
                 <div style={{ fontSize: '10.5px', color: '#76856c' }}>
-                  Estimated based on your family pace · In stock at Verma Kirana
+                  {t('discover.pantryAlertSub')}
                 </div>
               </div>
             </div>
@@ -82,14 +84,14 @@ export function CustomerDiscoverPage() {
                 style={{ padding: '6px 12px', fontSize: '10.5px' }}
                 onClick={() => {
                   add('Vita Full Cream Milk');
-                  notify('Added Vita Milk to basket!');
+                  notify(t('discover.toastAddedMilk'));
                   go('Cart');
                 }}
               >
-                ⚡ 1-Tap Reorder (₹33)
+                {t('discover.reorderBtn', { price: formatRupees(33) })}
               </button>
               <button className="outline" style={{ padding: '6px 12px', fontSize: '10.5px' }} onClick={() => setModal('Customer QR')}>
-                📱 In-Store QR Pass
+                {t('discover.qrPassBtn')}
               </button>
             </div>
           </div>
@@ -98,20 +100,20 @@ export function CustomerDiscoverPage() {
             <div className="hero-content">
               <span className="hero-kicker">
                 <span />
-                GOOD FOR YOU. GREAT FOR YOUR NEIGHBOURHOOD.
+                {t('discover.heroKicker')}
               </span>
               <h2>
-                A little more local.
+                {t('discover.heroTitle1')}
                 <br />
-                A lot more <em>caring.</em>
+                {t('discover.heroTitle2')} <em>{t('discover.heroTitleEm')}</em>
               </h2>
               <p>
-                Fresh essentials, familiar faces, and better value.
+                {t('discover.heroDesc1')}
                 <br />
-                Discover the best of your neighbourhood, all in one place with Ook Mart.
+                {t('discover.heroDesc2')}
               </p>
               <button onClick={() => go('Nearby shops')}>
-                Explore nearby shops
+                {t('discover.heroCta')}
                 <Icon name="arrow" size={17} />
               </button>
               <div className="hero-proof">
@@ -121,7 +123,7 @@ export function CustomerDiscoverPage() {
                   <b>AM</b>
                 </span>
                 <span>
-                  Join <strong>2,400+</strong> neighbours shopping local
+                  {t('discover.joinPrefix')} <strong>{t('discover.joinCount')}</strong> {t('discover.joinSuffix')}
                 </span>
               </div>
             </div>
@@ -131,8 +133,8 @@ export function CustomerDiscoverPage() {
                 <Icon name="leaf" size={21} />
               </span>
               <div>
-                <strong>Fresh from your neighbourhood</strong>
-                <small>Not a warehouse miles away.</small>
+                <strong>{t('discover.photoTitle')}</strong>
+                <small>{t('discover.photoSub')}</small>
               </div>
             </div>
             <span className="hero-pagination">
@@ -149,23 +151,23 @@ export function CustomerDiscoverPage() {
               </span>
               <div className="smart-strip-copy">
                 <div className="smart-strip-header">
-                  <h3>Your list. The best local deal.</h3>
-                  <span className="smart-strip-badge">SMART CART AI</span>
+                  <h3>{t('discover.smartTitle')}</h3>
+                  <span className="smart-strip-badge">{t('discover.smartBadge')}</span>
                 </div>
-                <p>Compare your entire shopping list across nearby shops. Save money, not just time.</p>
+                <p>{t('discover.smartDesc')}</p>
               </div>
             </div>
             <div className="smart-strip-action">
               <button onClick={() => go('Smart Cart AI')} className="btn-smart-cart">
                 <img src="/ook-mart-logo.svg" alt="" className="btn-mascot-inline" />
-                <span>Build my smart cart</span>
+                <span>{t('discover.smartCta')}</span>
                 <Icon name="arrow" size={17} />
               </button>
             </div>
           </section>
 
           <section className="category-section">
-            <SectionHeading title="What’s on your list?" sub="Everyday essentials, just around the corner." />
+            <SectionHeading title={t('discover.catHeading')} sub={t('discover.catSub')} />
             <div className="categories">
               {categories.map(([name, img]) => (
                 <button
@@ -189,23 +191,28 @@ export function CustomerDiscoverPage() {
 
       <section className="nearby">
         <SectionHeading
-          title="Good shops. Great neighbours."
-          sub="Trusted local shops, ready to serve you."
-          action={page === 'Discover' ? 'View all shops' : undefined}
+          title={t('discover.shopsHeading')}
+          sub={t('discover.shopsSub')}
+          action={page === 'Discover' ? t('discover.viewAllShops') : undefined}
           fn={() => go('Nearby shops')}
         />
         <div className="filter-row">
           <div className="filter-buttons">
-            {['All shops', 'Free delivery', 'Top rated', 'Open now'].map((f, i) => (
+            {([
+              ['All shops', t('discover.filterAll')],
+              ['Free delivery', t('discover.filterFree')],
+              ['Top rated', t('discover.filterRated')],
+              ['Open now', t('discover.filterOpen')],
+            ] as const).map(([f, label], i) => (
               <button key={f} onClick={() => setShopFilter(f)} className={shopFilter === f ? 'selected' : ''}>
-                {i === 0 && <Icon name="shop" size={14} />} {f}
+                {i === 0 && <Icon name="shop" size={14} />} {label}
                 {i === 2 && ' 4.7+'}
               </button>
             ))}
           </div>
           <span className="shop-count">
             <span />
-            {page === 'Discover' ? `Showing 2 of ${shops.length} shops` : `${shops.length} shops near you`}
+            {page === 'Discover' ? t('discover.showingTwoOf', { count: shops.length }) : t('discover.shopsNearYou', { count: shops.length })}
           </span>
         </div>
         <ShopCardsGrid limit={page === 'Discover' ? 2 : undefined} />
@@ -213,7 +220,7 @@ export function CustomerDiscoverPage() {
           <div className="show-more-row">
             <button className="btn-show-all-shops" onClick={() => go('Nearby shops')}>
               <Icon name="shop" size={17} />
-              <span>Show all {shops.length} shops nearby</span>
+              <span>{t('discover.showAllShops', { count: shops.length })}</span>
               <Icon name="arrow" size={16} />
             </button>
           </div>
@@ -229,35 +236,33 @@ export function CustomerDiscoverPage() {
                 <Icon name="gift" size={34} />
               </span>
               <div>
-                <span className="eyebrow">A LITTLE THANK YOU FOR SHOPPING LOCAL</span>
-                <h3>Your neighbourhood gives back.</h3>
-                <p>
-                  You’ve earned <strong>240 Ook Points.</strong> There’s more in store.
-                </p>
+                <span className="eyebrow">{t('discover.rewardEyebrow')}</span>
+                <h3>{t('discover.rewardTitle')}</h3>
+                <p>{t('discover.rewardDesc')}</p>
                 <button onClick={() => go('Rewards & loyalty')}>
-                  Explore your rewards <Icon name="arrow" size={15} />
+                  {t('discover.rewardCta')} <Icon name="arrow" size={15} />
                 </button>
               </div>
               <span className="points-art">
-                240<small>OOK POINTS</small>
+                240<small>{t('discover.ookPoints')}</small>
               </span>
             </div>
             <div className="list-banner">
               <Icon name="list" size={29} />
               <div>
-                <h3>Forgot something? Not anymore.</h3>
-                <p>Make a list. Leave the remembering to us.</p>
+                <h3>{t('discover.listTitle')}</h3>
+                <p>{t('discover.listDesc')}</p>
                 <button onClick={() => go('Shopping lists')}>
-                  Create a shopping list <Icon name="arrow" size={15} />
+                  {t('discover.listCta')} <Icon name="arrow" size={15} />
                 </button>
               </div>
             </div>
           </section>
           <section className="home-products-section">
             <SectionHeading
-              title="Your everyday favourites"
-              sub="A little less searching. A little more living."
-              action="Explore all products"
+              title={t('discover.favHeading')}
+              sub={t('discover.favSub')}
+              action={t('discover.exploreProducts')}
               fn={() => go('Search')}
             />
             <ProductCardsGrid limit={10} />
@@ -271,7 +276,7 @@ export function CustomerDiscoverPage() {
                 }}
               >
                 <Icon name="bag" size={17} />
-                <span>Find more products ({products.length > 10 ? products.length - 10 : '+'} more essentials)</span>
+                <span>{t('discover.findMoreProducts', { extra: products.length > 10 ? products.length - 10 : '+' })}</span>
                 <Icon name="arrow" size={16} />
               </button>
             </div>

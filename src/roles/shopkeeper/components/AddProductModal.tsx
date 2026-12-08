@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useI18n } from '../../../i18n/I18nContext';
 
 interface Props {
   onClose: () => void;
@@ -7,6 +8,7 @@ interface Props {
 }
 
 export default function AddProductModal({ onClose, onProductAdded, notify }: Props) {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
   const [size, setSize] = useState('1 kg');
@@ -40,7 +42,7 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
 
       const res = await resp.json();
       if (res.success) {
-        notify(`✨ "${name}" added to store! Quality enriched & cached in Global Catalog.`);
+        notify(t('addProduct.toastSuccess', { name: name.trim() }));
         onProductAdded({
           id: `p-${Date.now()}`,
           name: name.trim(),
@@ -53,11 +55,11 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
         });
         onClose();
       } else {
-        notify('Product added with local standard catalog.');
+        notify(t('addProduct.toastFallback'));
         onClose();
       }
     } catch {
-      notify(`✓ "${name}" added with offline standard catalog.`);
+      notify(t('addProduct.toastOffline', { name: name.trim() }));
       onProductAdded({
         id: `p-${Date.now()}`,
         name: name.trim(),
@@ -77,22 +79,21 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
-        <button className="close" onClick={onClose} aria-label="Close">
+        <button className="close" onClick={onClose} aria-label={t('common.close')}>
           ×
         </button>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
           <span style={{ background: '#eaf4e0', color: '#275d39', padding: '4px 10px', borderRadius: '12px', fontSize: '10.5px', fontWeight: 800 }}>
-            🏪 SHOPKEEPER INVENTORY PORTAL
+            {t('addProduct.badge')}
           </span>
         </div>
 
-        <h2 style={{ fontSize: '19px', color: '#1a492c', margin: '0 0 6px 0' }}>Add New Product</h2>
+        <h2 style={{ fontSize: '19px', color: '#1a492c', margin: '0 0 6px 0' }}>{t('addProduct.title')}</h2>
         <p style={{ color: '#74836c', fontSize: '11px', margin: '0 0 16px 0' }}>
-          Enter only the basic pack details. Full ingredients, FSSAI licenses, and lab purity evidence will be automatically resolved and cached in the internal Global Catalog.
+          {t('addProduct.subtitle')}
         </p>
 
-        {/* Global Catalog AI Notice */}
         <div
           style={{
             background: '#f6f9f1',
@@ -106,21 +107,21 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
           }}
         >
           <div style={{ fontWeight: 700, color: '#245534', marginBottom: '4px' }}>
-            ⚡ Automated Quality Intelligence
+            {t('addProduct.noticeTitle')}
           </div>
-          If this item is already in our internal Global Catalog, quality details attach instantly. Otherwise, Gemini AI researches online specs and caches them for future lookups.
+          {t('addProduct.noticeBody')}
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div>
             <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>
-              Product Name *
+              {t('addProduct.nameLabel')}
             </label>
             <input
               type="text"
               className="field"
               style={{ margin: 0, padding: '10px 12px' }}
-              placeholder="e.g. Vita Pure Desi Cow Ghee"
+              placeholder={t('addProduct.namePlaceholder')}
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
@@ -130,13 +131,13 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>
-                Brand / Company *
+                {t('addProduct.brandLabel')}
               </label>
               <input
                 type="text"
                 className="field"
                 style={{ margin: 0, padding: '10px 12px' }}
-                placeholder="e.g. Vita Haryana / Amul"
+                placeholder={t('addProduct.brandPlaceholder')}
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
                 required
@@ -144,13 +145,13 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>
-                Package Size / Weight *
+                {t('addProduct.sizeLabel')}
               </label>
               <input
                 type="text"
                 className="field"
                 style={{ margin: 0, padding: '10px 12px' }}
-                placeholder="e.g. 1 L, 500 g, 5 kg"
+                placeholder={t('addProduct.sizePlaceholder')}
                 value={size}
                 onChange={(e) => setSize(e.target.value)}
                 required
@@ -161,7 +162,7 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>
-                MRP (Printed on Pack) ₹ *
+                {t('addProduct.mrpLabel')}
               </label>
               <input
                 type="number"
@@ -175,7 +176,7 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>
-                Store Selling Price ₹ *
+                {t('addProduct.priceLabel')}
               </label>
               <input
                 type="number"
@@ -192,7 +193,7 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>
-                Manufacturing Date (MFG)
+                {t('addProduct.mfgLabel')}
               </label>
               <input
                 type="date"
@@ -204,7 +205,7 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>
-                Category
+                {t('addProduct.catLabel')}
               </label>
               <select
                 className="field"
@@ -229,11 +230,10 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
             style={{ width: '100%', padding: '13px', marginTop: '10px', fontSize: '12px' }}
             disabled={loading}
           >
-            {loading ? '⏳ Enriching via Global Catalog / Gemini...' : '⚡ Submit & Auto-Enrich Product'}
+            {loading ? t('addProduct.submittingBtn') : t('addProduct.submitBtn')}
           </button>
         </form>
       </div>
     </div>
   );
 }
-

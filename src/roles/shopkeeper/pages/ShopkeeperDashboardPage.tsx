@@ -1,17 +1,19 @@
 import { useAppContext } from '../../../app/AppContext';
+import { useI18n } from '../../../i18n/I18nContext';
 import { Icon } from '../../../shared/Icon';
 import { ProductCardsGrid } from '../../../shared/ProductCardsGrid';
 import { SectionHeading } from '../../../shared/SectionHeading';
 
 export function ShopkeeperDashboardPage() {
   const { role, setModal, notify } = useAppContext();
+  const { t, formatRupees } = useI18n();
 
   // MOCK: replaced in WP-5 / WP-7b (live shop metrics and orders from backend)
   const metrics: Array<[string, string, string]> = [
-    ['Revenue today', '₹24,580', '12.8% from yesterday'],
-    ['Active orders', '28', '8 awaiting fulfilment'],
-    ['Products in stock', '342', '12 running low'],
-    ['Business customers', '186', '6 new this week'],
+    [t('shopkeeper.metricRevenue'), formatRupees(24580), t('shopkeeper.metricRevenueSub')],
+    [t('shopkeeper.metricActiveOrders'), '28', t('shopkeeper.metricActiveOrdersSub')],
+    [t('shopkeeper.metricInStock'), '342', t('shopkeeper.metricInStockSub')],
+    [t('shopkeeper.metricCustomers'), '186', t('shopkeeper.metricCustomersSub')],
   ];
 
   // MOCK: replaced in WP-7b
@@ -29,12 +31,12 @@ export function ShopkeeperDashboardPage() {
     <>
       <div className="page-heading">
         <div>
-          <div className="eyebrow">OOK MART FOR BUSINESS</div>
-          <h1>Your business, at a glance.</h1>
-          <p>Welcome back. Here’s what’s happening at {storeSubtitle}.</p>
+          <div className="eyebrow">{t('shopkeeper.eyebrow')}</div>
+          <h1>{t('shopkeeper.dashTitle')}</h1>
+          <p>{t('shopkeeper.dashWelcome', { store: storeSubtitle })}</p>
         </div>
         <button className="primary" onClick={() => setModal('Add product')}>
-          Add product <Icon name="plus" size={17} />
+          {t('shopkeeper.addProduct')} <Icon name="plus" size={17} />
         </button>
       </div>
       <div className="metric-grid">
@@ -47,13 +49,13 @@ export function ShopkeeperDashboardPage() {
           </div>
         ))}
       </div>
-      <SectionHeading title="Recent orders" sub="Manage your latest customer orders" />
+      <SectionHeading title={t('shopkeeper.recentOrdersHeading')} sub={t('shopkeeper.recentOrdersSub')} />
       <div className="data-table">
         <div className="table-row table-head">
-          <span>Order / Customer</span>
-          <span>Amount</span>
-          <span>Status</span>
-          <span>Action</span>
+          <span>{t('shopkeeper.colOrderCustomer')}</span>
+          <span>{t('shopkeeper.colAmount')}</span>
+          <span>{t('shopkeeper.colStatus')}</span>
+          <span>{t('shopkeeper.colAction')}</span>
         </div>
         {recentOrders.map((n, i) => (
           <div className="table-row" key={n}>
@@ -61,15 +63,15 @@ export function ShopkeeperDashboardPage() {
               <strong>#OOK-{1042 + i}</strong>
               <small>{n}</small>
             </span>
-            <span>₹{recentAmounts[i]}</span>
-            <span className="status"> {i === 0 ? 'New order' : 'Processing'}</span>
-            <button className="text-button" onClick={() => notify('Order marked ready for fulfilment')}>
-              Mark ready <Icon name="check" size={15} />
+            <span>{formatRupees(recentAmounts[i])}</span>
+            <span className="status"> {i === 0 ? t('shopkeeper.statusNew') : t('shopkeeper.statusProcessing')}</span>
+            <button className="text-button" onClick={() => notify(t('shopkeeper.markedReadyToast'))}>
+              {t('shopkeeper.markReady')} <Icon name="check" size={15} />
             </button>
           </div>
         ))}
       </div>
-      <SectionHeading title="Your product catalogue" sub="Keep your inventory fresh and up to date" />
+      <SectionHeading title={t('shopkeeper.catHeading')} sub={t('shopkeeper.catSub')} />
       <ProductCardsGrid />
     </>
   );

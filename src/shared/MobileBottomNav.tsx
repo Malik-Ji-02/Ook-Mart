@@ -1,39 +1,41 @@
 import { useAppContext } from '../app/AppContext';
+import { useI18n } from '../i18n/I18nContext';
 import { Icon } from './Icon';
 
 export function MobileBottomNav() {
   const { page, role, go, selectedShop, shops, setCalcShop, setModal } = useAppContext();
+  const { t } = useI18n();
 
   if (page === 'Landing' || page === 'Auth') return null;
 
   const items: Array<[string, string, string]> =
     role === 'driver'
       ? [
-          ['truck', 'Discover', 'Deliveries'],
-          ['ruler', 'Route', 'Map Route'],
-          ['wallet', 'Earnings', 'Earnings'],
-          ['profile', 'Account', 'Profile'],
+          ['truck', 'Discover', t('nav.deliveries')],
+          ['ruler', 'Route', t('nav.mapRoute')],
+          ['wallet', 'Earnings', t('nav.earnings')],
+          ['profile', 'Account', t('nav.profile')],
         ]
       : role === 'shopkeeper' || role === 'wholesaler'
         ? [
-            ['chart', 'Discover', 'Dashboard'],
-            ['bag', 'Discover', 'Orders'],
-            ['shop', 'Nearby shops', 'Catalogue'],
-            ['profile', 'Account', 'Store'],
+            ['chart', 'Discover', t('nav.dashboard')],
+            ['bag', 'Discover', t('nav.orders')],
+            ['shop', 'Nearby shops', t('nav.catalogue')],
+            ['profile', 'Account', t('nav.store')],
           ]
         : [
-            ['home', 'Discover', 'Home'],
-            ['search', 'Search', 'Explore'],
-            ['spark', 'Smart Cart AI', 'AI Basket'],
-            ['bag', 'Cart', 'Cart'],
-            ['profile', 'Account', 'Profile'],
+            ['home', 'Discover', t('nav.home')],
+            ['search', 'Search', t('nav.explore')],
+            ['spark', 'Smart Cart AI', t('nav.aiBasket')],
+            ['bag', 'Cart', t('nav.cart')],
+            ['profile', 'Account', t('nav.profile')],
           ];
 
   return (
     <nav className="mobile-bottom-nav" aria-label="Main navigation">
       {items.map(([icon, target, label]) => (
         <button
-          key={label}
+          key={icon + target}
           aria-current={page === target ? 'page' : undefined}
           className={(page === target ? 'active ' : '') + (target === 'Smart Cart AI' ? 'smart-tab' : '')}
           onClick={() => {

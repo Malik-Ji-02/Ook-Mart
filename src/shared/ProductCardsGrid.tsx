@@ -1,9 +1,11 @@
 import { useAppContext } from '../app/AppContext';
+import { useI18n } from '../i18n/I18nContext';
 import { Icon } from './Icon';
 import { photo } from './media';
 
 export function ProductCardsGrid({ limit }: { limit?: number }) {
   const { products, search, setModal, setQualityModalProduct, add, cart } = useAppContext();
+  const { t, formatRupees } = useI18n();
   const filtered = products.filter((p) => !search || p.name.toLowerCase().includes(search.toLowerCase()));
   const displayed = limit ? filtered.slice(0, limit) : filtered;
   return (
@@ -17,7 +19,7 @@ export function ProductCardsGrid({ limit }: { limit?: number }) {
             }}
           >
             <img src={photo(p.img, 350)} alt={p.name} />
-            <span className="tiny-badge">In stock</span>
+            <span className="tiny-badge">{t('common.inStock')}</span>
           </button>
           <small>{p.brand}</small>
           <h3 onClick={() => setModal(p.name)}>{p.name}</h3>
@@ -37,13 +39,13 @@ export function ProductCardsGrid({ limit }: { limit?: number }) {
               }}
               onClick={() => setQualityModalProduct(p.name)}
             >
-              🛡️ Quality
+              🛡️ {t('common.quality')}
             </button>
           </div>
           <div className="product-bottom">
-            <strong>₹{p.price}</strong>
+            <strong>{formatRupees(p.price)}</strong>
             <button className="add" onClick={() => add(p.name)}>
-              {cart[p.name] ? `${cart[p.name]} added` : 'ADD'}
+              {cart[p.name] ? t('common.added', { count: cart[p.name] }) : t('common.add')}
               <Icon name="plus" size={14} />
             </button>
           </div>

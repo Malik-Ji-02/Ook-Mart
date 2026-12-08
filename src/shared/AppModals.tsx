@@ -1,4 +1,5 @@
 import { useAppContext } from '../app/AppContext';
+import { useI18n } from '../i18n/I18nContext';
 import { panipatPresets, saveOrderToDatabase } from '../data/shopDatabase';
 import CustomerQrModal from '../roles/customer/components/CustomerQrModal';
 import ProductQualityModal from '../roles/customer/components/ProductQualityModal';
@@ -10,6 +11,7 @@ import { photo } from './media';
 import ShopMap from './ShopMap';
 
 export function AppModals() {
+  const { t } = useI18n();
   const {
     modal,
     setModal,
@@ -58,16 +60,16 @@ export function AppModals() {
                 size={26}
               />
             </span>
-            <h2>{modal}</h2>
+            <h2>{modal === 'Switch account' ? t('modal.switchTitle') : modal}</h2>
             {modal === 'Switch account' ? (
               <>
-                <p>One neighbourhood. Many ways to belong.</p>
+                <p>{t('modal.switchSub')}</p>
                 <div className="account-options">
                   {([
-                    ['Customer', 'customer', 'bag', 'Personal account', 'Shop local with Smart Cart AI'],
-                    ['Shopkeeper', 'shopkeeper', 'shop', 'Sharma General Store', 'Manage store inventory & orders'],
-                    ['Delivery Partner', 'driver', 'truck', 'Panipat Fleet Partner', 'Pick up orders & deliver to neighbours'],
-                    ['Wholesaler', 'wholesaler', 'chart', 'Bharat Wholesale Traders', 'Supply bulk goods to retail shops'],
+                    [t('role.customer'), 'customer', 'bag', t('modal.switchCustomerSub'), t('modal.switchCustomerDesc')],
+                    [t('role.shopkeeper'), 'shopkeeper', 'shop', t('modal.switchShopkeeperSub'), t('modal.switchShopkeeperDesc')],
+                    [t('role.driver'), 'driver', 'truck', t('modal.switchDriverSub'), t('modal.switchDriverDesc')],
+                    [t('role.wholesaler'), 'wholesaler', 'chart', t('modal.switchWholesalerSub'), t('modal.switchWholesalerDesc')],
                   ] as const)
                     .filter(([, rKey]) => (isAuthenticated && !import.meta.env.DEV ? authRoles.includes(rKey) : true))
                     .map(([label, rKey, icon, sub, desc]) => {
@@ -99,11 +101,11 @@ export function AppModals() {
                 </div>
                 <div style={{ marginTop: '12px', textAlign: 'center' }}>
                   <button type="button" className="outline wide" onClick={() => { setModal(''); go('Landing'); }}>
-                    <Icon name="home" size={15} /> <span>Go to Welcome & Login Page</span>
+                    <Icon name="home" size={15} /> <span>{t('modal.goLandingBtn')}</span>
                   </button>
                 </div>
                 <small className="muted">
-                  {import.meta.env.DEV ? '1-tap switch across your roles or dev test accounts.' : 'Switch between your held account roles.'}
+                  {import.meta.env.DEV ? t('modal.switchFootDev') : t('modal.switchFootProd')}
                 </small>
               </>
             ) : modal === 'Your basket' ? (

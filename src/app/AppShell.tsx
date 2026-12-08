@@ -9,9 +9,11 @@ import { MobileBottomNav } from '../shared/MobileBottomNav';
 import { MobileHeader } from '../shared/MobileHeader';
 import { useAppContext } from './AppContext';
 import { MainRoleRoutes } from './MainRoleRoutes';
+import { useI18n } from '../i18n/I18nContext';
 
 export function AppShell() {
   const { page, setModal, count, total, toast, go } = useAppContext();
+  const { t, formatRupees } = useI18n();
 
   const mainShellContent = (
     <>
@@ -19,14 +21,14 @@ export function AppShell() {
       <main>
         {page !== 'Route' && (
           <div className="breadcrumb">
-            Your neighbourhood <Icon name="chevron" size={12} /> <span>{page === 'Discover' ? 'Discover' : page}</span>
+            {t('shell.breadcrumbRoot')} <Icon name="chevron" size={12} /> <span>{page === 'Discover' ? t('nav.home') : page}</span>
           </div>
         )}
         <MainRoleRoutes />
         <footer>
-          <span className="footer-brand"><Icon name="shop" size={16} /> A little local makes a big difference.</span>
-          <span>Made for your neighbourhood. Made for you.</span>
-          <span><Icon name="shield" size={14} /> Secure & trusted</span>
+          <span className="footer-brand"><Icon name="shop" size={16} /> {t('shell.footerLocal')}</span>
+          <span>{t('shell.footerMade')}</span>
+          <span><Icon name="shield" size={14} /> {t('shell.footerSecure')}</span>
         </footer>
       </main>
     </>
@@ -48,10 +50,10 @@ export function AppShell() {
         <button className="mobile-cart" onClick={() => go('Cart')}>
           <span className="cart-count"><Icon name="bag" size={18} />{count}</span>
           <span>
-            <strong>{count} {count === 1 ? 'item' : 'items'} in your basket</strong>
-            <small>₹{total} · {total >= 199 ? 'Free delivery unlocked' : 'Fresh from your local shop'}</small>
+            <strong>{count === 1 ? t('shell.basketOne', { count }) : t('shell.basketMany', { count })}</strong>
+            <small>{formatRupees(total)} · {total >= 199 ? t('shell.freeUnlocked') : t('shell.freshFromLocal')}</small>
           </span>
-          <b>View basket</b>
+          <b>{t('shell.viewBasket')}</b>
           <Icon name="arrow" size={17} />
         </button>
       )}
@@ -59,7 +61,7 @@ export function AppShell() {
       {page !== 'Landing' && page !== 'Auth' && page !== 'Cart' && (
         <button className="assistant-fab" onClick={() => setModal('Your local shopping assistant')}>
           <span className="fab-mascot-badge"><img src="/ook-mart-logo.svg" alt="" /></span>
-          <span>Ask Ook AI</span>
+          <span>{t('shell.askOokAi')}</span>
         </button>
       )}
       {toast && <div className="toast"><Icon name="check" size={18} />{toast}</div>}

@@ -7,36 +7,20 @@ import {
   type AuthSessionPayload,
   type CanonicalRole,
 } from '../app/authClient';
+import { useI18n } from '../i18n/I18nContext';
 import { Icon } from './Icon';
 
 type AuthStep = 'phone' | 'otp' | 'name';
 
-const ROLE_LABELS: Record<CanonicalRole, { emoji: string; title: string; desc: string }> = {
-  customer: {
-    emoji: '🛒',
-    title: 'Customer',
-    desc: 'Shop fresh daily essentials, compare prices with Smart Cart AI, and track live deliveries.',
-  },
-  shopkeeper: {
-    emoji: '🏪',
-    title: 'Shopkeeper',
-    desc: 'Manage your store inventory, accept customer orders, and set live delivery radius.',
-  },
-  driver: {
-    emoji: '🛵',
-    title: 'Delivery Partner',
-    desc: 'Receive delivery pickup requests, view distance & navigation route to shops, and earn per drop.',
-  },
-  wholesaler: {
-    emoji: '📦',
-    title: 'Wholesaler',
-    desc: 'Supply bulk inventory to retail stores, manage B2B trade orders, and issue GST invoices.',
-  },
-  admin: {
-    emoji: '🛡️',
-    title: 'Admin',
-    desc: 'Platform operations, catalog review, and merchant verification.',
-  },
+const ROLE_DESC_KEYS: Record<
+  CanonicalRole,
+  { emoji: string; titleKey: 'role.customer' | 'role.shopkeeper' | 'role.driver' | 'role.wholesaler' | 'role.admin'; descKey: 'auth.roleDescCustomer' | 'auth.roleDescShopkeeper' | 'auth.roleDescDriver' | 'auth.roleDescWholesaler' | 'auth.roleDescAdmin' }
+> = {
+  customer: { emoji: '🛒', titleKey: 'role.customer', descKey: 'auth.roleDescCustomer' },
+  shopkeeper: { emoji: '🏪', titleKey: 'role.shopkeeper', descKey: 'auth.roleDescShopkeeper' },
+  driver: { emoji: '🛵', titleKey: 'role.driver', descKey: 'auth.roleDescDriver' },
+  wholesaler: { emoji: '📦', titleKey: 'role.wholesaler', descKey: 'auth.roleDescWholesaler' },
+  admin: { emoji: '🛡️', titleKey: 'role.admin', descKey: 'auth.roleDescAdmin' },
 };
 
 export function AuthPage() {
@@ -54,6 +38,7 @@ export function AuthPage() {
     loginWithRole,
     notify,
   } = useAppContext();
+  const { locale, toggleLocale, t } = useI18n();
 
   const [step, setStep] = useState<AuthStep>('phone');
   const [challengeId, setChallengeId] = useState('');
@@ -63,13 +48,13 @@ export function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   const digits = authPhone.replace(/\D/g, '').slice(-10);
-  const roleInfo = ROLE_LABELS[authRole] ?? ROLE_LABELS.customer;
+  const roleMeta = ROLE_DESC_KEYS[authRole] ?? ROLE_DESC_KEYS.customer;
 
   async function handleRequestOtp(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg('');
     if (digits.length !== 10) {
-      setErrorMsg('Enter a valid 10-digit Indian mobile number.');
+      setErrorMsg(t('auth.errInvalidPhone'));
       return;
     }
     setBusy(true);
@@ -77,9 +62,9 @@ export function AuthPage() {
       const challenge = await requestOtpApi(digits);
       setChallengeId(challenge.challengeId);
       setStep('otp');
-      notify('OTP sent. Enter 6-digit verification code.');
+      notify(t('auth.toastOtpSent'));
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to send OTP.');
+      setErrorMsg(err instanceof Error ? err.message : t('auth.errSendOtp'));
     } finally {
       setBusy(false);
     }
@@ -89,7 +74,7 @@ export function AuthPage() {
     e.preventDefault();
     setErrorMsg('');
     if (!/^\d{6}$/.test(otpCode.trim())) {
-      setErrorMsg('Enter the 6-digit OTP code.');
+      setErrorMsg(t('auth.errInvalidOtpFormat'));
       return;
     }
     setBusy(true);
@@ -104,13 +89,13 @@ export function AuthPage() {
         setPendingSession(session);
         setAuthName('');
         setStep('name');
-        notify('Mobile verified! Tell us your name to finish setup.');
+        notify(t('auth.toastVerifiedNeedName'));
       } else {
         applyAuthSession(session, 'Discover');
-        notify(`Welcome back, ${session.user.fullName}!`);
+        notify(t('auth.toastWelcomeBack', { name: session.user.fullName }));
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Invalid or expired OTP.');
+      setErrorMsg(err instanceof Error ? err.message : t('auth.errVerifyOtp'));
     } finally {
       setBusy(false);
     }
@@ -121,7 +106,7 @@ export function AuthPage() {
     setErrorMsg('');
     const trimmed = authName.trim();
     if (trimmed.length < 2) {
-      setErrorMsg('Enter your full name (at least 2 characters).');
+      setErrorMsg(t('auth.errShortName'));
       return;
     }
     setBusy(true);
@@ -132,9 +117,9 @@ export function AuthPage() {
       } else {
         go('Discover', authRole);
       }
-      notify(`Account ready! Signed in as ${res.user.fullName}.`);
+      notify(t('auth.toastAccountReady', { name: res.user.fullName }));
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to save profile name.');
+      setErrorMsg(err instanceof Error ? err.message : t('auth.errSaveName'));
     } finally {
       setBusy(false);
     }
@@ -144,11 +129,21 @@ export function AuthPage() {
     <div className="auth-page">
       <div className="auth-top-bar">
         <button className="auth-back-btn" onClick={() => go('Landing')}>
-          <Icon name="chevron" size={14} style={{ transform: 'rotate(180deg)' }} /> Back to Home
+          <Icon name="chevron" size={14} style={{ transform: 'rotate(180deg)' }} /> {t('common.backHome')}
         </button>
-        <div className="auth-brand-pill">
-          <img src="/ook-mart-logo.svg" alt="Ook Mart" />
-          <span>Ook <strong>Mart</strong></span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            type="button"
+            className="auth-back-btn"
+            aria-label={t('lang.toggleAria')}
+            onClick={() => toggleLocale()}
+          >
+            {locale === 'en' ? 'हिन्दी' : 'EN'}
+          </button>
+          <div className="auth-brand-pill">
+            <img src="/ook-mart-logo.svg" alt="Ook Mart" />
+            <span>Ook <strong>Mart</strong></span>
+          </div>
         </div>
       </div>
 
@@ -159,14 +154,14 @@ export function AuthPage() {
             className={`auth-mode-tab ${authMode === 'login' ? 'active' : ''}`}
             onClick={() => { setAuthMode('login'); setErrorMsg(''); }}
           >
-            <Icon name="profile" size={15} /> Log In
+            <Icon name="profile" size={15} /> {t('auth.loginTab')}
           </button>
           <button
             type="button"
             className={`auth-mode-tab ${authMode === 'signup' ? 'active' : ''}`}
             onClick={() => { setAuthMode('signup'); setErrorMsg(''); }}
           >
-            <Icon name="plus" size={15} /> Sign Up
+            <Icon name="plus" size={15} /> {t('auth.signupTab')}
           </button>
         </div>
 
@@ -174,8 +169,8 @@ export function AuthPage() {
           <form className="auth-form" onSubmit={(e) => { void handleRequestOtp(e); }}>
             <div className="auth-field">
               <label htmlFor="auth-role-select">
-                <strong>Select Account Role</strong>
-                <small>Choose the role you are {authMode === 'login' ? 'logging in' : 'signing up'} for</small>
+                <strong>{t('auth.selectRoleTitle')}</strong>
+                <small>{authMode === 'login' ? t('auth.selectRoleLoginSub') : t('auth.selectRoleSignupSub')}</small>
               </label>
               <div className="auth-select-wrapper">
                 <select
@@ -184,25 +179,25 @@ export function AuthPage() {
                   onChange={(e) => setAuthRole(e.target.value as CanonicalRole)}
                   className="auth-role-dropdown"
                 >
-                  <option value="customer">🛒 Customer</option>
-                  <option value="shopkeeper">🏪 Shopkeeper</option>
-                  <option value="driver">🛵 Delivery Partner</option>
-                  <option value="wholesaler">📦 Wholesaler</option>
+                  <option value="customer">🛒 {t('role.customer')}</option>
+                  <option value="shopkeeper">🏪 {t('role.shopkeeper')}</option>
+                  <option value="driver">🛵 {t('role.driver')}</option>
+                  <option value="wholesaler">📦 {t('role.wholesaler')}</option>
                 </select>
                 <Icon name="down" size={16} />
               </div>
             </div>
 
             <div className="auth-role-info-card">
-              <span className="role-info-emoji">{roleInfo.emoji}</span>
+              <span className="role-info-emoji">{roleMeta.emoji}</span>
               <div className="role-info-text">
-                <strong>{roleInfo.title.toUpperCase()} ROLE</strong>
-                <p>{roleInfo.desc}</p>
+                <strong>{t('auth.roleBadge', { role: t(roleMeta.titleKey).toUpperCase() })}</strong>
+                <p>{t(roleMeta.descKey)}</p>
               </div>
             </div>
 
             <div className="auth-field">
-              <label htmlFor="auth-phone-input"><strong>Mobile Phone Number</strong></label>
+              <label htmlFor="auth-phone-input"><strong>{t('auth.mobileLabel')}</strong></label>
               <div className="auth-input-wrapper">
                 <span className="auth-input-prefix">+91</span>
                 <input
@@ -221,7 +216,7 @@ export function AuthPage() {
             {errorMsg && <p className="muted" role="alert" style={{ color: '#b42318' }}>{errorMsg}</p>}
 
             <button type="submit" className="auth-submit-btn" disabled={busy}>
-              <span>{busy ? 'Sending OTP…' : 'Send OTP Verification Code'}</span>
+              <span>{busy ? t('auth.sendingOtpBtn') : t('auth.sendOtpBtn')}</span>
               <Icon name="arrow" size={16} />
             </button>
           </form>
@@ -231,8 +226,8 @@ export function AuthPage() {
           <form className="auth-form" onSubmit={(e) => { void handleVerifyOtp(e); }}>
             <div className="auth-field">
               <label htmlFor="auth-otp-input">
-                <strong>Enter 6-Digit OTP</strong>
-                <small>Sent to +91 {digits}</small>
+                <strong>{t('auth.enterOtpLabel')}</strong>
+                <small>{t('auth.sentToPhone', { digits })}</small>
               </label>
               <input
                 id="auth-otp-input"
@@ -250,11 +245,11 @@ export function AuthPage() {
             {errorMsg && <p className="muted" role="alert" style={{ color: '#b42318' }}>{errorMsg}</p>}
 
             <button type="submit" className="auth-submit-btn" disabled={busy}>
-              <span>{busy ? 'Verifying…' : 'Verify & Continue'}</span>
+              <span>{busy ? t('auth.verifyingBtn') : t('auth.verifyOtpBtn')}</span>
               <Icon name="arrow" size={16} />
             </button>
             <button type="button" className="auth-forgot-link" onClick={() => { setStep('phone'); setOtpCode(''); setErrorMsg(''); }}>
-              Change mobile number
+              {t('auth.changePhone')}
             </button>
           </form>
         )}
@@ -263,8 +258,8 @@ export function AuthPage() {
           <form className="auth-form" onSubmit={(e) => { void handleSaveName(e); }}>
             <div className="auth-field">
               <label htmlFor="auth-name-input">
-                <strong>Complete Your Profile</strong>
-                <small>Enter your name to activate your Ook Mart account</small>
+                <strong>{t('auth.completeProfileLabel')}</strong>
+                <small>{t('auth.completeProfileSub')}</small>
               </label>
               <input
                 id="auth-name-input"
@@ -280,7 +275,7 @@ export function AuthPage() {
             {errorMsg && <p className="muted" role="alert" style={{ color: '#b42318' }}>{errorMsg}</p>}
 
             <button type="submit" className="auth-submit-btn" disabled={busy}>
-              <span>{busy ? 'Saving…' : 'Save Name & Enter App'}</span>
+              <span>{busy ? t('auth.savingBtn') : t('auth.saveNameBtn')}</span>
               <Icon name="arrow" size={16} />
             </button>
           </form>
@@ -289,24 +284,24 @@ export function AuthPage() {
         {import.meta.env.DEV && (
           <>
             <div className="auth-divider">
-              <span>OR 1-CLICK DEMO ACCESS</span>
+              <span>{t('auth.demoDivider')}</span>
             </div>
 
             <div className="auth-demo-grid">
               <button type="button" className="auth-demo-btn" onClick={() => { void loginWithRole('customer'); }}>
-                <strong>🛒 Customer</strong>
+                <strong>🛒 {t('role.customer')}</strong>
                 <small>Ananya Testuser</small>
               </button>
               <button type="button" className="auth-demo-btn" onClick={() => { void loginWithRole('shopkeeper'); }}>
-                <strong>🏪 Shopkeeper</strong>
+                <strong>🏪 {t('role.shopkeeper')}</strong>
                 <small>Ramesh Testuser</small>
               </button>
               <button type="button" className="auth-demo-btn" onClick={() => { void loginWithRole('driver'); }}>
-                <strong>🛵 Delivery Partner</strong>
+                <strong>🛵 {t('role.driver')}</strong>
                 <small>Vikas Driver Testuser</small>
               </button>
               <button type="button" className="auth-demo-btn" onClick={() => { void loginWithRole('wholesaler'); }}>
-                <strong>📦 Wholesaler</strong>
+                <strong>📦 {t('role.wholesaler')}</strong>
                 <small>Bharat Testuser</small>
               </button>
             </div>

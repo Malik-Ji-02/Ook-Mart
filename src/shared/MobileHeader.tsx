@@ -1,7 +1,9 @@
 import { useAppContext } from '../app/AppContext';
+import { useI18n } from '../i18n/I18nContext';
 import { Icon } from './Icon';
 
 export function MobileHeader() {
+  const { t } = useI18n();
   const {
     role,
     go,
@@ -57,7 +59,7 @@ export function MobileHeader() {
       <button className="mobile-location" onClick={() => setModal('Delivery location')}>
         <Icon name="pin" size={16} />
         <span>
-          <small>{role === 'driver' ? 'ACTIVE DELIVERY ZONE' : role === 'shopkeeper' || role === 'wholesaler' ? 'STORE LOCATION' : 'DELIVERING TO HOME'}</small>
+          <small>{role === 'driver' ? t('header.activeDeliveryZone') : role === 'shopkeeper' || role === 'wholesaler' ? t('header.storeLocation') : t('header.deliveringHome')}</small>
           <strong>{address}</strong>
         </span>
         <Icon name="down" size={15} />
@@ -65,10 +67,10 @@ export function MobileHeader() {
           {role === 'driver' ? (
             <>
               <span className={'fleet-online-dot ' + (deliveryOnline ? 'active' : '')} style={{ display: 'inline-block', marginRight: '5px' }} />
-              {deliveryOnline ? 'Duty Online' : 'Offline'}
+              {deliveryOnline ? t('header.dutyOnline') : t('header.dutyOffline')}
             </>
           ) : (
-            <><Icon name="clock" size={13} />20–30 min</>
+            <><Icon name="clock" size={13} />{t('header.deliveryWindow')}</>
           )}
         </span>
       </button>
@@ -78,7 +80,7 @@ export function MobileHeader() {
           aria-label="Search products and shops"
           value={search}
           onChange={(e) => { setSearch(e.target.value); if (e.target.value) setPage('Search'); }}
-          placeholder={role === 'driver' ? 'Search pickup shop, route or order…' : 'Search for milk, atta, your local shop…'}
+          placeholder={role === 'driver' ? t('header.searchDriverPlaceholder') : t('header.searchPlaceholder')}
         />
         {search && <button aria-label="Clear search" onClick={() => setSearch('')}>×</button>}
         <span><Icon name="list" size={19} /><button aria-label="Open shopping lists" onClick={() => go('Shopping lists')} /></span>
@@ -87,24 +89,24 @@ export function MobileHeader() {
         <div className="location-permission-banner" onClick={requestLiveLocation}>
           <div className="lpb-icon-box"><Icon name="locate" size={20} /></div>
           <div className="lpb-content">
-            <div className="lpb-title"><strong>Enable Live GPS Location</strong><span className="lpb-badge">RECOMMENDED</span></div>
-            <p>Currently showing <b>{address}</b>. Tap to grant GPS permission for live distance & route.</p>
+            <div className="lpb-title"><strong>{t('header.enableGps')}</strong><span className="lpb-badge">{t('header.recommended')}</span></div>
+            <p>{t('header.gpsPrompt', { address })}</p>
           </div>
           <button
             className="lpb-action-btn"
             disabled={isLocating}
             onClick={(e) => { e.stopPropagation(); requestLiveLocation(); }}
           >
-            {isLocating ? 'Detecting...' : 'START GPS'}
+            {isLocating ? t('header.detecting') : t('header.startGps')}
           </button>
         </div>
       ) : (
         <div className="live-gps-active-strip">
           <span className="live-pulse-dot active" />
           <span>
-            Live GPS Active: <b>{address}</b> ({userLocation.lat.toFixed(4)}°, {userLocation.lng.toFixed(4)}°) · ±{gpsAccuracy ? Math.round(gpsAccuracy) : 8}m precision
+            {t('header.liveGpsActive')} <b>{address}</b> ({userLocation.lat.toFixed(4)}°, {userLocation.lng.toFixed(4)}°) · {t('header.precision', { meters: gpsAccuracy ? Math.round(gpsAccuracy) : 8 })}
           </span>
-          <button onClick={() => setModal('Distance Calculator')}>CALCULATE</button>
+          <button onClick={() => setModal('Distance Calculator')}>{t('header.calculate')}</button>
         </div>
       )}
     </div>

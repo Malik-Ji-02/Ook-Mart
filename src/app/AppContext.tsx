@@ -21,10 +21,12 @@ import { triggerHaptic } from './haptics';
 import { pageToPath, pathToPage } from './routes';
 import { useAppEffects } from './useAppEffects';
 import { useGpsLocation } from './useGpsLocation';
+import { useI18n } from '../i18n/I18nContext';
 
 export type { CanonicalRole as AuthRoleKey };
 
 function useAppState() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
   const page = pathToPage(location.pathname);
@@ -106,9 +108,9 @@ function useAppState() {
       const session = await devLoginApi(rKey);
       applyAuthSession(session, landingPage);
       const greetName = session.user.fullName;
-      notify(`Signed in as ${greetName} (${rKey}).`);
+      notify(t('auth.signedInToast', { name: greetName, role: t(`role.${rKey}` as const) }));
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Quick login unavailable.');
+      notify(err instanceof Error ? err.message : t('auth.quickLoginUnavailable'));
     }
   }
 
@@ -119,13 +121,13 @@ function useAppState() {
       setAuthRole(updated.activeRole);
       setAuthRoles(updated.roles);
       go(landingPage, updated.activeRole);
-      notify(`Switched active role to ${updated.activeRole}.`);
+      notify(t('auth.switchedRoleToast', { role: t(`role.${updated.activeRole}` as const) }));
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Unable to switch role.');
+      notify(err instanceof Error ? err.message : t('auth.unableSwitchRole'));
     }
   }
 
-  function logout(message = 'Logged out. Welcome to Ook Mart!') {
+  function logout(message?: string) {
     // Update hash immediately so AuthGuard sees #/landing even before React transition commits.
     if (typeof window !== 'undefined') {
       window.location.hash = '#/landing';
@@ -137,7 +139,7 @@ function useAppState() {
     setRole('customer');
     setAuthRole('customer');
     setNeedsName(false);
-    notify(message);
+    notify(message ?? t('auth.loggedOutToast'));
   }
 
   const gps = useGpsLocation({ setShops, setModal, notify });

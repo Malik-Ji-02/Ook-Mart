@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { useI18n } from '../../../i18n/I18nContext';
+import type { LocaleCode } from '../../../i18n/types';
 import { customerStore } from '../../../data/customerStore';
 import CustomerLoyaltyView from './CustomerLoyaltyView';
 import DigitalBillsView from './DigitalBillsView';
@@ -24,6 +26,7 @@ export default function CustomerProfileView({
   notify,
   onLogout,
 }: Props) {
+  const { locale, setLocale, t } = useI18n();
   const [activeTab, setActiveTab] = useState<ProfileTab>('Loyalty');
   const [loyalty] = useState(() => customerStore.getLoyalty());
   const [prefs, setPrefs] = useState(() => customerStore.getPreferences());
@@ -173,6 +176,30 @@ export default function CustomerProfileView({
                 value={prefs.monthlyBudget}
                 onChange={(e) => handleSaveBudget(Number(e.target.value) || 5000)}
               />
+            </div>
+
+            <div>
+              <label htmlFor="customer-lang-select" style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#315438', marginBottom: '6px' }}>
+                {t('customerPrefs.languageHeading')} — {t('customerPrefs.languageSub')}
+              </label>
+              <select
+                id="customer-lang-select"
+                className="field"
+                style={{ margin: 0, padding: '10px 12px' }}
+                value={locale}
+                onChange={(e) => {
+                  const next = e.target.value as LocaleCode;
+                  setLocale(next);
+                  notify(
+                    t('customerPrefs.languageSavedToast', {
+                      langName: next === 'hi' ? t('lang.hindi') : t('lang.english'),
+                    }),
+                  );
+                }}
+              >
+                <option value="en">{t('lang.english')}</option>
+                <option value="hi">{t('lang.hindi')}</option>
+              </select>
             </div>
 
             <div>
