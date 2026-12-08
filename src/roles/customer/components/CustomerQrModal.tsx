@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { fetchQrTokenApi, getAccessToken, rotateQrTokenApi } from '../../../app/authClient';
 import { customerStore } from '../../../data/customerStore';
 
 interface Props {
@@ -11,7 +12,31 @@ export default function CustomerQrModal({ customerName, onClose, onSimulateScanS
   const [qrToken, setQrToken] = useState(customerStore.getQrToken());
   const [scanState, setScanState] = useState<'idle' | 'scanning' | 'success'>('idle');
 
-  const handleRefresh = () => {
+  useEffect(() => {
+    if (!getAccessToken()) return;
+    let cancelled = false;
+    fetchQrTokenApi()
+      .then((res) => {
+        if (!cancelled && res.tokenCode) setQrToken(res.tokenCode);
+      })
+      .catch(() => {
+        // fallback cleanly if session cannot fetch QR
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleRefresh = async () => {
+    if (getAccessToken()) {
+      try {
+        const res = await rotateQrTokenApi();
+        setQrToken(res.tokenCode);
+        return;
+      } catch {
+        // fallback below only if unauthenticated
+      }
+    }
     const refreshed = customerStore.refreshQrToken();
     setQrToken(refreshed);
   };

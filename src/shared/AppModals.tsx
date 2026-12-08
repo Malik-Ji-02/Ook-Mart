@@ -15,6 +15,9 @@ export function AppModals() {
     setModal,
     role,
     loginWithRole,
+    switchHeldRole,
+    authRoles,
+    isAuthenticated,
     go,
     count,
     products,
@@ -63,29 +66,45 @@ export function AppModals() {
                   {([
                     ['Customer', 'customer', 'bag', 'Personal account', 'Shop local with Smart Cart AI'],
                     ['Shopkeeper', 'shopkeeper', 'shop', 'Sharma General Store', 'Manage store inventory & orders'],
-                    ['Delivery Guy', 'delivery guy', 'truck', 'Panipat Fleet Partner', 'Pick up orders & deliver to neighbours'],
-                    ['Wholesale Shopkeeper', 'wholesale shopkeeper', 'chart', 'Bharat Wholesale Traders', 'Supply bulk goods to retail shops'],
-                  ] as const).map(([label, rKey, icon, sub, desc]) => (
-                    <button
-                      className={role === label ? 'selected' : ''}
-                      onClick={() => { loginWithRole(rKey as any); setModal(''); }}
-                      key={label}
-                    >
-                      <Icon name={icon} />
-                      <span>
-                        <strong>{label}</strong>
-                        <small>{sub} · {desc}</small>
-                      </span>
-                      <Icon name="chevron" size={16} />
-                    </button>
-                  ))}
+                    ['Delivery Partner', 'driver', 'truck', 'Panipat Fleet Partner', 'Pick up orders & deliver to neighbours'],
+                    ['Wholesaler', 'wholesaler', 'chart', 'Bharat Wholesale Traders', 'Supply bulk goods to retail shops'],
+                  ] as const)
+                    .filter(([, rKey]) => (isAuthenticated && !import.meta.env.DEV ? authRoles.includes(rKey) : true))
+                    .map(([label, rKey, icon, sub, desc]) => {
+                      const canSwitchHeld = isAuthenticated && authRoles.includes(rKey);
+                      return (
+                        <button
+                          className={role === rKey ? 'selected' : ''}
+                          onClick={() => {
+                            if (canSwitchHeld) {
+                              void switchHeldRole(rKey);
+                            } else if (import.meta.env.DEV) {
+                              void loginWithRole(rKey);
+                            } else {
+                              go('Auth');
+                            }
+                            setModal('');
+                          }}
+                          key={rKey}
+                        >
+                          <Icon name={icon} />
+                          <span>
+                            <strong>{label}</strong>
+                            <small>{sub} · {desc}</small>
+                          </span>
+                          <Icon name="chevron" size={16} />
+                        </button>
+                      );
+                    })}
                 </div>
                 <div style={{ marginTop: '12px', textAlign: 'center' }}>
                   <button type="button" className="outline wide" onClick={() => { setModal(''); go('Landing'); }}>
                     <Icon name="home" size={15} /> <span>Go to Welcome & Login Page</span>
                   </button>
                 </div>
-                <small className="muted">Interactive demo accounts for all 4 roles. 1-tap switch.</small>
+                <small className="muted">
+                  {import.meta.env.DEV ? '1-tap switch across your roles or dev test accounts.' : 'Switch between your held account roles.'}
+                </small>
               </>
             ) : modal === 'Your basket' ? (
               <>

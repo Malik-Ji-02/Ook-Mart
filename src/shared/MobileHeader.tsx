@@ -28,7 +28,7 @@ export function MobileHeader() {
           <span><img src="/ook-mart-logo.svg" alt="Ook Mart" className="mobile-mascot-img" /></span>Ook <strong>Mart</strong><i />
         </button>
         <div className="mobile-header-actions">
-          {role === 'Customer' && (
+          {role === 'customer' && (
             <button
               className="mobile-header-calc-btn"
               aria-label="Customer In-Store QR Pass"
@@ -50,19 +50,19 @@ export function MobileHeader() {
             <Icon name="bell" size={21} /><i />
           </button>
           <button className="mobile-avatar" aria-label="Your account" onClick={() => go('Account')}>
-            {role === 'Customer' ? 'AS' : role === 'Shopkeeper' ? 'RS' : role === 'Delivery Guy' ? 'VK' : 'BA'}
+            {role === 'customer' ? 'AS' : role === 'shopkeeper' ? 'RS' : role === 'driver' ? 'VK' : 'BA'}
           </button>
         </div>
       </div>
       <button className="mobile-location" onClick={() => setModal('Delivery location')}>
         <Icon name="pin" size={16} />
         <span>
-          <small>{role === 'Delivery Guy' ? 'ACTIVE DELIVERY ZONE' : role === 'Shopkeeper' || role === 'Wholesale Shopkeeper' ? 'STORE LOCATION' : 'DELIVERING TO HOME'}</small>
+          <small>{role === 'driver' ? 'ACTIVE DELIVERY ZONE' : role === 'shopkeeper' || role === 'wholesaler' ? 'STORE LOCATION' : 'DELIVERING TO HOME'}</small>
           <strong>{address}</strong>
         </span>
         <Icon name="down" size={15} />
         <span className="delivery-estimate">
-          {role === 'Delivery Guy' ? (
+          {role === 'driver' ? (
             <>
               <span className={'fleet-online-dot ' + (deliveryOnline ? 'active' : '')} style={{ display: 'inline-block', marginRight: '5px' }} />
               {deliveryOnline ? 'Duty Online' : 'Offline'}
@@ -78,7 +78,7 @@ export function MobileHeader() {
           aria-label="Search products and shops"
           value={search}
           onChange={(e) => { setSearch(e.target.value); if (e.target.value) setPage('Search'); }}
-          placeholder={role === 'Delivery Guy' ? 'Search pickup shop, route or order…' : 'Search for milk, atta, your local shop…'}
+          placeholder={role === 'driver' ? 'Search pickup shop, route or order…' : 'Search for milk, atta, your local shop…'}
         />
         {search && <button aria-label="Clear search" onClick={() => setSearch('')}>×</button>}
         <span><Icon name="list" size={19} /><button aria-label="Open shopping lists" onClick={() => go('Shopping lists')} /></span>

@@ -5,7 +5,6 @@ import { SectionHeading } from '../../../shared/SectionHeading';
 export function DriverDispatchPage() {
   const {
     authName,
-    authVehicle,
     userLocation,
     deliveryOnline,
     setDeliveryOnline,
@@ -20,6 +19,7 @@ export function DriverDispatchPage() {
   } = useAppContext();
 
   // MOCK: replaced in WP-8b (live dispatch drops, earnings & assigned orders from server)
+  const authVehicle = 'Motorcycle (Hero Splendor HR-06)';
   return (
     <div className="delivery-fleet-panel">
       <div className="page-heading">

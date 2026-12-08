@@ -4,7 +4,7 @@ import { nav } from './media';
 
 // NOTE: hidden globally via src/mobile.css (`display: none !important`); see docs/DEAD_CODE.md
 export function DesktopSidebar() {
-  const { page, role, go, setModal } = useAppContext();
+  const { page, role, authName, go, setModal } = useAppContext();
 
   return (
     <aside className="sidebar">
@@ -61,9 +61,9 @@ export function DesktopSidebar() {
           Help & support
         </button>
         <button className="profile" onClick={() => setModal('Switch account')}>
-          <span className="avatar">AS</span>
+          <span className="avatar">{(authName || 'AS').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}</span>
           <span>
-            <strong>Ananya Sharma</strong>
+            <strong>{authName || 'Ananya Sharma'}</strong>
             <small>Personal account</small>
           </span>
           <Icon name="down" size={15} />

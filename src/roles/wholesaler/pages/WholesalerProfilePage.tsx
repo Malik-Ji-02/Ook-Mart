@@ -2,7 +2,7 @@ import { useAppContext } from '../../../app/AppContext';
 import { Icon } from '../../../shared/Icon';
 
 export function WholesalerProfilePage() {
-  const { authName, go, setModal, loginWithRole, notify } = useAppContext();
+  const { authName, go, setModal, logout } = useAppContext();
 
   // MOCK: replaced in WP-9 (wholesale merchant profile stats & GSTIN loaded from server)
   return (
@@ -85,8 +85,7 @@ export function WholesalerProfilePage() {
           type="button"
           className="dp-logout-btn"
           onClick={() => {
-            loginWithRole('customer', undefined, 'Landing');
-            notify('Logged out of merchant account.');
+            void logout('Logged out of merchant account.');
           }}
         >
           <Icon name="logout" size={17} />

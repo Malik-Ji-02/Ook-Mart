@@ -251,19 +251,22 @@ export class AuthService {
   }
 
   async devLogin(role: CanonicalRoleCode, phone?: string): Promise<AuthSessionResult> {
+    const defaultPhoneByRole: Record<CanonicalRoleCode, string> = {
+      customer: '+919000000011',
+      shopkeeper: '+919000000031',
+      wholesaler: '+919000000041',
+      driver: '+919000000051',
+      admin: '+919000000001',
+    };
     return withTransaction(this.db, async (trx) => {
+      const targetPhone = phone ? normalizeIndianPhone(phone) : defaultPhoneByRole[role];
       const query = trx('app_user as u')
         .join('user_role_link as r', 'u.id', 'r.user_id')
         .select('u.id')
         .where('r.role_code', role)
         .andWhere('r.is_active', 1)
         .andWhere('u.is_active', 1)
-        .orderBy('u.phone_e164', 'asc');
-      if (phone) {
-        query.andWhere('u.phone_e164', normalizeIndianPhone(phone));
-      } else {
-        query.andWhere('u.phone_e164', 'like', '+9190000000%');
-      }
+        .andWhere('u.phone_e164', targetPhone);
       const match = await query.first();
       if (!match) {
         throw new AuthError(404, 'DEV_ACCOUNT_NOT_FOUND', `No seeded dev user found for role "${role}".`);

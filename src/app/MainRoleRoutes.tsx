@@ -40,7 +40,7 @@ export function MainRoleRoutes() {
     notify,
     add,
     go,
-    loginWithRole,
+    logout,
     userLocation,
     address,
     setQualityModalProduct,
@@ -53,9 +53,9 @@ export function MainRoleRoutes() {
 
   return (
     <Routes>
-      {/* Customer routes */}
-      <Route path="/customer/discover" element={wrapCustomer(<CustomerDiscoverPage />)} />
-      <Route path="/customer/nearby" element={wrapCustomer(<CustomerDiscoverPage />)} />
+      {/* Public customer storefront routes (allow guest browsing) */}
+      <Route path="/customer/discover" element={<CustomerDiscoverPage />} />
+      <Route path="/customer/nearby" element={<CustomerDiscoverPage />} />
       <Route
         path="/customer/smart-cart"
         element={wrapCustomer(
@@ -95,11 +95,11 @@ export function MainRoleRoutes() {
           />,
         )}
       />
-      <Route path="/customer/shop" element={wrapCustomer(<CustomerShopDetailPage />)} />
-      <Route path="/customer/shop/:shopId" element={wrapCustomer(<CustomerShopDetailPage />)} />
+      <Route path="/customer/shop" element={<CustomerShopDetailPage />} />
+      <Route path="/customer/shop/:shopId" element={<CustomerShopDetailPage />} />
       <Route
         path="/customer/search"
-        element={wrapCustomer(
+        element={
           <ExploreSearch
             products={products}
             shops={shops}
@@ -110,8 +110,8 @@ export function MainRoleRoutes() {
               setSelectedShop(s);
               go('Shop');
             }}
-          />,
-        )}
+          />
+        }
       />
       <Route
         path="/customer/rewards"
@@ -153,8 +153,7 @@ export function MainRoleRoutes() {
             onCompareWithAi={() => go('Smart Cart AI')}
             notify={notify}
             onLogout={() => {
-              loginWithRole('customer', undefined, 'Landing');
-              notify('Logged out. Welcome to Ook Mart!');
+              logout('Logged out. Welcome to Ook Mart!');
             }}
           />,
         )}

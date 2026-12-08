@@ -19,9 +19,9 @@ export function ShopkeeperDashboardPage() {
   const recentAmounts = [845, 12450, 1320, 4580];
 
   const storeSubtitle =
-    role === 'Shopkeeper' || role === 'Retail Shopkeeper'
+    role === 'shopkeeper'
       ? 'Sharma General Store'
-      : role === 'Wholesale Shopkeeper' || role === 'Wholesaler / Distributor'
+      : role === 'wholesaler'
         ? 'Bharat Wholesale Traders'
         : 'Prakash Foods Pvt. Ltd.';
 

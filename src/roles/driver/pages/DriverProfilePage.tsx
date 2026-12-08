@@ -5,15 +5,16 @@ import { DriverWalletAndDocs } from '../components/DriverWalletAndDocs';
 export function DriverProfilePage() {
   const {
     authName,
-    authVehicle,
     deliveryOnline,
     setDeliveryOnline,
     completedDeliveries,
     go,
     setModal,
-    loginWithRole,
+    logout,
     notify,
   } = useAppContext();
+  // MOCK: replaced in WP-8 (driver vehicle profile loaded from server)
+  const authVehicle = 'Motorcycle (Hero Splendor HR-06)';
 
   return (
     <section className="delivery-profile">
@@ -161,8 +162,7 @@ export function DriverProfilePage() {
           type="button"
           className="dp-logout-btn"
           onClick={() => {
-            loginWithRole('customer', undefined, 'Landing');
-            notify('Logged out from Delivery Partner account.');
+            void logout('Logged out from Delivery Partner account.');
           }}
         >
           <Icon name="logout" size={17} />

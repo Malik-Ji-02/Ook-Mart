@@ -7,14 +7,14 @@ export function MobileBottomNav() {
   if (page === 'Landing' || page === 'Auth') return null;
 
   const items: Array<[string, string, string]> =
-    role === 'Delivery Guy'
+    role === 'driver'
       ? [
           ['truck', 'Discover', 'Deliveries'],
           ['ruler', 'Route', 'Map Route'],
           ['wallet', 'Earnings', 'Earnings'],
           ['profile', 'Account', 'Profile'],
         ]
-      : role === 'Shopkeeper' || role === 'Wholesale Shopkeeper'
+      : role === 'shopkeeper' || role === 'wholesaler'
         ? [
             ['chart', 'Discover', 'Dashboard'],
             ['bag', 'Discover', 'Orders'],

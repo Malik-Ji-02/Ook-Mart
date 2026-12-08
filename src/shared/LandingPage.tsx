@@ -64,30 +64,32 @@ export function LandingPage() {
         </button>
       </div>
 
-      <div className="landing-role-portal-box">
-        <div className="role-portal-header">
-          <strong>Log in directly by role:</strong>
-          <small>1-tap demo sign in</small>
+      {import.meta.env.DEV && (
+        <div className="landing-role-portal-box">
+          <div className="role-portal-header">
+            <strong>Log in directly by role:</strong>
+            <small>1-tap demo sign in</small>
+          </div>
+          <div className="landing-role-chips">
+            <button className="role-chip-btn" onClick={() => loginWithRole('customer')}>
+              <span className="role-chip-icon">🛒</span>
+              <span>Customer</span>
+            </button>
+            <button className="role-chip-btn" onClick={() => loginWithRole('shopkeeper')}>
+              <span className="role-chip-icon">🏪</span>
+              <span>Shopkeeper</span>
+            </button>
+            <button className="role-chip-btn" onClick={() => loginWithRole('driver')}>
+              <span className="role-chip-icon">🛵</span>
+              <span>Delivery Partner</span>
+            </button>
+            <button className="role-chip-btn" onClick={() => loginWithRole('wholesaler')}>
+              <span className="role-chip-icon">📦</span>
+              <span>Wholesaler</span>
+            </button>
+          </div>
         </div>
-        <div className="landing-role-chips">
-          <button className="role-chip-btn" onClick={() => loginWithRole('customer')}>
-            <span className="role-chip-icon">🛒</span>
-            <span>Customer</span>
-          </button>
-          <button className="role-chip-btn" onClick={() => loginWithRole('shopkeeper')}>
-            <span className="role-chip-icon">🏪</span>
-            <span>Shopkeeper</span>
-          </button>
-          <button className="role-chip-btn" onClick={() => loginWithRole('delivery guy')}>
-            <span className="role-chip-icon">🛵</span>
-            <span>Delivery Guy</span>
-          </button>
-          <button className="role-chip-btn" onClick={() => loginWithRole('wholesale shopkeeper')}>
-            <span className="role-chip-icon">📦</span>
-            <span>Wholesale Shop</span>
-          </button>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

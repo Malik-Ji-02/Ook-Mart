@@ -11,7 +11,12 @@ import {
   type Product,
   type Shop,
 } from '../data/shopDatabase';
-import type { AuthRoleKey } from './AppContext';
+import {
+  refreshSessionApi,
+  type AuthSessionPayload,
+  type AuthUser,
+  type CanonicalRole,
+} from './authClient';
 import { getRoleFromPath, LEGACY_HASH_REDIRECTS } from './routes';
 
 export function useAppEffects({
@@ -24,6 +29,9 @@ export function useAppEffects({
   setRole,
   setAuthRole,
   setAuthName,
+  authUser,
+  applyAuthSession,
+  setAuthReady,
   shops,
   selectedShop,
   modal,
@@ -38,10 +46,13 @@ export function useAppEffects({
   setSelectedShop: (s: Shop) => void;
   setCalcShop: (s: Shop) => void;
   setAuthMode: (m: 'login' | 'signup') => void;
-  role: string;
-  setRole: (r: string) => void;
-  setAuthRole: (r: AuthRoleKey) => void;
+  role: CanonicalRole;
+  setRole: (r: CanonicalRole) => void;
+  setAuthRole: (r: CanonicalRole) => void;
   setAuthName: (n: string) => void;
+  authUser: AuthUser | null;
+  applyAuthSession: (session: AuthSessionPayload, redirectPage?: string) => void;
+  setAuthReady: (ready: boolean) => void;
   shops: Shop[];
   selectedShop: Shop;
   modal: string;
@@ -52,6 +63,15 @@ export function useAppEffects({
   go: (p: string) => void;
 }) {
   useEffect(() => {
+    const matched = getRoleFromPath(pathname);
+    refreshSessionApi(matched?.role)
+      .then((session) => {
+        if (session) {
+          applyAuthSession(session);
+        }
+      })
+      .finally(() => setAuthReady(true));
+
     fetchProductsFromApi().then((prods) => {
       if (prods && prods.length > 0) setProducts(prods);
     });
@@ -64,7 +84,6 @@ export function useAppEffects({
     });
   }, []);
 
-  // Redirect legacy bare hashes (e.g. #auth, #route, #earnings) to canonical router paths
   useEffect(() => {
     function syncLegacyHash() {
       const h = (window.location.hash || '').toLowerCase();
@@ -80,15 +99,16 @@ export function useAppEffects({
     return () => window.removeEventListener('hashchange', syncLegacyHash);
   }, [navigate]);
 
-  // Keep active role aligned when deep-linking or using browser back/forward across role prefixes
+  // Only align guest fallback role when unauthenticated; authenticated role comes strictly from server session
   useEffect(() => {
+    if (authUser) return;
     const matched = getRoleFromPath(pathname);
     if (matched && matched.role !== role) {
       setRole(matched.role);
-      setAuthRole(matched.authRole);
+      setAuthRole(matched.role);
       setAuthName(matched.defaultName);
     }
-  }, [pathname]);
+  }, [pathname, authUser]);
 
   useEffect(() => {
     if (shops.length && !shops.some((shop) => shop.name === selectedShop?.name)) {

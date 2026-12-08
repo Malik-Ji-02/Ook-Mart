@@ -8,12 +8,21 @@ import {
   type Product,
   type Shop,
 } from '../data/shopDatabase';
+import {
+  devLoginApi,
+  getAccessToken,
+  logoutApi,
+  switchRoleApi,
+  type AuthSessionPayload,
+  type AuthUser,
+  type CanonicalRole,
+} from './authClient';
 import { triggerHaptic } from './haptics';
 import { pageToPath, pathToPage } from './routes';
 import { useAppEffects } from './useAppEffects';
 import { useGpsLocation } from './useGpsLocation';
 
-export type AuthRoleKey = 'customer' | 'shopkeeper' | 'delivery guy' | 'wholesale shopkeeper';
+export type { CanonicalRole as AuthRoleKey };
 
 function useAppState() {
   const navigate = useNavigate();
@@ -22,7 +31,10 @@ function useAppState() {
 
   const [shopFilter, setShopFilter] = useState('All shops');
   const [qualityModalProduct, setQualityModalProduct] = useState<string | null>(null);
-  const [role, setRole] = useState('Customer');
+  const [role, setRole] = useState<CanonicalRole>('customer');
+  const [authRoles, setAuthRoles] = useState<CanonicalRole[]>([]);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const [modal, setModal] = useState('');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All essentials');
@@ -37,15 +49,11 @@ function useAppState() {
   const [toast, setToast] = useState('');
   const [ordered, setOrdered] = useState(false);
 
-  // MOCK: replaced in WP-3 (hardcoded default auth/role fields)
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
-  const [authRole, setAuthRole] = useState<AuthRoleKey>('customer');
-  const [authPhone, setAuthPhone] = useState('9812345678');
-  const [authPassword, setAuthPassword] = useState('••••••••');
-  const [authName, setAuthName] = useState('Ananya Sharma');
-  const [authShopName, setAuthShopName] = useState('Sharma General Store');
-  const [authVehicle, setAuthVehicle] = useState('Hero Splendor (HR-06-AB-1234)');
-  const [authGst, setAuthGst] = useState('06AAAAA0000A1Z5');
+  const [authRole, setAuthRole] = useState<CanonicalRole>('customer');
+  const [authPhone, setAuthPhone] = useState('');
+  const [authName, setAuthName] = useState('Ananya Testuser');
+  const [needsName, setNeedsName] = useState(false);
 
   // MOCK: replaced in WP-8a/8b (driver runtime state)
   const [deliveryOnline, setDeliveryOnline] = useState(true);
@@ -53,7 +61,6 @@ function useAppState() {
   const [completedDeliveries, setCompletedDeliveries] = useState<string[]>([]);
   const [activeDeliveryId, setActiveDeliveryId] = useState<string | null>('1042');
 
-  // Distance Calculator State
   const [calcShop, setCalcShop] = useState<Shop>(() => getNearbyShops(defaultPanipatLocation)[0]);
   const [travelMode, setTravelMode] = useState<'bike' | 'car' | 'walk'>('bike');
   const [simulatedKm, setSimulatedKm] = useState<number | null>(null);
@@ -69,43 +76,68 @@ function useAppState() {
     setCart((c) => ({ ...c, [name]: (c[name] || 0) + 1 }));
   }
 
-  function setPage(s: string, roleOverride?: string) {
+  function setPage(s: string, roleOverride?: CanonicalRole) {
     navigate(pageToPath(roleOverride ?? role, s));
   }
 
-  function go(s: string, roleOverride?: string) {
+  function go(s: string, roleOverride?: CanonicalRole) {
     triggerHaptic('light');
     navigate(pageToPath(roleOverride ?? role, s));
     setSearch('');
     window.scrollTo(0, 0);
   }
 
-  function loginWithRole(rKey: AuthRoleKey, customName?: string, landingPage: string = 'Discover') {
-    triggerHaptic('success');
-    setAuthRole(rKey);
-    let nextRole = 'Customer';
-    if (rKey === 'customer') {
-      nextRole = 'Customer';
-      setRole('Customer');
-      setAuthName(customName || 'Ananya Sharma');
-      notify(`Welcome back, ${customName || 'Ananya'}! Logged in as Customer.`);
-    } else if (rKey === 'shopkeeper') {
-      nextRole = 'Shopkeeper';
-      setRole('Shopkeeper');
-      setAuthName(customName || 'Ramesh Sharma');
-      notify(`Welcome, ${customName || 'Ramesh ji'}! Sharma General Store dashboard active.`);
-    } else if (rKey === 'delivery guy') {
-      nextRole = 'Delivery Guy';
-      setRole('Delivery Guy');
-      setAuthName(customName || 'Vikas Kumar');
-      notify(`Welcome, ${customName || 'Vikas'}! Delivery fleet navigation active.`);
-    } else if (rKey === 'wholesale shopkeeper') {
-      nextRole = 'Wholesale Shopkeeper';
-      setRole('Wholesale Shopkeeper');
-      setAuthName(customName || 'Bharat Aggarwal');
-      notify(`Welcome, ${customName || 'Bharat ji'}! Bharat Wholesale portal active.`);
+  function applyAuthSession(session: AuthSessionPayload, redirectPage?: string) {
+    setAuthUser(session.user);
+    setAuthRoles(session.roles);
+    setRole(session.activeRole);
+    setAuthRole(session.activeRole);
+    setAuthName(session.user.fullName);
+    setAuthPhone(session.user.phoneE164.replace(/^\+91/, ''));
+    setNeedsName(Boolean(session.needsName));
+    if (redirectPage && !session.needsName) {
+      go(redirectPage, session.activeRole);
     }
-    go(landingPage, nextRole);
+  }
+
+  async function loginWithRole(rKey: CanonicalRole, _customName?: string, landingPage: string = 'Discover') {
+    try {
+      triggerHaptic('success');
+      const session = await devLoginApi(rKey);
+      applyAuthSession(session, landingPage);
+      const greetName = session.user.fullName;
+      notify(`Signed in as ${greetName} (${rKey}).`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Quick login unavailable.');
+    }
+  }
+
+  async function switchHeldRole(targetRole: CanonicalRole, landingPage: string = 'Discover') {
+    try {
+      const updated = await switchRoleApi(targetRole);
+      setRole(updated.activeRole);
+      setAuthRole(updated.activeRole);
+      setAuthRoles(updated.roles);
+      go(landingPage, updated.activeRole);
+      notify(`Switched active role to ${updated.activeRole}.`);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to switch role.');
+    }
+  }
+
+  function logout(message = 'Logged out. Welcome to Ook Mart!') {
+    // Update hash immediately so AuthGuard sees #/landing even before React transition commits.
+    if (typeof window !== 'undefined') {
+      window.location.hash = '#/landing';
+    }
+    go('Landing', 'customer');
+    void logoutApi();
+    setAuthUser(null);
+    setAuthRoles([]);
+    setRole('customer');
+    setAuthRole('customer');
+    setNeedsName(false);
+    notify(message);
   }
 
   const gps = useGpsLocation({ setShops, setModal, notify });
@@ -123,6 +155,9 @@ function useAppState() {
     setRole,
     setAuthRole,
     setAuthName,
+    authUser,
+    applyAuthSession,
+    setAuthReady,
     shops,
     selectedShop,
     modal,
@@ -148,85 +183,50 @@ function useAppState() {
   const deliveryEta = 10 + bikeMins;
   const deliveryFee =
     activeRoadKm <= 2.2
-      ? total >= 199
-        ? 0
-        : 15
+      ? total >= 199 ? 0 : 15
       : activeRoadKm <= 5.0
-        ? total >= 299
-          ? 0
-          : 25
+        ? total >= 299 ? 0 : 25
         : activeRoadKm <= 8.5
-          ? total >= 499
-            ? 0
-            : 40
+          ? total >= 499 ? 0 : 40
           : 60;
 
   const currentShops = shops.length ? shops : getNearbyShops(defaultPanipatLocation);
+  const isAuthenticated = Boolean(authUser && getAccessToken());
 
   return {
-    shopFilter,
-    setShopFilter,
-    qualityModalProduct,
-    setQualityModalProduct,
-    page,
-    setPage,
-    role,
-    setRole,
-    modal,
-    setModal,
-    search,
-    setSearch,
-    category,
-    setCategory,
-    cart,
-    setCart,
-    delivery,
-    setDelivery,
-    shops,
-    setShops,
-    products,
-    setProducts,
-    selectedShop,
-    setSelectedShop,
-    preference,
-    setPreference,
-    compared,
-    setCompared,
-    saved,
-    setSaved,
+    shopFilter, setShopFilter,
+    qualityModalProduct, setQualityModalProduct,
+    page, setPage,
+    role, setRole,
+    authRoles,
+    authUser,
+    authReady,
+    isAuthenticated,
+    needsName, setNeedsName,
+    modal, setModal,
+    search, setSearch,
+    category, setCategory,
+    cart, setCart,
+    delivery, setDelivery,
+    shops, setShops,
+    products, setProducts,
+    selectedShop, setSelectedShop,
+    preference, setPreference,
+    compared, setCompared,
+    saved, setSaved,
     toast,
-    ordered,
-    setOrdered,
-    authMode,
-    setAuthMode,
-    authRole,
-    setAuthRole,
-    authPhone,
-    setAuthPhone,
-    authPassword,
-    setAuthPassword,
-    authName,
-    setAuthName,
-    authShopName,
-    setAuthShopName,
-    authVehicle,
-    setAuthVehicle,
-    authGst,
-    setAuthGst,
-    deliveryOnline,
-    setDeliveryOnline,
-    pickedUpDeliveries,
-    setPickedUpDeliveries,
-    completedDeliveries,
-    setCompletedDeliveries,
-    activeDeliveryId,
-    setActiveDeliveryId,
-    calcShop,
-    setCalcShop,
-    travelMode,
-    setTravelMode,
-    simulatedKm,
-    setSimulatedKm,
+    ordered, setOrdered,
+    authMode, setAuthMode,
+    authRole, setAuthRole,
+    authPhone, setAuthPhone,
+    authName, setAuthName,
+    deliveryOnline, setDeliveryOnline,
+    pickedUpDeliveries, setPickedUpDeliveries,
+    completedDeliveries, setCompletedDeliveries,
+    activeDeliveryId, setActiveDeliveryId,
+    calcShop, setCalcShop,
+    travelMode, setTravelMode,
+    simulatedKm, setSimulatedKm,
     count,
     total,
     currentShops,
@@ -241,7 +241,10 @@ function useAppState() {
     notify,
     add,
     go,
+    applyAuthSession,
     loginWithRole,
+    switchHeldRole,
+    logout,
     ...gps,
   };
 }

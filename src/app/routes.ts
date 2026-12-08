@@ -1,4 +1,4 @@
-import type { AuthRoleKey } from './AppContext';
+import type { CanonicalRole } from './authClient';
 
 export const LEGACY_HASH_REDIRECTS: Record<string, string> = {
   '#auth': '/auth',
@@ -24,21 +24,23 @@ export const LEGACY_HASH_REDIRECTS: Record<string, string> = {
 };
 
 export function getRoleFromPath(pathname: string): {
-  role: string;
-  authRole: AuthRoleKey;
+  role: CanonicalRole;
   defaultName: string;
 } | null {
   if (pathname.startsWith('/shopkeeper')) {
-    return { role: 'Shopkeeper', authRole: 'shopkeeper', defaultName: 'Ramesh Sharma' };
+    return { role: 'shopkeeper', defaultName: 'Ramesh Testuser' };
   }
   if (pathname.startsWith('/driver')) {
-    return { role: 'Delivery Guy', authRole: 'delivery guy', defaultName: 'Vikas Kumar' };
+    return { role: 'driver', defaultName: 'Vikas Driver Testuser' };
   }
   if (pathname.startsWith('/wholesaler')) {
-    return { role: 'Wholesale Shopkeeper', authRole: 'wholesale shopkeeper', defaultName: 'Bharat Aggarwal' };
+    return { role: 'wholesaler', defaultName: 'Bharat Testuser' };
+  }
+  if (pathname.startsWith('/admin')) {
+    return { role: 'admin', defaultName: 'Vikram Admin Testuser' };
   }
   if (pathname.startsWith('/customer')) {
-    return { role: 'Customer', authRole: 'customer', defaultName: 'Ananya Sharma' };
+    return { role: 'customer', defaultName: 'Ananya Testuser' };
   }
   return null;
 }
@@ -63,11 +65,11 @@ export function pathToPage(pathname: string): string {
   return 'Discover';
 }
 
-export function pageToPath(role: string, page: string): string {
+export function pageToPath(role: CanonicalRole, page: string): string {
   if (page === 'Landing') return '/landing';
   if (page === 'Auth') return '/auth';
 
-  if (role === 'Delivery Guy') {
+  if (role === 'driver') {
     if (page === 'Route') return '/driver/route';
     if (page === 'Earnings') return '/driver/earnings';
     if (page === 'Account') return '/driver/account';
@@ -75,21 +77,24 @@ export function pageToPath(role: string, page: string): string {
     return '/driver/dispatch';
   }
 
-  if (role === 'Shopkeeper' || role === 'Retail Shopkeeper') {
+  if (role === 'shopkeeper') {
     if (page === 'Account') return '/shopkeeper/account';
     if (page === 'Nearby shops') return '/shopkeeper/catalogue';
     if (page === 'Search') return '/shopkeeper/search';
     return '/shopkeeper/dashboard';
   }
 
-  if (role === 'Wholesale Shopkeeper' || role === 'Wholesaler / Distributor') {
+  if (role === 'wholesaler') {
     if (page === 'Account') return '/wholesaler/account';
     if (page === 'Nearby shops') return '/wholesaler/catalogue';
     if (page === 'Search') return '/wholesaler/search';
     return '/wholesaler/dashboard';
   }
 
-  // Customer routes
+  if (role === 'admin') {
+    return '/admin/overview';
+  }
+
   switch (page) {
     case 'Nearby shops':
       return '/customer/nearby';
