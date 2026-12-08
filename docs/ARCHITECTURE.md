@@ -42,8 +42,10 @@ src/
 └── shared/                       # AppModals, AuthPage, DeliveryLocationModal, DesktopSidebar, DesktopTopbar, DistanceCalculatorModal, Icon, LandingPage, MobileBottomNav, MobileHeader, ProductCardsGrid, SectionHeading, ShopMap, media
 
 server/
-├── index.ts                      # Express API + static/health/CORS prod guard (legacy SQLite routes kept additive during WP-1)
-├── db.ts / db.js                 # Legacy SQLite bootstrap (kept serving existing routes until WP-5..WP-9)
+├── index.ts                      # Express API + static/health/CORS + envGuard prod startup check (legacy SQLite routes kept additive during WP-1..WP-4)
+├── config/
+│   └── envGuard.ts               # Fail-closed startup guard rejecting prod dev-flags / DB seed markers; assertSeedAllowed for seed scripts
+├── db.ts / db.js                 # Legacy SQLite bootstrap (supports SQLITE_PATH for test isolation; kept serving existing routes until WP-5..WP-9)
 ├── qualityEnrichment.js          # Server-side Gemini product enrichment (key stays server-side only)
 ├── db/
 │   ├── knex.ts                   # Dialect-selectable Knex factory (`pg` now, `oracledb` Thin later), pool<=20, UTC parsers, `withTransaction`
@@ -60,11 +62,16 @@ server/
 
 scripts/
 ├── migrate.ts                    # Knex CLI (`up`, `down`, `status`) against `DATABASE_URL` / `--test`
-└── verify-oracle.ts              # Pending-owner-setup Oracle Thin-mode migration & repository smoke check
+├── verify-oracle.ts              # Pending-owner-setup Oracle Thin-mode migration & repository smoke check
+├── seed.ts                       # Idempotent transactional dev seed CLI (`npm run db:seed`)
+├── reset-db.ts                   # Dev-only rollback + re-migrate + seed CLI (`npm run db:reset`)
+├── seed-verify.ts                # Automated seed data & GST/reservation invariant verifier (`npm run db:seed:verify`)
+├── seed-summary.ts               # Database table counts & role/bill breakdown (`npm run db:summary`)
+└── seed/                         # Deterministic UUIDv5 modules (`prng`, `validators`, `gstCalculator`, `catalogData`, `seedShops`, `seedDriversAndCatalog`, `seedBillsAndDeliveries`, `seedWholesale`)
 
 tests/
-├── db/                           # Schema lint (`schemaLint.ts`), constraint/transaction/repo/TZ (`TZ=UTC` & `TZ=Asia/Kolkata`) tests (`db.test.ts`, `tzWorker.ts`)
-└── smoke/                        # Playwright UI smoke & visual regression suite (22 snapshots + router tests)
+├── db/                           # Schema lint, DB constraint/TZ parity (`db.test.ts`), and WP-2 envGuard/SeedCalculator/seed idempotency (`seed.test.ts`)
+└── smoke/                        # Isolated SQLite fixture + deterministic offline Playwright UI smoke & visual baseline (`25` zero-mask snapshots + router tests)
 ```
 
 Every TypeScript / TSX file under `src/` is kept under ~300 lines (current maximum is 297 lines in [ExploreSearch.tsx](../src/roles/customer/pages/ExploreSearch.tsx)).

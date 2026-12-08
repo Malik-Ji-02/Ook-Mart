@@ -1,0 +1,65 @@
+# Ook Mart — Dev Test Accounts (`WP-2`)
+
+> **WARNING (DEV ONLY)**: These synthetic accounts use reserved `+9190000000NN` mobile numbers and `@ookmart.example.test` emails. Production server startup (`NODE_ENV=production`) refuses to start if `ALLOW_DEV_SEED=true` or if any of these seeded records exist in the database.
+>
+> **Dev Fixed OTP (`WP-3+`)**: `123456` (real SMS delivery is blocked for `+9190000000xx` seed numbers).
+
+---
+
+## 1. Admin & Multi-Role Accounts
+
+| Role Code(s) | Name | Mobile (E.164) | Email | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| `admin`, `customer` | Vikram Admin Testuser | `+919000000001` | `admin@ookmart.example.test` | Platform verifier for shops & driver KYC |
+| `shopkeeper`, `customer` | Ramesh Testuser | `+919000000031` | `shopkeeper1@ookmart.example.test` | Owns `Verma Kirana & General Store` (`gst`, verified) + holds `customer` role |
+
+---
+
+## 2. Customer Accounts (`customer`, Sample of 12)
+
+| Name | Mobile (E.164) | QR Token | Sample Tier Highlights |
+| :--- | :--- | :--- | :--- |
+| Ananya Testuser | `+919000000011` | `OOK-SEED-QR-001` | `gold` at Verma Kirana (`S1`), `silver` at Sharma Provision (`S2`) |
+| Rohan Testuser | `+919000000012` | `OOK-SEED-QR-002` | `platinum` (**manual override**) at Verma Kirana (`S1`) |
+| Meera Testuser | `+919000000013` | `OOK-SEED-QR-003` | `bronze` at Gupta Corner Mart (`S3`), verified `local` bill |
+| Kabir Testuser | `+919000000014` | `OOK-SEED-QR-004` | `silver` at `S1`, `payment_pending` bill with active stock reservation |
+| Pooja Testuser | `+919000000015` | `OOK-SEED-QR-005` | `diamond` (**manual override**) at `S2`, active stock reservation |
+| Arjun..Deepak Testuser | `+919000000016`..`+919000000022` | `OOK-SEED-QR-006`..`012` | Covers paid inter-state GST (`S6`), closed local delivery, cancelled & expired-resv cases |
+
+---
+
+## 3. Retail Shopkeepers (`shopkeeper`, All 8)
+
+| Shop Name | Owner Mobile | Category | GSTIN (Synthetic, 4th PAN `X`) | Verify State | Open | Delivering Now | Delivery Mode |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Verma Kirana & General Store | `+919000000031` | `gst` | `06TSTXM1001Z1Z...` *(mod-36 valid)* | `verified` | Yes | Yes | Platform or Own |
+| Sharma Provision Emporium | `+919000000032` | `gst` | `06TSTXM...` | `verified` | Yes | Yes | Own Delivery Only |
+| Gupta Corner Mart | `+919000000033` | `local` | — | `verified` | Yes | Yes | Platform or Own |
+| Aggarwal Daily Needs | `+919000000034` | `local` | — | `verified` | Yes | No *(Pickup)* | Pickup |
+| Bansal Super Bazaar | `+919000000035` | `gst` | `06TSTXM...` | `verified` | No *(Closed)* | No | — |
+| Jain Interstate Grocers | `+919000000036` | `gst` | `07TSTXM...` *(Delhi `07`)* | `verified` | Yes | Yes | Platform (IGST seed) |
+| Kaur Fresh & Pantry | `+919000000037` | `local` | — | `pending` | Yes | Yes | Own Delivery Only |
+| Yadav Family Mart | `+919000000038` | `gst` | `06TSTXM...` | `pending` | No | No | — |
+
+---
+
+## 4. Wholesalers / Factories (`wholesaler`, All 3)
+
+| Business Name | Owner Mobile | State | Verify State | Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| Bharat Wholesale Traders | `+919000000041` | Haryana (`06`) | `verified` | Intra-state bulk wholesale (`price_incl_tax` = `1` and `0`) |
+| Kisan Agro Mills Depot | `+919000000042` | Haryana (`06`) | `verified` | Bulk staples/grains dispatch |
+| NCR FMCG Factory Hub | `+919000000043` | Delhi (`07`) | `verified` | Inter-state B2B wholesale supply |
+
+---
+
+## 5. Delivery Drivers (`driver`, All 6)
+
+| Name | Mobile (E.164) | KYC State | Approved | Online | Docs / Expiry State |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Vikas Driver Testuser | `+919000000051` | `approved` | Yes | Yes | All docs valid (`2028-06-01`); completed delivery w/ GPS pings |
+| Raju Driver Testuser | `+919000000052` | `approved` | Yes | No *(Offline)* | All docs valid (`2028-06-01`) |
+| Sunil Driver Testuser | `+919000000053` | `approved` | Yes | No | **`dl` EXPIRED (`2026-06-01`)** — blocked at request time from going online |
+| Aman Driver Testuser | `+919000000054` | `pending` | No | No | Pending admin review |
+| Tarun Driver Testuser | `+919000000055` | `rejected` | No | No | Rejected (`blurry RC scan`) |
+| Karan Driver Testuser | `+919000000056` | `approved` | Yes | Yes | All docs valid; active `assigned` & `picked_up` delivery jobs |
