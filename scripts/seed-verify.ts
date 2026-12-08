@@ -20,6 +20,15 @@ export async function verifySeedInvariants(db: Knex): Promise<void> {
   assert.equal(await countRows(db, 'driver_profile'), 6, 'Expected 6 drivers');
   assert.equal(await countRows(db, 'global_catalog'), 150, 'Expected 150 catalog products');
 
+  // Every user holding the customer role has an active cust_qr_token
+  const custRoleUsers = await db('user_role_link').select('user_id').where({ role_code: 'customer', is_active: 1 });
+  for (const cru of custRoleUsers) {
+    const uid = mapString(pickCol(cru, 'user_id'), 'user_id');
+    const qrRow = await db('cust_qr_token').select('token_code', 'is_active').where({ user_id: uid }).first();
+    assert.ok(qrRow, `Missing cust_qr_token for customer role user ${uid}`);
+    assert.equal(Number(pickCol(qrRow, 'is_active')), 1, `Expected active cust_qr_token for ${uid}`);
+  }
+
   // Verify synthetic PII only
   const users = await db('app_user').select('phone_e164', 'email_addr');
   for (const u of users) {
@@ -110,6 +119,12 @@ export async function verifySeedInvariants(db: Knex): Promise<void> {
     if (state === 'paid' || state === 'closed') {
       assert.equal(Number(pickCol(b, 'is_immutable')), 1, `Paid/closed bill ${billId} must be immutable`);
       assert.ok(pickCol(b, 'bill_no_key'), `Paid/closed bill ${billId} must have unique bill_no_key`);
+    } else {
+      assert.equal(Number(pickCol(b, 'is_immutable')), 0, `Pre-paid/cancelled bill ${billId} must have is_immutable = 0`);
+    }
+    if (state === 'cancelled') {
+      const activeForCancelled = await db('stock_resv').where({ bill_id: billId, resv_state: 'active' }).first();
+      assert.equal(activeForCancelled, undefined, `Cancelled bill ${billId} must not keep any active stock_resv`);
     }
   }
   for (const reqState of ['draft', 'submitted', 'verified', 'payment_pending', 'paid', 'closed', 'cancelled']) {

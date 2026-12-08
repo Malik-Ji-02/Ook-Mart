@@ -91,5 +91,16 @@ export async function seedUser(
   for (const role of params.roles) {
     await ensureRoleLink(trx, id, role, ts);
   }
+  if (params.roles.includes('customer')) {
+    const token = `OOK-SEED-QR-${uuidV5(`qr:${params.key}`).slice(0, 8).toUpperCase()}`;
+    await upsertByWhere(
+      trx,
+      'cust_qr_token',
+      { user_id: id },
+      uuidV5(`cust_qr_token:${params.key}`),
+      { user_id: id, token_code: token, is_active: 1, rotated_utc: ts },
+      { is_active: 1 },
+    );
+  }
   return id;
 }

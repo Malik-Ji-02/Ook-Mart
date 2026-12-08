@@ -153,6 +153,10 @@ export function fkRef(
 }
 
 /** Named CHECK constraint helper enforcing <= 30 char identifier length. */
-export function checkConstraint(t: Knex.CreateTableBuilder, name: string, expr: string): void {
+export function checkConstraint(
+  t: Knex.CreateTableBuilder | Knex.AlterTableBuilder,
+  name: string,
+  expr: string,
+): void {
   t.check(expr, [], assertIdentifierLimit(name, 'Constraint'));
 }

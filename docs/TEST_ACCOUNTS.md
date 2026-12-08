@@ -10,8 +10,8 @@
 
 | Role Code(s) | Name | Mobile (E.164) | Email | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `admin`, `customer` | Vikram Admin Testuser | `+919000000001` | `admin@ookmart.example.test` | Platform verifier for shops & driver KYC |
-| `shopkeeper`, `customer` | Ramesh Testuser | `+919000000031` | `shopkeeper1@ookmart.example.test` | Owns `Verma Kirana & General Store` (`gst`, verified) + holds `customer` role |
+| `admin`, `customer` | Vikram Admin Testuser | `+919000000001` | `admin@ookmart.example.test` | Platform verifier for shops & driver KYC (also holds active `cust_qr_token`) |
+| `shopkeeper`, `customer` | Ramesh Testuser | `+919000000031` | `shopkeeper1@ookmart.example.test` | Owns `Verma Kirana & General Store` (`gst`, verified) + holds `customer` role & active `cust_qr_token` |
 
 ---
 
