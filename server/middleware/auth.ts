@@ -1,0 +1,118 @@
+import type { NextFunction, Request, Response } from 'express';
+import type { Knex } from 'knex';
+import type { CanonicalRoleCode, ShopStoreRecord } from '../repositories/interfaces.js';
+import { ShopRepo } from '../repositories/ShopRepo.js';
+import { AuthError, extractBearerToken } from '../services/authService.js';
+import { resolveJwtSecret, verifyAccessJwt } from '../services/tokenService.js';
+
+export interface AuthContext {
+  userId: string;
+  activeRole: CanonicalRoleCode;
+  roles: CanonicalRoleCode[];
+}
+
+export interface AuthenticatedRequest extends Request {
+  auth?: AuthContext;
+  ownedShop?: ShopStoreRecord;
+}
+
+export const REQUIRE_AUTH_TAG = Symbol('ook.requireAuth');
+
+export function sendApiError(res: Response, status: number, code: string, message: string, retryAfterSec?: number): void {
+  if (retryAfterSec !== undefined) {
+    res.setHeader('Retry-After', String(retryAfterSec));
+  }
+  res.status(status).json({
+    success: false,
+    error: { code, message },
+  });
+}
+
+export function handleRouteError(res: Response, err: unknown): void {
+  if (err instanceof AuthError) {
+    sendApiError(res, err.status, err.code, err.message, err.retryAfterSec);
+    return;
+  }
+  const msg = err instanceof Error ? err.message : 'Internal server error';
+  sendApiError(res, 500, 'INTERNAL_ERROR', msg);
+}
+
+export function createAuthMiddleware(db: Knex, env: NodeJS.ProcessEnv = process.env) {
+  const shops = new ShopRepo(db);
+
+  const requireAuth = (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+    const token = extractBearerToken(req.headers.authorization);
+    if (!token) {
+      sendApiError(res, 401, 'UNAUTHENTICATED', 'Authentication required.');
+      return;
+    }
+    try {
+      const claims = verifyAccessJwt(token, resolveJwtSecret(env));
+      req.auth = {
+        userId: claims.sub,
+        activeRole: claims.activeRole,
+        roles: claims.roles,
+      };
+      next();
+    } catch {
+      sendApiError(res, 401, 'INVALID_TOKEN', 'Invalid or expired access token.');
+    }
+  };
+  (requireAuth as unknown as Record<symbol, boolean>)[REQUIRE_AUTH_TAG] = true;
+
+  const requireRole = (...allowedRoles: CanonicalRoleCode[]) => {
+    return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+      if (!req.auth) {
+        sendApiError(res, 401, 'UNAUTHENTICATED', 'Authentication required.');
+        return;
+      }
+      if (!allowedRoles.includes(req.auth.activeRole)) {
+        sendApiError(res, 403, 'FORBIDDEN_ROLE', `Role "${req.auth.activeRole}" is not authorized for this resource.`);
+        return;
+      }
+      next();
+    };
+  };
+
+  const requireShopOwner = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    if (!req.auth) {
+      sendApiError(res, 401, 'UNAUTHENTICATED', 'Authentication required.');
+      return;
+    }
+    if (req.auth.activeRole !== 'shopkeeper' && req.auth.activeRole !== 'wholesaler') {
+      sendApiError(res, 403, 'FORBIDDEN_ROLE', 'Shopkeeper or wholesaler role required.');
+      return;
+    }
+    try {
+      const owned = await shops.findByOwner(req.auth.userId);
+      const expectedKind = req.auth.activeRole === 'wholesaler' ? 'wholesale' : 'retail';
+      const matching = owned.find((s) => s.storeKind === expectedKind) ?? owned[0];
+      if (!matching) {
+        sendApiError(res, 403, 'SHOP_NOT_FOUND', 'No shop owned by authenticated user.');
+        return;
+      }
+      const requestedShopId =
+        (typeof req.params?.shopId === 'string' && req.params.shopId) ||
+        (req.body && typeof (req.body as Record<string, unknown>).shopId === 'string'
+          ? String((req.body as Record<string, unknown>).shopId)
+          : undefined);
+      if (requestedShopId && requestedShopId !== matching.id) {
+        sendApiError(res, 403, 'FORBIDDEN_SHOP_OWNERSHIP', 'You do not own the requested shop.');
+        return;
+      }
+      req.ownedShop = matching;
+      next();
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  };
+
+  const requireAdmin = requireRole('admin');
+
+  return {
+    requireAuth,
+    requireRole,
+    requireShopOwner,
+    requireAdmin,
+  };
+}

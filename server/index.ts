@@ -1,43 +1,71 @@
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
+import type { Knex } from 'knex';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { databaseMiddleware } from './apiMiddleware.js';
 import { assertProdSafeStartup, validateEnvFlags } from './config/envGuard.js';
-import { db, initDb } from './db.js';
+import { db as sqliteDb, initDb as initSqliteDb } from './db.js';
+import { getDb } from './db/knex.js';
+import { createAuthMiddleware, sendApiError } from './middleware/auth.js';
+import { createAuthRouter } from './routes/auth.js';
+import { createRoleScopeRouter } from './routes/roleScopes.js';
+import { AuthService } from './services/authService.js';
+import { resolveOtpProvider, type IOtpProvider } from './services/otpProvider.js';
+import { InMemoryRateLimiter, readRateLimitConfig, type IRateLimiter } from './services/rateLimiter.js';
 
-const NODE_ENV = process.env.NODE_ENV || 'development';
+const NODE_ENV = (process.env.NODE_ENV || 'development').trim();
 const API_PORT = Number(process.env.API_PORT || 8444);
+
+export interface CreateAppOptions {
+  db?: Knex;
+  otpProvider?: IOtpProvider;
+  rateLimiter?: IRateLimiter;
+  env?: NodeJS.ProcessEnv;
+}
 
 /**
  * Parse allowed CORS origins from CORS_ALLOWED_ORIGINS.
  * In development, falls back to localhost Vite origins if unset.
  * In production, CORS_ALLOWED_ORIGINS is mandatory; startup refuses if missing/empty.
  */
-export function getAllowedOrigins(): string[] {
-  const raw = (process.env.CORS_ALLOWED_ORIGINS || '').trim();
+export function getAllowedOrigins(env: NodeJS.ProcessEnv = process.env): string[] {
+  const raw = (env.CORS_ALLOWED_ORIGINS || '').trim();
   if (raw) {
     return raw
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean);
   }
-  if (NODE_ENV === 'production') {
+  if ((env.NODE_ENV || 'development').trim().toLowerCase() === 'production') {
     throw new Error(
       '[ook-mart-api] FATAL: CORS_ALLOWED_ORIGINS must be configured when NODE_ENV=production.',
     );
   }
-  return ['http://localhost:8443', 'http://127.0.0.1:8443'];
+  return ['http://localhost:8443', 'http://127.0.0.1:8443', 'http://localhost:28443', 'http://127.0.0.1:28443'];
 }
 
-/** Build the standalone Express API application with allowlisted CORS and /api/health. */
-export function createApp() {
-  validateEnvFlags(process.env);
+export function isLegacyApiEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const explicit = (env.LEGACY_API_ENABLED || '').trim().toLowerCase();
+  if (explicit === 'true') return true;
+  if (explicit === 'false') return false;
+  return (env.NODE_ENV || 'development').trim().toLowerCase() !== 'production';
+}
+
+/** Build the standalone Express API application with allowlisted CORS, auth/RBAC, rate limits, and /api/health. */
+export function createApp(options: CreateAppOptions = {}) {
+  const env = options.env ?? process.env;
+  const currentEnv = (env.NODE_ENV || 'development').trim().toLowerCase();
+  validateEnvFlags(env);
+
   const app = express();
-  const allowedOrigins = getAllowedOrigins();
+  const allowedOrigins = getAllowedOrigins(env);
+  const rlConfig = readRateLimitConfig(env);
+  const rateLimiter = options.rateLimiter ?? new InMemoryRateLimiter();
 
   app.disable('x-powered-by');
+  app.use(express.json({ limit: rlConfig.jsonBodyLimit }));
 
   app.use(
     cors({
@@ -48,21 +76,39 @@ export function createApp() {
         return callback(new Error(`Origin not allowed by CORS: ${origin}`));
       },
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Ook-Client'],
       credentials: true,
     }),
   );
 
-  app.get('/api/health', (_req: Request, res: Response) => {
+  // Global IP API rate limit
+  app.use('/api', async (req: Request, res: Response, next: NextFunction) => {
+    const ip = req.ip || req.socket.remoteAddress || '127.0.0.1';
+    const result = await rateLimiter.consume(`global:${ip}`, rlConfig.globalRateLimitMax, 60);
+    if (!result.allowed) {
+      sendApiError(res, 429, 'RATE_LIMITED', 'Too many API requests. Please slow down.', result.retryAfterSec);
+      return;
+    }
+    next();
+  });
+
+  const pgConfigured = Boolean(options.db || (env.DATABASE_URL || '').trim() || (env.ORACLE_USER || '').trim());
+  const knexDb = options.db ?? (pgConfigured ? getDb() : null);
+
+  app.get('/api/health', async (_req: Request, res: Response) => {
     try {
-      initDb();
-      db.prepare('SELECT 1 AS ok').get();
+      if (knexDb) {
+        await knexDb.raw('SELECT 1 AS ok');
+      } else {
+        initSqliteDb();
+        sqliteDb.prepare('SELECT 1 AS ok').get();
+      }
       res.status(200).json({
         ok: true,
         status: 'healthy',
         service: 'ook-mart-api',
-        env: NODE_ENV,
-        db: 'sqlite',
+        env: currentEnv,
+        db: knexDb ? 'knex' : 'sqlite',
         timestamp: new Date().toISOString(),
       });
     } catch (err) {
@@ -75,13 +121,41 @@ export function createApp() {
     }
   });
 
-  app.use((req: Request, res: Response, next: NextFunction) => {
-    databaseMiddleware(req, res, next);
+  app.get('/api/public/ping', (_req: Request, res: Response) => {
+    res.status(200).json({ success: true, data: { pong: true } });
   });
+
+  if (knexDb) {
+    const otpProvider = options.otpProvider ?? resolveOtpProvider(env);
+    const authService = new AuthService(knexDb, otpProvider, rateLimiter, rlConfig, env);
+    const authMw = createAuthMiddleware(knexDb, env);
+    app.use('/api', createAuthRouter(authService, authMw, env));
+    app.use('/api', createRoleScopeRouter(knexDb, authMw));
+  }
+
+  // Legacy SQLite endpoints stay disabled in production unless LEGACY_API_ENABLED=true
+  if (isLegacyApiEnabled(env)) {
+    app.use((req: Request, res: Response, next: NextFunction) => {
+      databaseMiddleware(req, res, next);
+    });
+  } else {
+    app.use('/api', (_req: Request, res: Response) => {
+      sendApiError(res, 404, 'NOT_FOUND', 'Endpoint not found.');
+    });
+  }
 
   app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
     if (err instanceof Error && err.message.startsWith('Origin not allowed by CORS')) {
-      res.status(403).json({ success: false, error: err.message });
+      sendApiError(res, 403, 'CORS_FORBIDDEN', err.message);
+      return;
+    }
+    const statusErr = err as { type?: string; status?: number; message?: string };
+    if (statusErr?.type === 'entity.too.large' || statusErr?.status === 413) {
+      sendApiError(res, 413, 'PAYLOAD_TOO_LARGE', 'Request body exceeds allowed size limit.');
+      return;
+    }
+    if (err instanceof SyntaxError && statusErr?.status === 400) {
+      sendApiError(res, 400, 'INVALID_JSON', 'Malformed JSON request body.');
       return;
     }
     next(err);
