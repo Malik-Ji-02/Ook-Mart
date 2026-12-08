@@ -1,6 +1,6 @@
 import { useAppContext } from '../app/AppContext';
 import { useI18n } from '../i18n/I18nContext';
-import { panipatPresets, saveOrderToDatabase } from '../data/shopDatabase';
+import { panipatPresets } from '../data/shopDatabase';
 import CustomerQrModal from '../roles/customer/components/CustomerQrModal';
 import ProductQualityModal from '../roles/customer/components/ProductQualityModal';
 import AddProductModal from '../roles/shopkeeper/components/AddProductModal';
@@ -11,7 +11,7 @@ import { photo } from './media';
 import ShopMap from './ShopMap';
 
 export function AppModals() {
-  const { t } = useI18n();
+  const { t, formatRupees } = useI18n();
   const {
     modal,
     setModal,
@@ -124,37 +124,20 @@ export function AppModals() {
                     </div>
                   ))
                 ) : (
-                  <p>Your basket is ready for something local. Add a few essentials to begin.</p>
+                  <p>{t('cart.emptyBody')}</p>
                 )}
-                <div className="total"><span>Item total</span><strong>₹{total}</strong></div>
-                <div className="total"><span>Delivery</span><strong>{total >= 199 ? 'Free' : '₹20'}</strong></div>
+                <div className="total"><span>{t('pos.subtotal')}</span><strong>{formatRupees(total)}</strong></div>
                 {count > 0 && (
                   <>
-                    <div className="total grand"><strong>Total</strong><strong>₹{total + (total >= 199 ? 0 : 20)}</strong></div>
-                    <p className="muted">Delivering to {address}. Order is saved to live SQLite database.</p>
+                    <p className="muted">{t('cart.modalCheckoutHint', { address })}</p>
                     <button
                       className="primary wide"
-                      onClick={async () => {
-                        setOrdered(true);
-                        const items = Object.keys(cart)
-                          .filter((k) => cart[k] > 0)
-                          .map((k) => ({ name: k, qty: cart[k], price: products.find((p) => p.name === k)?.price || 0 }));
-                        await saveOrderToDatabase({
-                          customer_name: 'Ananya Sharma',
-                          shop_name: selectedShop.name,
-                          address,
-                          total: total + (total >= 199 ? 0 : 20),
-                          items,
-                          lat: userLocation?.lat,
-                          lng: userLocation?.lng,
-                        });
-                        setCart({});
+                      onClick={() => {
                         setModal('');
-                        go('My orders');
-                        notify('Demo order placed & saved to database!');
+                        go('Cart');
                       }}
                     >
-                      Place demo order <Icon name="arrow" size={17} />
+                      {t('cart.goCheckoutBtn')} <Icon name="arrow" size={17} />
                     </button>
                   </>
                 )}

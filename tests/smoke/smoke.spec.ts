@@ -573,4 +573,91 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });
+
+  test('13. WP-7c Customer server cart, closed-shop block, submit -> shopkeeper edit & verify -> ack, cancel & Hindi flow', async ({ page }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+
+    // 1. Login as Customer (Ananya) and add an in-stock item from Verma Kirana
+    await switchRoleViaAccount(page, 'Customer');
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+    await page.locator('.shop-card', { hasText: 'Verma Kirana' }).first().click();
+    await expect(page).toHaveURL(/#\/customer\/shop$/);
+    const firstAdd = page.locator('.products button.add:not([disabled])[data-hsn-conf="true"]').first();
+    await expect(firstAdd).toBeVisible({ timeout: 10000 });
+    await firstAdd.click();
+    await firstAdd.click();
+    await firstAdd.click();
+
+    // 2. Navigate to server-backed Cart & add saved Panipat delivery address
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Cart' }).click();
+    await expect(page).toHaveURL(/#\/customer\/cart$/);
+    await expect(page.getByTestId('cart-server-grand-total')).toBeVisible({ timeout: 10000 });
+
+    await page.getByTestId('toggle-add-address-btn').click();
+    await page.getByTestId('new-addr-label').fill('Sector 11 Test Home');
+    await page.getByTestId('new-addr-line').fill('House 42, Sector 11, Panipat');
+    await page.getByTestId('new-addr-pincode').fill('132103');
+    await page.getByTestId('save-new-addr-btn').click();
+    await expect(page.getByText(/House 42, Sector 11, Panipat/i)).toBeVisible();
+
+    // 3. Submit order to server & confirm live tracking state
+    await page.getByTestId('submit-all-orders-btn').click();
+    await expect(page).toHaveURL(/#\/customer\/orders$/, { timeout: 10000 });
+    await expect(page.getByText(/Waiting for shopkeeper/i).first()).toBeVisible({ timeout: 10000 });
+
+    // 4. Shopkeeper (Verma) edits quantity, saves edits, verifies bill, & tests closed-shop block
+    await switchRoleViaAccount(page, 'Shopkeeper');
+    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+    const manageBtn = page.getByRole('button', { name: 'Manage' }).first();
+    await expect(manageBtn).toBeVisible({ timeout: 10000 });
+    await manageBtn.click();
+    await page.getByRole('button', { name: '+', exact: true }).first().click();
+    await page.getByRole('button', { name: /Save Edits/i }).click();
+    await expect(page.locator('.toast')).toContainText(/Saved cart adjustments/i);
+    await page.getByRole('button', { name: /Verify Bill/i }).first().click();
+    await expect(page.locator('.toast')).toContainText(/verified/i);
+
+    // Temporarily toggle Verma Kirana CLOSED to verify customer blocked state
+    await page.getByRole('button', { name: /Store Open/i }).click();
+    await expect(page.getByRole('button', { name: /Store Closed/i })).toBeVisible({ timeout: 10000 });
+
+    // 5. Switch back to Customer: confirm edit-diff + ack + cancel work, & closed-shop blocks adding
+    await switchRoleViaAccount(page, 'Customer');
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+    await page.goto('/#/customer/orders');
+    await expect(page.getByTestId('shopkeeper-edit-diff-box')).toBeVisible({ timeout: 10000 });
+    await page.getByTestId('ack-shop-edits-btn').click();
+    await expect(page.getByTestId('shopkeeper-edit-diff-box')).toHaveCount(0);
+    await page.getByTestId('cancel-customer-order-btn').click();
+    await expect(page.getByText(/Cancelled by customer/i)).toBeVisible({ timeout: 10000 });
+
+    // Check closed-shop banner & disabled Add button on Verma Kirana
+    await page.goto('/#/customer/discover');
+    await page.locator('.shop-card', { hasText: 'Verma Kirana' }).first().click();
+    await expect(page.getByTestId('shop-closed-banner')).toBeVisible({ timeout: 10000 });
+    const closedAddBtn = page.locator('.products button.add').first();
+    await expect(closedAddBtn).toBeDisabled();
+
+    // Hindi layout check on Customer Orders & Cart
+    await page.goto('/#/landing');
+    await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
+    await page.goto('/#/customer/orders');
+    await expect(page.getByRole('heading', { name: /आपके ऑर्डर और लाइव ट्रैकिंग/ })).toBeVisible();
+    const overflowOrders = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflowOrders).toBeLessThanOrEqual(2);
+    await page.goto('/#/customer/cart');
+    await expect(page.getByRole('heading', { name: /आपका शॉपिंग कार्ट/ })).toBeVisible();
+    const overflowCart = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflowCart).toBeLessThanOrEqual(2);
+
+    // Restore EN + reopen Verma Kirana cleanly
+    await page.goto('/#/landing');
+    await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
+    await switchRoleViaAccount(page, 'Shopkeeper');
+    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+    await page.getByRole('button', { name: /Store Closed/i }).click();
+    await expect(page.getByRole('button', { name: /Store Open/i })).toBeVisible({ timeout: 10000 });
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
 });

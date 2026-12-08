@@ -4,6 +4,7 @@ export type Product = {
   shopName?: string;
   availableQty?: number;
   inStock?: boolean;
+  hsnConf?: boolean;
   name: string;
   size: string;
   price: number;

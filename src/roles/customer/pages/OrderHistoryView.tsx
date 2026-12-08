@@ -1,90 +1,180 @@
-import React, { useState } from 'react';
-import { CustomerOrder, customerStore } from '../../../data/customerStore';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  cancelCustomerBillApi,
+  listCustomerBillsApi,
+  patchCustomerBillApi,
+  type BillDocDto,
+} from '../../../data/billingApi';
+import { useAppContext } from '../../../app/AppContext';
+import { useI18n } from '../../../i18n/I18nContext';
 
 interface Props {
   onReorder: (items: { name: string; qty: number }[]) => void;
   notify: (msg: string) => void;
-  onViewInvoice?: (orderNumber: string) => void;
+  onViewInvoice?: (billId: string) => void;
+  onPayBill?: (bill: BillDocDto) => void;
 }
 
-// MOCK: replaced in WP-7c/WP-8c (server bill & delivery states)
-const ORDER_STEPS = [
-  'Order placed',
-  'Waiting for shop confirmation',
-  'Confirmed',
-  'Preparing order',
-  'Ready for pickup',
-  'Out for delivery',
-  'Delivered',
-];
+interface SnapshotData {
+  totalPaise?: number;
+  lines?: { itemTitle?: string; qty?: number }[];
+}
 
-export default function OrderHistoryView({ onReorder, notify, onViewInvoice }: Props) {
-  const [orders, setOrders] = useState<CustomerOrder[]>(() => customerStore.getOrders());
-  const [selectedOrder, setSelectedOrder] = useState<CustomerOrder | null>(orders[0] || null);
+function parseSnapshot(raw: string | null): SnapshotData | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as SnapshotData;
+  } catch {
+    return null;
+  }
+}
 
-  const getStepIndex = (status: string) => {
-    const idx = ORDER_STEPS.indexOf(status);
-    return idx >= 0 ? idx : 0;
-  };
+export default function OrderHistoryView({ onReorder, notify, onViewInvoice, onPayBill }: Props) {
+  const { isAuthenticated, realtimeTick } = useAppContext();
+  const { t, formatRupeesFromPaise, formatIstDate } = useI18n();
+  const [bills, setBills] = useState<BillDocDto[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const loadBills = useCallback(async () => {
+    if (!isAuthenticated) return;
+    try {
+      const list = await listCustomerBillsApi();
+      setBills(list);
+      setSelectedId((prev) => (prev && list.some((b) => b.id === prev) ? prev : list[0]?.id ?? null));
+    } catch {
+      // leave current list if offline
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    void loadBills();
+  }, [loadBills, realtimeTick]);
+
+  const selected = bills.find((b) => b.id === selectedId) ?? bills[0] ?? null;
+  const canCancel = Boolean(selected && ['draft', 'submitted', 'verified'].includes(selected.billState));
+  const snap = selected?.needsCustAck ? parseSnapshot(selected.custSnapJson) : null;
+
+  async function handleAckEdits(billId: string) {
+    setBusyId(billId);
+    try {
+      await patchCustomerBillApi(billId, { ackShopEdits: true });
+      await loadBills();
+      notify(t('orders.ackedToast'));
+    } catch (err) {
+      notify(err instanceof Error ? err.message : t('common.saveFailed'));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleCancel(billId: string) {
+    setBusyId(billId);
+    try {
+      await cancelCustomerBillApi(billId, t('orders.cancelDefaultReason'));
+      await loadBills();
+      notify(t('orders.cancelConfirm'));
+    } catch (err) {
+      notify(err instanceof Error ? err.message : t('common.saveFailed'));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  if (bills.length === 0) {
+    return (
+      <div className="order-history-view">
+        <div className="page-heading">
+          <div>
+            <span className="eyebrow">{t('orders.eyebrow')}</span>
+            <h1>{t('orders.title')}</h1>
+            <p>{t('orders.sub')}</p>
+          </div>
+        </div>
+        <div className="empty-state" style={{ padding: '48px 20px', textAlign: 'center' }}>
+          <h2>{t('orders.emptyTitle')}</h2>
+          <p>{t('orders.emptyBody')}</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="order-history-view">
       <div className="page-heading">
         <div>
-          <span className="eyebrow">LIVE TRACKING & OFFLINE ARCHIVE</span>
-          <h1>Your Orders & Live Tracking</h1>
-          <p>Real-time delivery progress and complete purchase archive preserved offline.</p>
+          <span className="eyebrow">{t('orders.eyebrow')}</span>
+          <h1>{t('orders.title')}</h1>
+          <p>{t('orders.sub')}</p>
         </div>
       </div>
 
       <div className="order-history-grid">
-        {/* Order Selector List */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          <strong style={{ fontSize: '12px', color: '#394d36' }}>Active & Past Orders ({orders.length})</strong>
-          {orders.map((ord) => {
-            const isSelected = selectedOrder?.id === ord.id;
-            const isOutForDelivery = ord.status === 'Out for delivery';
+          <strong style={{ fontSize: '12px', color: '#394d36' }}>
+            {t('orders.listHeading', { count: bills.length })}
+          </strong>
+          {bills.map((bill) => {
+            const isSelected = selected?.id === bill.id;
+            const stateLabel = t(`orders.state.${bill.billState}` as const);
             return (
               <div
-                key={ord.id}
-                onClick={() => setSelectedOrder(ord)}
+                key={bill.id}
+                onClick={() => setSelectedId(bill.id)}
+                data-testid={`customer-order-card-${bill.id}`}
                 style={{
                   background: isSelected ? '#f2f7ec' : '#ffffff',
                   border: isSelected ? '2px solid #578647' : '1px solid #e2e8da',
                   borderRadius: '11px',
                   padding: '14px 16px',
                   cursor: 'pointer',
-                  transition: 'all 0.18s ease',
-                  boxShadow: isSelected ? '0 3px 12px rgba(40,94,60,0.08)' : 'none',
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                  <strong style={{ fontSize: '13px', color: '#1c4a2f' }}>#{ord.orderNumber}</strong>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                  <strong style={{ fontSize: '13px', color: '#1c4a2f' }}>
+                    {bill.billNo || `#${bill.id.slice(0, 8).toUpperCase()}`}
+                  </strong>
                   <span
+                    data-testid={`customer-order-state-${bill.id}`}
                     style={{
-                      background: isOutForDelivery ? '#dcf3d9' : ord.status === 'Delivered' ? '#eaf0e4' : '#fff3dc',
-                      color: isOutForDelivery ? '#1b5e28' : ord.status === 'Delivered' ? '#44683a' : '#9c6615',
+                      background:
+                        bill.billState === 'cancelled'
+                          ? '#fbe9e7'
+                          : bill.billState === 'paid' || bill.billState === 'closed'
+                            ? '#e1f2e0'
+                            : '#fff3dc',
+                      color:
+                        bill.billState === 'cancelled'
+                          ? '#a12e21'
+                          : bill.billState === 'paid' || bill.billState === 'closed'
+                            ? '#1d5e31'
+                            : '#8f5d11',
                       padding: '3px 8px',
                       borderRadius: '5px',
-                      fontSize: '9.5px',
+                      fontSize: '10px',
                       fontWeight: 700,
                     }}
                   >
-                    {isOutForDelivery ? '🚀 Out for Delivery' : ord.status}
+                    {stateLabel}
                   </span>
                 </div>
-                <div style={{ fontSize: '11.5px', color: '#334830', fontWeight: 600 }}>{ord.shopName}</div>
-                <div style={{ fontSize: '10px', color: '#7e8a75', marginTop: '4px' }}>
-                  {ord.date} · {ord.items.length} items · <strong>₹{ord.total}</strong>
+                <div style={{ fontSize: '12px', color: '#334830', fontWeight: 600 }}>{bill.shopName}</div>
+                {bill.needsCustAck && (
+                  <div style={{ fontSize: '10.5px', color: '#9c4c10', fontWeight: 700, marginTop: '3px' }}>
+                    ⚠️ {t('orders.editedBadge')}
+                  </div>
+                )}
+                <div style={{ fontSize: '10.5px', color: '#7e8a75', marginTop: '4px' }}>
+                  {formatIstDate(bill.createdUtc)} · {bill.lines.length} · <strong>{formatRupeesFromPaise(bill.totalPaise)}</strong>
                 </div>
               </div>
             );
           })}
         </div>
 
-        {/* Selected Order Detail & Live Timeline */}
-        {selectedOrder && (
+        {selected && (
           <div
+            data-testid="selected-customer-order-panel"
             style={{
               background: '#ffffff',
               border: '1.5px solid #dce5cf',
@@ -93,163 +183,151 @@ export default function OrderHistoryView({ onReorder, notify, onViewInvoice }: P
               boxShadow: '0 4px 18px rgba(36, 75, 45, 0.05)',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #edf2e5', paddingBottom: '14px', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
               <div>
-                <span style={{ fontSize: '10px', color: '#7c8a73', letterSpacing: '0.8px', fontWeight: 700 }}>ORDER DETAILS</span>
-                <h2 style={{ fontSize: '18px', color: '#1b4a2d', margin: '3px 0 0 0' }}>#{selectedOrder.orderNumber}</h2>
-                <div style={{ fontSize: '11px', color: '#55694f', marginTop: '2px' }}>
-                  Ordered from <strong>{selectedOrder.shopName}</strong>
+                <h2 style={{ margin: 0, fontSize: '18px', color: '#1b472d' }}>{selected.shopName}</h2>
+                <div style={{ fontSize: '12px', color: '#5f705b', marginTop: '4px' }}>
+                  {selected.fulfillMode === 'pickup'
+                    ? t('orders.fulfillmentPickup')
+                    : t('orders.fulfillmentDelivery', { addr: selected.dropAddr || '—' })}
                 </div>
               </div>
-              <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: '20px', fontWeight: 800, color: '#255e3c' }}>₹{selectedOrder.total}</div>
-                <div style={{ fontSize: '10px', color: '#819177' }}>{selectedOrder.paymentMethod}</div>
-              </div>
+              <span style={{ background: '#edf5e8', color: '#1f5a35', padding: '5px 10px', borderRadius: '8px', fontSize: '11.5px', fontWeight: 700 }}>
+                {t(`orders.state.${selected.billState}` as const)}
+              </span>
             </div>
 
-            {/* Visual 8-Stage Progress Stepper */}
-            <div style={{ background: '#f8faf4', padding: '16px', borderRadius: '10px', marginBottom: '18px' }}>
-              <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#2c5b38', marginBottom: '12px' }}>
-                📍 Live Order Lifecycle
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {ORDER_STEPS.map((stepName, sIdx) => {
-                  const currentIdx = getStepIndex(selectedOrder.status);
-                  const isPassed = sIdx <= currentIdx;
-                  const isCurrent = sIdx === currentIdx;
-                  return (
-                    <div key={stepName} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <div
-                        style={{
-                          width: '18px',
-                          height: '18px',
-                          borderRadius: '50%',
-                          background: isPassed ? '#2e6b41' : '#e0e7d7',
-                          color: '#ffffff',
-                          display: 'grid',
-                          placeItems: 'center',
-                          fontSize: '10px',
-                          fontWeight: 700,
-                        }}
-                      >
-                        {isPassed ? '✓' : sIdx + 1}
-                      </div>
-                      <span
-                        style={{
-                          fontSize: '11px',
-                          fontWeight: isCurrent ? 800 : isPassed ? 600 : 400,
-                          color: isCurrent ? '#19492a' : isPassed ? '#3b5434' : '#9aa690',
-                        }}
-                      >
-                        {stepName}
-                        {isCurrent && ' (Current Status)'}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Delivery Partner Card (if Out for delivery) */}
-            {selectedOrder.deliveryPerson && (
+            {selected.needsCustAck && (
               <div
+                data-testid="shopkeeper-edit-diff-box"
                 style={{
-                  background: '#f2f8ec',
-                  border: '1.5px solid #cfe0bf',
+                  background: '#fff8ea',
+                  border: '1.5px solid #f0c97a',
                   borderRadius: '10px',
                   padding: '12px 14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  marginBottom: '18px',
+                  marginBottom: '16px',
                 }}
               >
-                <div
-                  style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '50%',
-                    background: '#285e3c',
-                    color: '#fff',
-                    display: 'grid',
-                    placeItems: 'center',
-                    fontSize: '14px',
-                  }}
-                >
-                  🛵
+                <div style={{ fontSize: '12.5px', fontWeight: 800, color: '#8a520b', marginBottom: '4px' }}>
+                  {t('orders.diffHeading')}
                 </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: '12px', fontWeight: 700, color: '#1f4c2e' }}>
-                    {selectedOrder.deliveryPerson.name} (Delivery Fleet)
+                {snap && (
+                  <div style={{ fontSize: '11.5px', color: '#6b4914', marginBottom: '4px' }}>
+                    {t('orders.diffOriginal', {
+                      count: snap.lines?.length ?? 0,
+                      total: formatRupeesFromPaise(snap.totalPaise ?? 0),
+                    })}
                   </div>
-                  <div style={{ fontSize: '10px', color: '#687b5d' }}>
-                    Vehicle: {selectedOrder.deliveryPerson.vehicle} · ETA: <strong>12-15 mins</strong>
-                  </div>
+                )}
+                <div style={{ fontSize: '11.5px', color: '#1b4a2c', fontWeight: 700, marginBottom: '8px' }}>
+                  {t('orders.diffUpdated', { total: formatRupeesFromPaise(selected.totalPaise) })}
                 </div>
-                <a
-                  href={`tel:${selectedOrder.deliveryPerson.phone}`}
+                <button
+                  type="button"
                   className="primary"
-                  style={{ padding: '8px 12px', fontSize: '10px', textDecoration: 'none' }}
-                  onClick={() => notify(`Calling rider ${selectedOrder.deliveryPerson?.name}...`)}
+                  disabled={busyId === selected.id}
+                  onClick={() => void handleAckEdits(selected.id)}
+                  data-testid="ack-shop-edits-btn"
+                  style={{ padding: '7px 12px', borderRadius: '8px', fontSize: '11.5px' }}
                 >
-                  📞 Call Rider
-                </a>
+                  {t('orders.ackBtn')}
+                </button>
               </div>
             )}
 
-            {/* Destination Address */}
-            <div style={{ fontSize: '11px', color: '#5b6f52', marginBottom: '14px' }}>
-              <div>Delivery Address: <strong>{selectedOrder.customerAddress}</strong></div>
-              {selectedOrder.deliveryNotes && (
-                <div style={{ marginTop: '4px', fontStyle: 'italic', color: '#7c8e73' }}>
-                  Note: "{selectedOrder.deliveryNotes}"
-                </div>
-              )}
-            </div>
-
-            {/* Items summary */}
-            <div style={{ borderTop: '1px solid #edf1e6', paddingTop: '12px', marginBottom: '16px' }}>
-              <div style={{ fontSize: '11.5px', fontWeight: 700, color: '#274f32', marginBottom: '8px' }}>
-                Items Ordered:
+            {selected.billState === 'cancelled' && selected.cancelReason && (
+              <div style={{ background: '#fdf0ee', border: '1px solid #ecc0b9', borderRadius: '9px', padding: '10px 12px', fontSize: '12px', color: '#9c2d21', marginBottom: '14px' }}>
+                {t('orders.cancelledReasonLabel', { reason: selected.cancelReason })}
               </div>
-              {selectedOrder.items.map((it, i) => (
-                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#445b41', padding: '3px 0' }}>
-                  <span>
-                    {it.name} ({it.size}) × {it.qty}
-                  </span>
-                  <strong>₹{it.price * it.qty}</strong>
+            )}
+
+            <div style={{ marginBottom: '16px' }}>
+              <strong style={{ fontSize: '12px', color: '#2b4a33', display: 'block', marginBottom: '8px' }}>
+                {t('orders.itemsHeading', { count: selected.lines.length })}
+              </strong>
+              {selected.lines.map((line) => (
+                <div key={line.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid #eef2e8', fontSize: '12.5px' }}>
+                  <span>{line.itemTitle} × {line.qty} <small style={{ color: '#788773' }}>({line.packLabel})</small></span>
+                  <strong>{formatRupeesFromPaise(line.lineTotPaise)}</strong>
                 </div>
               ))}
             </div>
 
-            {/* Order Actions */}
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <button
-                className="primary"
-                style={{ flex: 1, padding: '10px' }}
-                onClick={() => {
-                  onReorder(selectedOrder.items.map((i) => ({ name: i.name, qty: i.qty })));
-                  notify(`Added all items from #${selectedOrder.orderNumber} to cart!`);
-                }}
-              >
-                🔁 Reorder This Basket
-              </button>
-              <button
-                className="outline"
-                style={{ padding: '10px 14px' }}
-                onClick={() => notify(`Connecting to store hotline (${selectedOrder.shopPhone})...`)}
-              >
-                📞 Contact Shop
-              </button>
-              {onViewInvoice && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '12px', color: '#455a44', background: '#f7faf3', padding: '12px', borderRadius: '10px', marginBottom: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>{t('cart.subtotalLabel')}</span>
+                <span>{formatRupeesFromPaise(selected.subtotalPaise)}</span>
+              </div>
+              {selected.tierDiscPaise > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#1f6a3b' }}>
+                  <span>{t('pos.tierDiscount')}</span>
+                  <span>−{formatRupeesFromPaise(selected.tierDiscPaise)}</span>
+                </div>
+              )}
+              {selected.discPaise > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#1f6a3b' }}>
+                  <span>{t('pos.shopDiscount')}</span>
+                  <span>−{formatRupeesFromPaise(selected.discPaise)}</span>
+                </div>
+              )}
+              {selected.delivFeePaise > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>{t('cart.deliveryFeeLabel')}</span>
+                  <span>{formatRupeesFromPaise(selected.delivFeePaise)}</span>
+                </div>
+              )}
+              <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid #dce6d2', paddingTop: '6px', fontWeight: 800, fontSize: '14px', color: '#174428' }}>
+                <span>{t('cart.totalPayableLabel')}</span>
+                <span>{formatRupeesFromPaise(selected.totalPaise)}</span>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+              {selected.billState === 'payment_pending' && (
                 <button
-                  className="outline"
-                  style={{ padding: '10px 14px' }}
-                  onClick={() => onViewInvoice(selectedOrder.orderNumber)}
+                  type="button"
+                  className="primary"
+                  data-testid="order-pay-now-btn"
+                  onClick={() => {
+                    if (onPayBill) onPayBill(selected);
+                    else notify(t('orders.state.payment_pending'));
+                  }}
+                  style={{ padding: '9px 14px', borderRadius: '8px', fontSize: '12px' }}
                 >
-                  📄 Invoice
+                  {t('orders.payNowBtn', { total: formatRupeesFromPaise(selected.totalPaise) })}
                 </button>
               )}
+              {(selected.billState === 'paid' || selected.billState === 'closed') && onViewInvoice && (
+                <button
+                  type="button"
+                  className="primary"
+                  data-testid="order-view-receipt-btn"
+                  onClick={() => onViewInvoice(selected.id)}
+                  style={{ padding: '9px 14px', borderRadius: '8px', fontSize: '12px' }}
+                >
+                  {t('orders.viewReceiptBtn')}
+                </button>
+              )}
+              {canCancel && (
+                <button
+                  type="button"
+                  className="outline"
+                  disabled={busyId === selected.id}
+                  data-testid="cancel-customer-order-btn"
+                  onClick={() => void handleCancel(selected.id)}
+                  style={{ padding: '9px 14px', borderRadius: '8px', fontSize: '12px', color: '#9c2d21', borderColor: '#e4b3ad' }}
+                >
+                  {t('orders.cancelBtn')}
+                </button>
+              )}
+              <button
+                type="button"
+                className="outline"
+                onClick={() => onReorder(selected.lines.map((l) => ({ name: l.itemTitle, qty: l.qty })))}
+                style={{ padding: '9px 14px', borderRadius: '8px', fontSize: '12px' }}
+              >
+                {t('orders.reorderBtn')}
+              </button>
             </div>
           </div>
         )}
@@ -257,4 +335,3 @@ export default function OrderHistoryView({ onReorder, notify, onViewInvoice }: P
     </div>
   );
 }
-

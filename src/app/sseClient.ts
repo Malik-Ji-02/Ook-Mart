@@ -4,6 +4,7 @@ export interface SseHandlers {
   onShopStatus?: (payload: { shopId: string; isOpen: boolean; isDelivNow: boolean; minDelivFeePaise?: number; minOrderPaise?: number }) => void;
   onInventoryUpdated?: (payload: { shopId: string; invItemId: string; stockQty: number; availableQty: number; sellPaise: number; mrpPaise: number; isActive: boolean }) => void;
   onTierUpdated?: (payload: { shopId: string; custUserId: string; tierCode: string; isManualOvrd: boolean; ovrdReason?: string | null }) => void;
+  onBillEvent?: (eventName: 'bill:submitted' | 'bill:updated' | 'bill:payment_pending' | 'bill:paid', payload: { billId?: string; shopId?: string; custUserId?: string; billState?: string }) => void;
   onPollTick?: () => void;
 }
 
@@ -62,8 +63,16 @@ export function subscribeRealtimeEvents(handlers: SseHandlers): () => void {
           try {
             const payload = JSON.parse(dataLines.join('\n'));
             if (eventName === 'shop.status') handlers.onShopStatus?.(payload);
-            else if (eventName === 'inventory.updated') handlers.onInventoryUpdated?.(payload);
+            else if (eventName === 'inventory.updated' || eventName === 'inv:updated') handlers.onInventoryUpdated?.(payload);
             else if (eventName === 'tier.updated') handlers.onTierUpdated?.(payload);
+            else if (
+              eventName === 'bill:submitted' ||
+              eventName === 'bill:updated' ||
+              eventName === 'bill:payment_pending' ||
+              eventName === 'bill:paid'
+            ) {
+              handlers.onBillEvent?.(eventName, payload);
+            }
           } catch {
             // ignore malformed event payload
           }

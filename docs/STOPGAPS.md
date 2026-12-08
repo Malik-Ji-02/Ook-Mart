@@ -4,8 +4,7 @@ Temporary stopgap code and prototype shortcuts preserved during incremental extr
 
 | Location | Symbol / Pattern | Description / Reason | Removed & Replaced In |
 | :--- | :--- | :--- | :--- |
-| [customerStore.ts](../src/data/customerStore.ts#L89) | `customerStore.createOrder(...)` | Minimal adapter added in `WP-0` delegating to `saveOrder` so `MultiShopCart.tsx` compiles cleanly. | **WP-7c** (Customer cart flow submits carts/bills directly to the server API instead of `localStorage`). |
-| [server/db.ts](../server/db.ts), [server/index.ts](../server/index.ts) | Legacy SQLite `/api/orders` routes | Kept running solely for un-replaced checkout order creation/history (`LEGACY_API_ENABLED`). `/api/shops`, `/api/products`, `/api/quality`, and `/api/shopkeeper/add-product` are already replaced. | **WP-7b/7c/7d** (orders, billing engine, payments). |
+| [server/db.ts](../server/db.ts), [server/index.ts](../server/index.ts) | Legacy SQLite `/api/orders` routes | Kept temporarily only until SQLite route retirement (`LEGACY_API_ENABLED`). Frontend checkout now posts to PostgreSQL `/api/me/bills`. | **WP-7d** |
 | [panipatSeedData.ts](../src/data/panipatSeedData.ts), [media.ts](../src/shared/media.ts), [index.html](../index.html), [DriverRoutePage.tsx](../src/roles/driver/pages/DriverRoutePage.tsx), [ShopMap.tsx](../src/shared/ShopMap.tsx) | Third-party runtime hosts (`images.unsplash.com`, `fonts.googleapis.com`, `a/b/c/d.basemaps.cartocdn.com`, `www.openstreetmap.org`) | Prototype loads external stock photos, fonts, CARTO Voyager tiles, and OSM embed iframes at runtime. | **WP-7..WP-8 / Pre-Launch** (self-hosted media/fonts + verified/contracted map tiles; see `LAUNCH_CHECKLIST.md` §9). |
 
 ## Resolved Stopgaps
@@ -19,3 +18,4 @@ Temporary stopgap code and prototype shortcuts preserved during incremental extr
 | Legacy SQLite `/api/shops` and `/api/products` reads | **WP-5** | Replaced cleanly with PostgreSQL `publicShops` (`/api/public/shops`, `/api/public/shops/:id`, `/api/public/search`). |
 | Legacy SQLite `/api/quality` & `/api/shopkeeper/add-product` (`server/qualityEnrichment.js`) | **WP-6** | Replaced with PostgreSQL `cat_item` + `cat_enrich_job` + `/api/catalog/*` (normalized matcher, `Mock`/`LiveGemini` enricher, HSN/GST confirm, provenance + report inaccuracy). |
 | External `api.qrserver.com` QR generation (`CustomerQrModal.tsx`) | **WP-7b** | Replaced completely with local offline `<LocalQrCode />` SVG generator (`qrcode` npm package) and added `<QrScannerModal />` (`@capacitor-mlkit/barcode-scanning@^8` + web `getUserMedia`/`jsqr` + manual fallback). |
+| `customerStore.createOrder`, `DEFAULT_ORDERS` & `AppModals.tsx` `saveOrderToDatabase` (`MultiShopCart`, `OrderHistoryView`, `AppModals`) | **WP-7c** | Replaced localStorage/SQLite order adapters cleanly with server-backed `/api/bills/preview`, `/api/me/bills`, `/api/me/addresses`, and live SSE updates. |

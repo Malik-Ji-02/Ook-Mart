@@ -19,8 +19,10 @@ import { WholesalerDashboardPage } from '../roles/wholesaler/pages/WholesalerDas
 import { WholesalerProfilePage } from '../roles/wholesaler/pages/WholesalerProfilePage';
 import { useAppContext } from './AppContext';
 import { AuthGuard } from './AuthGuard';
+import { useI18n } from '../i18n/I18nContext';
 
 export function MainRoleRoutes() {
+  const { t } = useI18n();
   const {
     setPage,
     setModal,
@@ -85,13 +87,20 @@ export function MainRoleRoutes() {
             onUpdateQty={(name, delta) =>
               setCart((c) => ({ ...c, [name]: Math.max(0, (c[name] || 0) + delta) }))
             }
-            onClearCart={() => setCart({})}
-            onOrderPlaced={(newOrder) => {
-              setPage('Account');
-              notify(`Order #${newOrder.orderNumber} confirmed!`);
+            onRemoveProducts={(names) =>
+              setCart((c) => {
+                const next = { ...c };
+                for (const name of names) delete next[name];
+                return next;
+              })
+            }
+            onOrderPlaced={(bill) => {
+              go('My orders');
+              notify(t('cart.orderSubmittedToast', { shop: bill.shopName }));
             }}
             notify={notify}
-            userAddress={address}
+            userLocation={userLocation}
+            onBrowseShops={() => go('Discover')}
           />,
         )}
       />

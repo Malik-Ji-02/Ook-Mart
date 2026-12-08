@@ -190,6 +190,7 @@ export class ShopService {
         'inv.sell_paise',
         'inv.stock_qty',
         'inv.resv_qty',
+        'inv.hsn_conf',
         'inv.low_thresh',
         'inv.hsn_conf',
         'inv.gst_bps_ovrd',
@@ -266,6 +267,7 @@ export class ShopService {
         'inv.sell_paise',
         'inv.stock_qty',
         'inv.resv_qty',
+        'inv.hsn_conf',
         'g.item_name',
         'g.brand_name',
         'g.pack_qty',
@@ -317,6 +319,7 @@ export class ShopService {
         original_price: Math.round(mrpPaise / 100),
         availableQty,
         inStock: availableQty > 0,
+        hsnConf: mapFlag(pickCol(r, 'hsn_conf')),
         img: PRODUCT_IMAGE_POOL[cat] || 'photo-1542838132-92c53300491e',
       };
     });

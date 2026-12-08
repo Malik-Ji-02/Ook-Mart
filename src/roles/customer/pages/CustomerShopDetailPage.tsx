@@ -57,7 +57,8 @@ export function CustomerShopDetailPage() {
     };
   }, [selectedShop?.id, realtimeTick]);
 
-  const statusPill = activeShop.isOpen === false
+  const shopClosed = activeShop.isOpen === false;
+  const statusPill = shopClosed
     ? t('shopDetail.closedPill')
     : activeShop.isDelivNow === false
       ? t('shopDetail.pickupPill')
@@ -79,10 +80,27 @@ export function CustomerShopDetailPage() {
         </p>
         <div className="shop-meta">
           <span>★ {activeShop.rating} ({t('shopDetail.reviews')})</span>
-          <span>{activeShop.isOpen === false ? t('shopDetail.closedShort') : activeShop.isDelivNow === false ? t('shopDetail.pickupShort') : t('shopDetail.delivMins', { mins: activeShop.time })}</span>
+          <span>{shopClosed ? t('shopDetail.closedShort') : activeShop.isDelivNow === false ? t('shopDetail.pickupShort') : t('shopDetail.delivMins', { mins: activeShop.time })}</span>
           <span>{t('shopDetail.minOrder', { min: formatRupees(activeShop.min) })}</span>
         </div>
       </div>
+      {shopClosed && (
+        <div
+          data-testid="shop-closed-banner"
+          style={{
+            marginTop: '14px',
+            padding: '12px 16px',
+            borderRadius: '11px',
+            background: '#fff3f0',
+            border: '1.5px solid #f0b5aa',
+            color: '#9e2a1f',
+            fontSize: '12.5px',
+            fontWeight: 700,
+          }}
+        >
+          🔒 {t('shopDetail.closedBanner')}
+        </div>
+      )}
       <div className="smart-strip">
         <Icon name="gift" size={26} />
         <div>
@@ -153,12 +171,31 @@ export function CustomerShopDetailPage() {
                   <strong>{formatRupees(item.price)}</strong>
                   <button
                     className="add"
-                    disabled={outOfStock}
-                    onClick={() => add(item.name)}
-                    style={outOfStock ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+                    data-hsn-conf={item.hsnConf ? 'true' : 'false'}
+                    disabled={outOfStock || shopClosed}
+                    onClick={() =>
+                      !shopClosed &&
+                      add(item.name, {
+                        id: item.id,
+                        shopId: activeShop.id,
+                        shopName: activeShop.name,
+                        name: item.name,
+                        size: item.size,
+                        price: item.price,
+                        mrpPaise: item.mrpPaise,
+                        sellPaise: item.sellPaise,
+                        availableQty: item.availableQty,
+                        inStock: item.inStock,
+                        hsnConf: item.hsnConf,
+                        img: item.img,
+                        brand: item.brand,
+                        category: item.category,
+                      })
+                    }
+                    style={outOfStock || shopClosed ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
                   >
-                    {outOfStock ? t('shopDetail.outShort') : cart[item.name] ? t('common.added', { count: cart[item.name] }) : t('common.add')}
-                    {!outOfStock && <Icon name="plus" size={14} />}
+                    {shopClosed ? t('shopDetail.closedShort') : outOfStock ? t('shopDetail.outShort') : cart[item.name] ? t('common.added', { count: cart[item.name] }) : t('common.add')}
+                    {!outOfStock && !shopClosed && <Icon name="plus" size={14} />}
                   </button>
                 </div>
               </article>

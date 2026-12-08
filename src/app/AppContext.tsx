@@ -41,6 +41,7 @@ function useAppState() {
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All essentials');
   const [cart, setCart] = useState<Record<string, number>>({});
+  const [cartMeta, setCartMeta] = useState<Record<string, Product>>({});
   const [delivery, setDelivery] = useState('Delivery');
   const [shops, setShops] = useState<Shop[]>(() => getNearbyShops(defaultPanipatLocation));
   const [products, setProducts] = useState<Product[]>(allProducts);
@@ -74,9 +75,12 @@ function useAppState() {
     setTimeout(() => setToast(''), 3000);
   }
 
-  function add(name: string) {
+  function add(name: string, productMeta?: Product) {
     triggerHaptic('medium');
     setCart((c) => ({ ...c, [name]: (c[name] || 0) + 1 }));
+    if (productMeta) {
+      setCartMeta((m) => ({ ...m, [name]: productMeta }));
+    }
   }
 
   function setPage(s: string, roleOverride?: CanonicalRole) {
@@ -211,6 +215,7 @@ function useAppState() {
     search, setSearch,
     category, setCategory,
     cart, setCart,
+    cartMeta,
     delivery, setDelivery,
     shops, setShops,
     products, setProducts,

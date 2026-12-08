@@ -1,6 +1,5 @@
 import type {
   CustomerLoyalty,
-  CustomerOrder,
   CustomerPreferences,
   DepletionItem,
   DigitalBill,
@@ -12,7 +11,6 @@ import {
   DEFAULT_BILLS,
   DEFAULT_DEPLETION_ITEMS,
   DEFAULT_LOYALTY,
-  DEFAULT_ORDERS,
   DEFAULT_PREFERENCES,
   DEFAULT_QUALITY_DATABASE,
   DEFAULT_SHOPPING_LISTS,
@@ -23,7 +21,6 @@ export type {
   CustomerLoyalty,
   DigitalBillItem,
   DigitalBill,
-  CustomerOrder,
   ProductQualityInfo,
   ShoppingListItem,
   ShoppingList,
@@ -50,82 +47,6 @@ function safeSet<T>(key: string, value: T): void {
 }
 
 export const customerStore = {
-  getOrders(): CustomerOrder[] {
-    return safeGet<CustomerOrder[]>('ook_customer_orders', DEFAULT_ORDERS);
-  },
-  saveOrder(newOrder: CustomerOrder): CustomerOrder[] {
-    const list = this.getOrders();
-    const updated = [newOrder, ...list.filter((o) => o.id !== newOrder.id)];
-    safeSet('ook_customer_orders', updated);
-
-    const bill: DigitalBill = {
-      id: `bill-${Date.now()}`,
-      invoiceNumber: `INV-${newOrder.orderNumber}`,
-      shopId: newOrder.shopId,
-      shopName: newOrder.shopName,
-      shopAddress: newOrder.shopAddress,
-      shopPhone: newOrder.shopPhone,
-      shopGst: '06AAAAA0000A1Z5',
-      date: new Date().toISOString().split('T')[0],
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      items: newOrder.items,
-      subtotal: newOrder.subtotal,
-      discount: newOrder.loyaltyDiscount,
-      deliveryFee: newOrder.deliveryFee,
-      taxes: Math.round(newOrder.subtotal * 0.05),
-      total: newOrder.total,
-      paymentMethod: newOrder.paymentMethod.includes('UPI')
-        ? 'UPI'
-        : newOrder.paymentMethod.includes('Cash')
-          ? 'Cash'
-          : 'Online',
-      isOfflineSynced: true,
-      loyaltyPointsEarned: Math.max(5, Math.round(newOrder.total * 0.05)),
-    };
-    this.saveBill(bill);
-    this.addPoints(bill.loyaltyPointsEarned);
-    return updated;
-  },
-  // TODO(WP-7c): Stopgap adapter for MultiShopCart until WP-7c replaces localStorage checkout with server cart/bill API.
-  createOrder(input: {
-    shopName: string;
-    deliveryAddress: string;
-    paymentMethod: string;
-    items: { name: string; qty: number; price: number; size?: string }[];
-    total: number;
-  }): CustomerOrder {
-    const subtotal = input.items.reduce((sum, item) => sum + item.price * item.qty, 0);
-    const loyaltyDiscount = subtotal >= 300 ? 25 : 0;
-    const isPickup = input.paymentMethod.toLowerCase().includes('pickup');
-    const order: CustomerOrder = {
-      id: `ord-${Date.now()}`,
-      orderNumber: `OOK-${Math.floor(1000 + Math.random() * 9000)}`,
-      shopId: 'panipat-verma-kirana',
-      shopName: input.shopName,
-      shopAddress: 'Model Town, Panipat',
-      shopPhone: '+91 98120 44521',
-      customerName: 'Ananya Sharma',
-      customerAddress: input.deliveryAddress,
-      date: 'Today',
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      items: input.items.map((item) => ({
-        name: item.name,
-        size: item.size || '1 unit',
-        qty: item.qty,
-        price: item.price,
-      })),
-      subtotal,
-      deliveryFee: Math.max(0, input.total - (subtotal - loyaltyDiscount + Math.round(subtotal * 0.05))),
-      loyaltyDiscount,
-      total: input.total,
-      paymentMethod: input.paymentMethod,
-      fulfillmentType: isPickup ? 'Pickup' : 'Delivery',
-      status: 'Order placed',
-    };
-    this.saveOrder(order);
-    return order;
-  },
-
   getBills(): DigitalBill[] {
     return safeGet<DigitalBill[]>('ook_customer_bills', DEFAULT_BILLS);
   },
