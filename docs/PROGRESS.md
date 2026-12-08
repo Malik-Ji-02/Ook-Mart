@@ -8,7 +8,7 @@
 | **WP-0b** | Done | `08e8813` | `7/7` smoke (`0` diff px across all 25 baseline shots vs `eb7f793`) | N/A | — |
 | **WP-1** | Done | `b7bda7c` | `6/6` `test:db`, `up -> down -> up`, schema lint, `TZ` parity | Pending (`ORACLE_*` unset) | Oracle Always Free check deferred until credentials exist in `.env` |
 | **WP-2** | Done | `wp2-complete` (`8a28f9a` incl. `007` guard) | `db:reset`, `db:seed` x2, `db:seed:verify`, `5/5` `test:seed`, `7/7` `test:db`, `007` cancel guard | Pending (`ORACLE_*` unset) | Seeded dev DB ready for WP-3..WP-6 |
-| **WP-3** | In Progress | — | Pending | Pending | Auth, OTP, RBAC, QR tokens, `check:secrets`, seeded smoke DB |
+| **WP-3** | Done | `wp3-complete` | `tsc`, `build`, `test:db` `6/6`, `test:seed` `5/5`, `test:api` `6/6`, `test:smoke` `8/8` (`ookmart_test`), `check:secrets` (`281+` files); `01-auth-login` before/after in `docs/screens/wp-3/` | Pending (`ORACLE_*` unset) | Seeded auth, OTP, RBAC, QR token issue/rotate complete |
 | **WP-4** | Pending | — | Pending | Pending | EN/HI i18n, parity tests, Hindi screenshots, `I18N_REVIEW.md` |
 | **WP-5** | Pending | — | Pending | Pending | Shops/status/inventory/tiers API + SSE + wire frontend |
 | **WP-6** | Pending | — | Pending | Pending | Catalog normalize/match, enrichment worker, `Mock`/`LiveGemini`, `AddProductModal` |

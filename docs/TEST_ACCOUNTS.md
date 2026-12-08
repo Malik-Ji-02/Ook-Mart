@@ -3,6 +3,7 @@
 > **WARNING (DEV ONLY)**: These synthetic accounts use reserved `+9190000000NN` mobile numbers and `@ookmart.example.test` emails. Production server startup (`NODE_ENV=production`) refuses to start if `ALLOW_DEV_SEED=true` or if any of these seeded records exist in the database.
 >
 > **Dev Fixed OTP (`WP-3+`)**: `123456` (real SMS delivery is blocked for `+9190000000xx` seed numbers).
+> **Dev Quick Login (`WP-3+`)**: Available only when `NODE_ENV=development` and `ALLOW_DEV_AUTH=true` via `POST /api/dev/login` (`{ "role": "customer" | "shopkeeper" | "driver" | "wholesaler" | "admin" }`, plus optional `"phone"`), or via the 1-tap demo role chips rendered on Landing and Auth (`import.meta.env.DEV`). Default quick-login accounts: `customer` -> `+919000000011` (`Ananya Testuser`), `shopkeeper` -> `+919000000031` (`Ramesh Testuser`), `wholesaler` -> `+919000000041` (`Bharat Testuser`), `driver` -> `+919000000051` (`Vikas Driver Testuser`), `admin` -> `+919000000001` (`Vikram Admin Testuser`).
 
 ---
 

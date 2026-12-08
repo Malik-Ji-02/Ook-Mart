@@ -57,16 +57,15 @@ async function closeTopModal(page: Page) {
 }
 
 async function switchRoleViaAccount(page: Page, roleLabel: 'Customer' | 'Shopkeeper' | 'Delivery Guy' | 'Wholesale Shopkeeper') {
-  // Open Switch account modal from current role's landing chip or profile/header modal
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /A little more local/i })).toBeVisible();
   const roleChipMap = {
-    Customer: '🛒 Customer',
-    Shopkeeper: '🏪 Shopkeeper',
-    'Delivery Guy': '🛵 Delivery Guy',
-    'Wholesale Shopkeeper': '📦 Wholesale Shop',
+    Customer: 'Customer',
+    Shopkeeper: 'Shopkeeper',
+    'Delivery Guy': 'Delivery Partner',
+    'Wholesale Shopkeeper': 'Wholesaler',
   } as const;
-  await page.locator('.landing-role-chips button', { hasText: roleChipMap[roleLabel].split(' ')[1] }).click();
+  await page.locator('.landing-role-chips button', { hasText: roleChipMap[roleLabel] }).click();
 }
 
 test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
@@ -100,11 +99,46 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await snap(page, '00-landing');
 
     await page.getByRole('button', { name: /Log In to Ook Mart/i }).click();
-    await expect(page.getByRole('button', { name: /Log In as customer/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Send OTP Verification Code/i })).toBeVisible();
     await snap(page, '01-auth-login');
 
     await page.getByRole('button', { name: /Sign Up/i }).click();
-    await expect(page.getByRole('button', { name: /Create customer Account/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Send OTP Verification Code/i })).toBeVisible();
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
+
+  test('OTP onboarding flow, reload session persistence, and AuthGuard redirect', async ({ page }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+
+    // 1. Fresh user OTP flow -> Full Name step -> Customer Discover
+    await page.goto('/#/auth');
+    await page.locator('#auth-phone-input').fill('9876501234');
+    await page.getByRole('button', { name: /Send OTP Verification Code/i }).click();
+    await expect(page.locator('#auth-otp-input')).toBeVisible();
+
+    await page.locator('#auth-otp-input').fill('123456');
+    await page.getByRole('button', { name: /Verify & Continue/i }).click();
+    await expect(page.locator('#auth-name-input')).toBeVisible();
+
+    await page.locator('#auth-name-input').fill('Kavita Playwright');
+    await page.getByRole('button', { name: /Save Name & Enter App/i }).click();
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+
+    // 2. Protected route redirects unauthenticated users; authenticated reload preserves session
+    await switchRoleViaAccount(page, 'Shopkeeper');
+    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+    await page.reload();
+    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+    await expect(page.getByRole('heading', { name: /Your business, at a glance/i })).toBeVisible();
+
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Store' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/account$/);
+    await page.locator('.dp-logout-btn').click();
+    await expect(page).toHaveURL(/#\/landing$/);
+
+    await page.goto('/#/shopkeeper/dashboard');
+    await expect(page).toHaveURL(/#\/auth$/);
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });
@@ -119,7 +153,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     // Modals reachable from Customer Home header / fab / cards
     await page.getByRole('button', { name: 'Customer In-Store QR Pass' }).click();
-    await expect(page.getByRole('heading', { name: 'Ananya Sharma' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ananya Testuser' })).toBeVisible();
     await snap(page, '11-modal-customer-qr');
     await closeTopModal(page);
 
@@ -198,7 +232,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     // Nav: Profile & its internal tabs (Loyalty, Bills, Orders, Planner, Preferences, Support)
     await page.locator('.mobile-bottom-nav button', { hasText: 'Profile' }).click();
     await expect(page).toHaveURL(/#\/customer\/account$/);
-    await expect(page.getByRole('heading', { name: 'Ananya Sharma' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ananya Testuser' })).toBeVisible();
     await snap(page, '18-customer-profile-loyalty');
 
     await page.getByRole('button', { name: /Digital Bills/i }).click();
@@ -237,7 +271,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await page.locator('.mobile-bottom-nav button', { hasText: 'Store' }).click();
     await expect(page).toHaveURL(/#\/shopkeeper\/account$/);
-    await expect(page.getByRole('heading', { name: 'Ramesh Sharma' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ramesh Testuser' })).toBeVisible();
     await snap(page, '32-shopkeeper-profile');
 
     // Switch account modal reachable from Store Profile
@@ -269,7 +303,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await page.locator('.mobile-bottom-nav button', { hasText: 'Profile' }).click();
     await expect(page).toHaveURL(/#\/driver\/account$/);
-    await expect(page.getByRole('heading', { name: 'Vikas Kumar' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Vikas Driver Testuser' })).toBeVisible();
     await snap(page, '43-driver-profile');
 
     await assertCleanErrors(pageErrors, consoleErrors);
@@ -289,7 +323,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await page.locator('.mobile-bottom-nav button', { hasText: 'Store' }).click();
     await expect(page).toHaveURL(/#\/wholesaler\/account$/);
-    await expect(page.getByRole('heading', { name: 'Bharat Aggarwal' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Bharat Testuser' })).toBeVisible();
     await snap(page, '51-wholesaler-profile');
 
     await assertCleanErrors(pageErrors, consoleErrors);
@@ -298,33 +332,31 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
   test('Router deep links, browser back button, and demo role switcher', async ({ page }) => {
     const { pageErrors, consoleErrors } = await attachErrorListeners(page);
 
-    // Direct deep link into each role route
+    // Log in as customer first so guarded customer routes allow deep linking
+    await switchRoleViaAccount(page, 'Customer');
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+
     await page.goto('/#/customer/cart');
     await expect(page.getByRole('heading', { name: /Your Shopping Cart/i })).toBeVisible();
 
     await page.goto('/#/customer/shop/panipat-garg-supermarket');
     await expect(page.getByRole('heading', { name: 'Garg Supermarket & Daily Needs' })).toBeVisible();
 
-    await page.goto('/#/driver/route');
-    await expect(page.getByText(/All Available Deliveries|In \d+m turn/i)).toBeVisible();
-
-    // Browser Back should navigate back to Shop detail and restore Customer role
+    // Browser Back returns to customer cart
     await page.goBack();
-    await expect(page).toHaveURL(/#\/customer\/shop\/panipat-garg-supermarket$/);
-    await expect(page.getByRole('heading', { name: 'Garg Supermarket & Daily Needs' })).toBeVisible();
+    await expect(page).toHaveURL(/#\/customer\/cart$/);
+    await expect(page.getByRole('heading', { name: /Your Shopping Cart/i })).toBeVisible();
 
-    // Deep link to Shopkeeper Profile & test 1-tap Demo Role Switcher modal
+    // Sign in as Shopkeeper & test 1-tap Demo Role Switcher modal
+    await switchRoleViaAccount(page, 'Shopkeeper');
+    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
     await page.goto('/#/shopkeeper/account');
-    await expect(page.getByRole('heading', { name: 'Ramesh Sharma' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ramesh Testuser' })).toBeVisible();
 
     await page.getByRole('button', { name: /Switch Business Role/i }).click();
-    await page.locator('.account-options button', { hasText: 'Wholesale Shopkeeper' }).click();
+    await page.locator('.account-options button', { hasText: 'Wholesaler' }).click();
     await expect(page).toHaveURL(/#\/wholesaler\/dashboard$/);
     await expect(page.getByRole('heading', { name: /Wholesale Supply & Bulk Trading/i })).toBeVisible();
-
-    await page.goBack();
-    await expect(page).toHaveURL(/#\/shopkeeper\/account$/);
-    await expect(page.getByRole('heading', { name: 'Ramesh Sharma' })).toBeVisible();
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });

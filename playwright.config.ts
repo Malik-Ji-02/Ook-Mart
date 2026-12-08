@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -53,11 +54,16 @@ export default defineConfig({
     timeout: 30_000,
     env: {
       ...process.env,
+      NODE_ENV: 'development',
       PORT: '28443',
       API_PORT: '28444',
       VITE_API_PROXY_TARGET: 'http://127.0.0.1:28444',
       CORS_ALLOWED_ORIGINS: 'http://localhost:28443',
-      SQLITE_PATH: process.env.SQLITE_PATH,
+      DATABASE_URL: process.env.TEST_DATABASE_URL || process.env.DATABASE_URL || '',
+      ALLOW_DEV_SEED: 'true',
+      ALLOW_DEV_AUTH: 'true',
+      LEGACY_API_ENABLED: 'true',
+      SQLITE_PATH: process.env.SQLITE_PATH || '',
     },
   },
 });

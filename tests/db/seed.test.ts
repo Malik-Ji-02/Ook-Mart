@@ -158,7 +158,16 @@ test('4. seedAll is idempotent across consecutive runs, passes all invariants, a
   // Confirm DB guard detects seeded rows under NODE_ENV=production
   assert.equal(await hasSeedMarkersInDb(db), true);
   await assert.rejects(
-    () => assertProdSafeStartup({ NODE_ENV: 'production', CORS_ALLOWED_ORIGINS: 'https://app.ookmart.in' }, db),
+    () =>
+      assertProdSafeStartup(
+        {
+          NODE_ENV: 'production',
+          CORS_ALLOWED_ORIGINS: 'https://app.ookmart.in',
+          JWT_SECRET: 'unit-test-'.repeat(4),
+          OTP_HMAC_SECRET: 'unit-hmac-'.repeat(4),
+        },
+        db,
+      ),
     /Dev seed data markers detected/,
   );
 });
