@@ -4,6 +4,7 @@ import cors from 'cors';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { databaseMiddleware } from './apiMiddleware.js';
+import { assertProdSafeStartup, validateEnvFlags } from './config/envGuard.js';
 import { db, initDb } from './db.js';
 
 const NODE_ENV = process.env.NODE_ENV || 'development';
@@ -32,6 +33,7 @@ export function getAllowedOrigins(): string[] {
 
 /** Build the standalone Express API application with allowlisted CORS and /api/health. */
 export function createApp() {
+  validateEnvFlags(process.env);
   const app = express();
   const allowedOrigins = getAllowedOrigins();
 
@@ -92,14 +94,17 @@ const isEntrypoint =
   process.argv[1] &&
   path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
+async function main() {
+  await assertProdSafeStartup(process.env);
+  const app = createApp();
+  app.listen(API_PORT, '0.0.0.0', () => {
+    console.log(`[ook-mart-api] listening on http://127.0.0.1:${API_PORT} (${NODE_ENV})`);
+  });
+}
+
 if (isEntrypoint) {
-  try {
-    const app = createApp();
-    app.listen(API_PORT, '0.0.0.0', () => {
-      console.log(`[ook-mart-api] listening on http://127.0.0.1:${API_PORT} (${NODE_ENV})`);
-    });
-  } catch (err) {
+  main().catch((err) => {
     console.error(err instanceof Error ? err.message : err);
     process.exit(1);
-  }
+  });
 }
