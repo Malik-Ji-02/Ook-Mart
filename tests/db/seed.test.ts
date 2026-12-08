@@ -6,6 +6,8 @@ import type { Knex } from 'knex';
 import {
   assertProdSafeStartup,
   assertSeedAllowed,
+  DEV_DEFAULT_JWT_SECRET,
+  DEV_DEFAULT_OTP_SECRET,
   hasSeedMarkersInDb,
   validateEnvFlags,
 } from '../../server/config/envGuard.js';
@@ -46,6 +48,35 @@ test('1. envGuard rejects dev flags, missing CORS, and seeded DB rows in product
   assert.throws(
     () => validateEnvFlags({ NODE_ENV: 'production', CORS_ALLOWED_ORIGINS: 'https://app.ookmart.in' }),
     /JWT_SECRET/,
+  );
+  assert.throws(
+    () =>
+      validateEnvFlags({
+        NODE_ENV: 'production',
+        CORS_ALLOWED_ORIGINS: 'https://app.ookmart.in',
+        JWT_SECRET: DEV_DEFAULT_JWT_SECRET,
+        OTP_HMAC_SECRET: 'test-prod-otp-secret-value-at-least-32-chars-02',
+      }),
+    /JWT_SECRET/,
+  );
+  assert.throws(
+    () =>
+      validateEnvFlags({
+        NODE_ENV: 'production',
+        CORS_ALLOWED_ORIGINS: 'https://app.ookmart.in',
+        JWT_SECRET: 'test-prod-jwt-secret-value-at-least-32-chars-01',
+      }),
+    /OTP_HMAC_SECRET/,
+  );
+  assert.throws(
+    () =>
+      validateEnvFlags({
+        NODE_ENV: 'production',
+        CORS_ALLOWED_ORIGINS: 'https://app.ookmart.in',
+        JWT_SECRET: 'test-prod-jwt-secret-value-at-least-32-chars-01',
+        OTP_HMAC_SECRET: DEV_DEFAULT_OTP_SECRET,
+      }),
+    /OTP_HMAC_SECRET/,
   );
   assert.doesNotThrow(() =>
     validateEnvFlags({

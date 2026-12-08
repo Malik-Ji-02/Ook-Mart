@@ -191,24 +191,24 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
                   <input className="field" style={{ margin: 0, padding: '9px 12px' }} placeholder={t('addProduct.brandPlaceholder')} value={brand} onChange={(e) => setBrand(e.target.value)} required />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>Barcode / EAN (Optional)</label>
-                  <input className="field" style={{ margin: 0, padding: '9px 12px' }} placeholder="e.g. 8901030894121" value={barcodeEan} onChange={(e) => setBarcodeEan(e.target.value)} />
+                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>{t('addProduct.barcodeLabel')}</label>
+                  <input className="field" style={{ margin: 0, padding: '9px 12px' }} placeholder={t('addProduct.barcodePlaceholder')} value={barcodeEan} onChange={(e) => setBarcodeEan(e.target.value)} />
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>Pack Qty</label>
+                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>{t('addProduct.packQtyLabel')}</label>
                   <input className="field" style={{ margin: 0, padding: '9px 10px' }} value={packQty} onChange={(e) => setPackQty(e.target.value)} required />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>Unit</label>
+                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>{t('addProduct.unitLabel')}</label>
                   <select className="field" style={{ margin: 0, padding: '9px 10px' }} value={packUnit} onChange={(e) => setPackUnit(e.target.value)}>
                     <option value="kg">kg</option><option value="g">g</option><option value="L">L</option><option value="ml">ml</option><option value="pcs">pcs</option>
                   </select>
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>Opening Stock</label>
+                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>{t('addProduct.openingStockLabel')}</label>
                   <input type="number" className="field" style={{ margin: 0, padding: '9px 10px' }} value={stockQty} onChange={(e) => setStockQty(e.target.value)} required />
                 </div>
               </div>
@@ -242,7 +242,7 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
         {step === 'confirm' && (
           <div>
             <p style={{ fontSize: '12px', color: '#2b4d32', fontWeight: 700, marginBottom: '10px' }}>
-              Is this the product? Confirm to link existing Global Catalog metadata or create a new SKU.
+              {t('addProduct.confirmPrompt')}
             </p>
             <div style={{ display: 'grid', gap: '8px', marginBottom: '14px' }}>
               {candidates.map((c) => (
@@ -254,16 +254,16 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
                     </div>
                   </div>
                   <button type="button" className="primary" disabled={loading} onClick={() => { void handleAttachExisting(c); }}>
-                    Attach
+                    {t('addProduct.attachBtn')}
                   </button>
                 </div>
               ))}
             </div>
             <div style={{ display: 'flex', gap: '8px' }}>
               <button type="button" className="outline" style={{ flex: 1 }} disabled={loading} onClick={() => { void handleCreateNewCatalog(); }}>
-                None of these — Create New
+                {t('addProduct.createNewBtn')}
               </button>
-              <button type="button" className="outline" onClick={() => setStep('form')}>Back</button>
+              <button type="button" className="outline" onClick={() => setStep('form')}>{t('addProduct.backBtn')}</button>
             </div>
           </div>
         )}
@@ -273,25 +273,25 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
             <div style={{ background: '#f6f9f1', border: '1px solid #d5e2c6', borderRadius: '10px', padding: '12px', fontSize: '11.5px' }}>
               <strong>{activeCatalog.brandName} {activeCatalog.itemName}</strong> ({activeCatalog.packQty} {activeCatalog.packUnit})
               <div style={{ color: '#64765b', marginTop: '4px' }}>
-                Provenance: <strong>{activeCatalog.verifyState}</strong> (Verify HSN & GST slab before billing)
+                {t('addProduct.provenanceNotice', { state: activeCatalog.verifyState })}
               </div>
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>Confirm HSN Code</label>
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>{t('addProduct.confirmHsnLabel')}</label>
               <input className="field" style={{ margin: 0, padding: '9px 12px' }} value={hsnCode} onChange={(e) => setHsnCode(e.target.value)} placeholder="e.g. 04012000" required />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>Confirm GST Rate</label>
+              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>{t('addProduct.confirmGstLabel')}</label>
               <select className="field" style={{ margin: 0, padding: '9px 12px' }} value={gstBps} onChange={(e) => setGstBps(e.target.value)}>
-                <option value="0">0% (Exempt / Nil)</option>
-                <option value="500">5% GST</option>
-                <option value="1200">12% GST</option>
-                <option value="1800">18% GST</option>
-                <option value="2800">28% GST</option>
+                <option value="0">{t('addProduct.gstExempt')}</option>
+                <option value="500">{t('addProduct.gstRateOption', { pct: '5' })}</option>
+                <option value="1200">{t('addProduct.gstRateOption', { pct: '12' })}</option>
+                <option value="1800">{t('addProduct.gstRateOption', { pct: '18' })}</option>
+                <option value="2800">{t('addProduct.gstRateOption', { pct: '28' })}</option>
               </select>
             </div>
             <button type="submit" className="primary" style={{ padding: '12px' }} disabled={loading}>
-              {loading ? 'Confirming…' : 'Confirm HSN & Tax Slab'}
+              {loading ? t('addProduct.confirmingBtn') : t('addProduct.confirmTaxBtn')}
             </button>
           </form>
         )}

@@ -42,7 +42,7 @@ export function ShopCardsGrid({ limit }: { limit?: number }) {
               <Icon name="heart" size={17} />
             </button>
             <span className="open">
-              {s.isOpen === false ? '● Closed' : s.isDelivNow === false ? '● Pickup only' : t('shopCard.openBadge')}
+              {s.isOpen === false ? t('shopCard.closedBadge') : s.isDelivNow === false ? t('shopCard.pickupOnlyBadge') : t('shopCard.openBadge')}
             </span>
           </div>
           <div className="shop-body">

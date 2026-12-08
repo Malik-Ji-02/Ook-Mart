@@ -21,7 +21,7 @@
 - **Alternatives considered**:
   1. Storing both access + refresh JWTs in `localStorage` on web (rejected: vulnerable to token exfiltration via any XSS vector).
   2. Relying solely on `HttpOnly` cookies on Capacitor native iOS/Android WebViews (rejected: `capacitor://localhost` and Android custom-scheme `https://localhost` WebViews frequently drop or mis-scope cross-origin `SameSite` cookies against remote HTTPS API hosts).
-- **Why**: Keeps web immune to XSS refresh-token theft via `HttpOnly` cookies while ensuring Capacitor 8 Android/iOS native builds work reliably across `https://localhost` and `capacitor://localhost`. Documented XSS, CSRF (`Origin`/`SameSite=Lax`), and lost-device revocation (`auth_refresh_token` family revocation) risks in `docs/LAUNCH_CHECKLIST.md`.
+- **Why**: Keeps web immune to XSS refresh-token theft via `HttpOnly` cookies while ensuring Capacitor 8 Android/iOS native builds work reliably across `https://localhost` and `capacitor://localhost`. Pre-release action: verify `HttpOnly` cookie refresh inside Capacitor iOS/Android WebViews, with native secure device storage sending the refresh token in the request body on native only (deferred implementation tracked in `docs/LAUNCH_CHECKLIST.md`).
 
 ### D-3.3 Canonical Role Codes Across UI & Server
 - **Decision**: Replace all legacy display-string role keys (`"Customer"`, `"Shopkeeper"`, `"Delivery Guy"`, `"Wholesale Shopkeeper"`, `"delivery guy"`, `"wholesale shopkeeper"`) in client state, routes, modals, and persistence with canonical DB codes (`customer`, `shopkeeper`, `driver`, `wholesaler`, `admin`), mapping URLs cleanly (`/customer/*`, `/shopkeeper/*`, `/driver/*`, `/wholesaler/*`, `/admin/*`) and mapping display labels via `WP-4` i18n keys.

@@ -69,18 +69,35 @@ test('1. Public shop & search routes never leak wholesale stores and expose veri
   assert.ok(shops.every((s) => s.storeKind === 'retail'), 'Wholesale store leaked into public shop listing');
   assert.ok(!shops.some((s) => /Wholesale|Depot|Factory/i.test(s.name)));
 
+  const pubShopsRes = await reqJson('/api/public/shops?lat=29.3885&lng=76.9652');
+  assert.equal(pubShopsRes.status, 200);
+  assert.ok(pubShopsRes.json.data.shops.every((s: { storeKind: string }) => s.storeKind === 'retail'));
+
   const wsShopId = uuidV5('shop_store:wholesale-1');
   const wsDetail = await reqJson(`/api/shops/${wsShopId}`);
   assert.equal(wsDetail.status, 404, 'Wholesale store ID must return 404 on customer shop detail');
+  const wsPubDetail = await reqJson(`/api/public/shops/${wsShopId}`);
+  assert.equal(wsPubDetail.status, 404, 'Wholesale store ID must return 404 on /api/public/shops/:id');
 
   const wsInv = await reqJson(`/api/shops/${wsShopId}/inventory`);
   assert.equal(wsInv.status, 404, 'Wholesale inventory must return 404 on customer inventory route');
+  const wsPubInv = await reqJson(`/api/public/shops/${wsShopId}/inventory`);
+  assert.equal(wsPubInv.status, 404, 'Wholesale inventory must return 404 on /api/public/shops/:id/inventory');
 
   const searchRes = await reqJson('/api/public/search?q=Atta');
   assert.equal(searchRes.status, 200);
   const items: Array<{ shopId: string }> = searchRes.json.products;
   assert.ok(items.length > 0);
   assert.ok(!items.some((i) => i.shopId === wsShopId), 'Wholesale SKU leaked into public search');
+
+  const legProdRes = await reqJson('/api/products?q=Atta');
+  assert.equal(legProdRes.status, 200);
+  assert.ok(!legProdRes.json.products.some((i: { shopId: string }) => i.shopId === wsShopId), 'Wholesale SKU leaked into /api/products');
+
+  const custLogin = await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000011' } });
+  const meTiersRes = await reqJson('/api/me/tiers', { token: custLogin.json.data.accessToken });
+  assert.equal(meTiersRes.status, 200);
+  assert.ok(!meTiersRes.json.data.tiers.some((t: { shopId: string }) => t.shopId === wsShopId), 'Wholesale store leaked into /api/me/tiers');
 });
 
 test('2. Shopkeeper status toggle, inventory update & manual stock audit log reflect immediately', async () => {

@@ -369,9 +369,40 @@ test('6. Expired JWT fails 401, ProductionOtpProvider blocks seed phones, and de
     const legacyRes = await fetch(`${prodUrl}/api/orders`);
     assert.equal(legacyRes.status, 404);
 
+    const legacyQualityRes = await fetch(`${prodUrl}/api/quality`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Test' }),
+    });
+    assert.equal(legacyQualityRes.status, 404);
+
+    const legacyAddRes = await fetch(`${prodUrl}/api/shopkeeper/add-product`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Test' }),
+    });
+    assert.equal(legacyAddRes.status, 404);
+
     const pubShopsRes = await fetch(`${prodUrl}/api/shops`);
     assert.equal(pubShopsRes.status, 200);
   } finally {
     await new Promise<void>((resolve) => prodSrv.close(() => resolve()));
+  }
+
+  // Dev login must return 404 outside development even if ALLOW_DEV_AUTH=true (e.g. NODE_ENV=staging)
+  const stagingEnv: NodeJS.ProcessEnv = { ...testEnv, NODE_ENV: 'staging', ALLOW_DEV_AUTH: 'true' };
+  const stagingApp = createApp({ db, otpProvider: new ProductionOtpProvider(), rateLimiter: new InMemoryRateLimiter(), env: stagingEnv });
+  const stagingSrv = http.createServer(stagingApp);
+  await new Promise<void>((resolve) => stagingSrv.listen(0, '127.0.0.1', () => resolve()));
+  try {
+    const stagingUrl = `http://127.0.0.1:${(stagingSrv.address() as AddressInfo).port}`;
+    const stagingRes = await fetch(`${stagingUrl}/api/dev/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'customer' }),
+    });
+    assert.equal(stagingRes.status, 404);
+  } finally {
+    await new Promise<void>((resolve) => stagingSrv.close(() => resolve()));
   }
 });

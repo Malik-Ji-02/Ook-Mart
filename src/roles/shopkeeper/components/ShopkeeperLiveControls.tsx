@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getAccessToken } from '../../../app/authClient';
 import { useAppContext } from '../../../app/AppContext';
+import { useI18n } from '../../../i18n/I18nContext';
 import {
   fetchShopCustomersApi,
   fetchShopInventoryApi,
@@ -19,6 +20,7 @@ import {
 
 export function ShopkeeperLiveControls({ onStoreLoaded }: { onStoreLoaded?: (storeName: string) => void }) {
   const { notify, realtimeTick, isAuthenticated } = useAppContext();
+  const { t } = useI18n();
   const [shop, setShop] = useState<any>(null);
   const [inventory, setInventory] = useState<ShopInventoryItemDto[]>([]);
   const [tiers, setTiers] = useState<ShopTierConfigDto[]>([]);
@@ -61,9 +63,12 @@ export function ShopkeeperLiveControls({ onStoreLoaded }: { onStoreLoaded?: (sto
     try {
       const updated = await patchShopMeApi({ [field]: !shop[field] });
       setShop(updated.shop);
-      notify(`Updated store status: ${updated.shop.isOpen ? 'Open' : 'Closed'} · ${updated.shop.isDelivNow ? 'Delivering' : 'Pickup only'}`);
+      notify(t('shopLive.statusToast', {
+        open: updated.shop.isOpen ? t('shopLive.statusOpen') : t('shopLive.statusClosed'),
+        deliv: updated.shop.isDelivNow ? t('shopLive.statusDelivering') : t('shopLive.statusPickupOnly'),
+      }));
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Unable to update shop status');
+      notify(err instanceof Error ? err.message : t('shopLive.statusErr'));
     } finally {
       setBusyId(null);
     }
@@ -75,9 +80,9 @@ export function ShopkeeperLiveControls({ onStoreLoaded }: { onStoreLoaded?: (sto
     try {
       const updated = await patchShopMeApi({ minDelivFeePaise: rupees * 100 });
       setShop(updated.shop);
-      notify(`Minimum delivery fee set to ₹${rupees}`);
+      notify(t('shopLive.feeSavedToast', { fee: rupees }));
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Unable to update fee');
+      notify(err instanceof Error ? err.message : t('shopLive.feeErr'));
     } finally {
       setBusyId(null);
     }
@@ -89,9 +94,9 @@ export function ShopkeeperLiveControls({ onStoreLoaded }: { onStoreLoaded?: (sto
     try {
       const res = await patchShopInventoryItemApi(item.id, { stockQty: nextQty });
       setInventory((prev) => prev.map((it) => (it.id === item.id ? { ...it, stockQty: res.item.stockQty, availableQty: res.item.availableQty, inStock: res.item.availableQty > 0 } : it)));
-      notify(`Saved stock for ${item.name}: ${res.item.stockQty} units`);
+      notify(t('shopLive.stockSavedToast', { name: item.name, qty: res.item.stockQty }));
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Unable to update stock');
+      notify(err instanceof Error ? err.message : t('shopLive.stockErr'));
     } finally {
       setBusyId(null);
     }
@@ -106,9 +111,9 @@ export function ShopkeeperLiveControls({ onStoreLoaded }: { onStoreLoaded?: (sto
         isManualOvrd: true,
       });
       await loadAll();
-      notify(`Updated ${cust.fullName} to ${nextTier} tier`);
+      notify(t('shopLive.tierUpdatedToast', { name: cust.fullName, tier: nextTier }));
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Unable to override tier');
+      notify(err instanceof Error ? err.message : t('shopLive.tierErr'));
     } finally {
       setBusyId(null);
     }
@@ -119,9 +124,9 @@ export function ShopkeeperLiveControls({ onStoreLoaded }: { onStoreLoaded?: (sto
     try {
       const res = await postTierSuggestionsApi();
       setSuggestions(res.suggestions || []);
-      notify(`Loaded ${res.suggestions.length} advisory tier suggestion(s).`);
+      notify(t('shopLive.suggLoadedToast', { count: res.suggestions.length }));
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Unable to load tier suggestions');
+      notify(err instanceof Error ? err.message : t('shopLive.suggErr'));
     } finally {
       setBusyId(null);
     }
@@ -131,9 +136,9 @@ export function ShopkeeperLiveControls({ onStoreLoaded }: { onStoreLoaded?: (sto
     setBusyId('saveTiers');
     try {
       await putShopTiersApi(tiers);
-      notify('Saved 5-tier loyalty thresholds.');
+      notify(t('shopLive.tiersSavedToast'));
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Invalid tier threshold order');
+      notify(err instanceof Error ? err.message : t('shopLive.tiersErr'));
     } finally {
       setBusyId(null);
     }
@@ -144,14 +149,14 @@ export function ShopkeeperLiveControls({ onStoreLoaded }: { onStoreLoaded?: (sto
       {/* Live Store Operational Status */}
       <div style={{ background: '#ffffff', border: '1.5px solid #dce5cf', borderRadius: '14px', padding: '16px' }}>
         <strong style={{ display: 'block', fontSize: '14px', color: '#1a492c', marginBottom: '10px' }}>
-          Live Store Controls · {shop.storeName}
+          {t('shopLive.controlsTitle', { store: shop.storeName })}
         </strong>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
           <button type="button" className={shop.isOpen ? 'primary' : 'outline'} disabled={busyId === 'isOpen'} onClick={() => { void toggleStatus('isOpen'); }}>
-            {shop.isOpen ? '🟢 Store Open' : '🔴 Store Closed'}
+            {shop.isOpen ? t('shopLive.storeOpenBtn') : t('shopLive.storeClosedBtn')}
           </button>
           <button type="button" className={shop.isDelivNow ? 'primary' : 'outline'} disabled={busyId === 'isDelivNow'} onClick={() => { void toggleStatus('isDelivNow'); }}>
-            {shop.isDelivNow ? '🛵 Delivering Now' : '⏸️ Not Delivering'}
+            {shop.isDelivNow ? t('shopLive.deliveringBtn') : t('shopLive.notDeliveringBtn')}
           </button>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             <input
@@ -162,7 +167,7 @@ export function ShopkeeperLiveControls({ onStoreLoaded }: { onStoreLoaded?: (sto
               style={{ width: '72px', padding: '6px 8px', borderRadius: '8px', border: '1px solid #cdd9bf' }}
             />
             <button type="button" className="outline" disabled={busyId === 'fee'} onClick={() => { void saveFee(); }}>
-              Save ₹ Fee
+              {t('shopLive.saveFeeBtn')}
             </button>
           </div>
         </div>
@@ -171,7 +176,7 @@ export function ShopkeeperLiveControls({ onStoreLoaded }: { onStoreLoaded?: (sto
       {/* Live Per-Shop Inventory Stock Controls */}
       <div style={{ background: '#ffffff', border: '1.5px solid #dce5cf', borderRadius: '14px', padding: '16px' }}>
         <strong style={{ display: 'block', fontSize: '14px', color: '#1a492c', marginBottom: '10px' }}>
-          Live Store Inventory ({inventory.length} SKUs)
+          {t('shopLive.inventoryTitle', { count: inventory.length })}
         </strong>
         <div style={{ display: 'grid', gap: '8px' }}>
           {inventory.slice(0, 6).map((item) => (
@@ -179,7 +184,11 @@ export function ShopkeeperLiveControls({ onStoreLoaded }: { onStoreLoaded?: (sto
               <div>
                 <div style={{ fontSize: '12px', fontWeight: 700, color: '#1c492c' }}>{item.name}</div>
                 <small style={{ color: '#6b7a62' }}>
-                  ₹{item.price} · Avail: {item.availableQty} {item.inStock ? '' : '(Out of stock)'}
+                  {t('shopLive.availCount', {
+                    price: item.price,
+                    qty: item.availableQty,
+                    oos: item.inStock ? '' : t('shopLive.outOfStockTag'),
+                  })}
                 </small>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -191,7 +200,7 @@ export function ShopkeeperLiveControls({ onStoreLoaded }: { onStoreLoaded?: (sto
                   style={{ width: '64px', padding: '5px 7px', borderRadius: '8px', border: '1px solid #cdd9bf' }}
                 />
                 <button type="button" className="outline" disabled={busyId === item.id} onClick={() => { void saveStock(item); }}>
-                  Save
+                  {t('shopLive.saveStockBtn')}
                 </button>
               </div>
             </div>
@@ -202,10 +211,10 @@ export function ShopkeeperLiveControls({ onStoreLoaded }: { onStoreLoaded?: (sto
       {/* Per-Shop 5-Tier Config & Customer Overrides */}
       <div style={{ background: '#ffffff', border: '1.5px solid #dce5cf', borderRadius: '14px', padding: '16px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', gap: '8px', flexWrap: 'wrap' }}>
-          <strong style={{ fontSize: '14px', color: '#1a492c' }}>Loyalty Tiers & Customer Overrides</strong>
+          <strong style={{ fontSize: '14px', color: '#1a492c' }}>{t('shopLive.tiersTitle')}</strong>
           <div style={{ display: 'flex', gap: '6px' }}>
-            <button type="button" className="outline" disabled={busyId === 'saveTiers'} onClick={() => { void saveTiers(); }}>Save Tiers</button>
-            <button type="button" className="outline" disabled={busyId === 'suggest'} onClick={() => { void handleSuggest(); }}>AI Suggest</button>
+            <button type="button" className="outline" disabled={busyId === 'saveTiers'} onClick={() => { void saveTiers(); }}>{t('shopLive.saveTiersBtn')}</button>
+            <button type="button" className="outline" disabled={busyId === 'suggest'} onClick={() => { void handleSuggest(); }}>{t('shopLive.aiSuggestBtn')}</button>
           </div>
         </div>
         {suggestions.length > 0 && (
@@ -219,8 +228,8 @@ export function ShopkeeperLiveControls({ onStoreLoaded }: { onStoreLoaded?: (sto
           {customers.map((c) => (
             <div key={c.custUserId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
               <div>
-                <div style={{ fontSize: '12px', fontWeight: 700 }}>{c.fullName} {c.isManualOvrd ? '(Manual)' : ''}</div>
-                <small style={{ color: '#6b7a62' }}>Spent ₹{Math.round(c.totalSpendPaise / 100)} · {c.pointsBal} pts</small>
+                <div style={{ fontSize: '12px', fontWeight: 700 }}>{c.fullName} {c.isManualOvrd ? t('shopLive.manualTag') : ''}</div>
+                <small style={{ color: '#6b7a62' }}>{t('shopLive.spentPoints', { spent: Math.round(c.totalSpendPaise / 100), pts: c.pointsBal })}</small>
               </div>
               <select
                 aria-label={`Tier for ${c.fullName}`}

@@ -58,9 +58,9 @@ export function CustomerShopDetailPage() {
   }, [selectedShop?.id, realtimeTick]);
 
   const statusPill = activeShop.isOpen === false
-    ? 'Closed now · Check back later'
+    ? t('shopDetail.closedPill')
     : activeShop.isDelivNow === false
-      ? 'Open now · Not delivering now (Pickup)'
+      ? t('shopDetail.pickupPill')
       : t('shopDetail.pill');
 
   return (
@@ -79,7 +79,7 @@ export function CustomerShopDetailPage() {
         </p>
         <div className="shop-meta">
           <span>★ {activeShop.rating} ({t('shopDetail.reviews')})</span>
-          <span>{activeShop.isOpen === false ? 'Closed' : activeShop.isDelivNow === false ? 'Pickup only' : `${activeShop.time} min delivery`}</span>
+          <span>{activeShop.isOpen === false ? t('shopDetail.closedShort') : activeShop.isDelivNow === false ? t('shopDetail.pickupShort') : t('shopDetail.delivMins', { mins: activeShop.time })}</span>
           <span>{t('shopDetail.minOrder', { min: formatRupees(activeShop.min) })}</span>
         </div>
       </div>
@@ -125,7 +125,7 @@ export function CustomerShopDetailPage() {
                 <button className="product-image" onClick={() => setModal(item.name)}>
                   <img src={photo(item.img, 350)} alt={item.name} />
                   <span className="tiny-badge">
-                    {outOfStock ? 'Out of stock' : `${item.availableQty} left`}
+                    {outOfStock ? t('shopDetail.outOfStock') : t('shopDetail.leftCount', { count: item.availableQty })}
                   </span>
                 </button>
                 <small>{item.brand}</small>
@@ -157,7 +157,7 @@ export function CustomerShopDetailPage() {
                     onClick={() => add(item.name)}
                     style={outOfStock ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
                   >
-                    {outOfStock ? 'Out' : cart[item.name] ? t('common.added', { count: cart[item.name] }) : t('common.add')}
+                    {outOfStock ? t('shopDetail.outShort') : cart[item.name] ? t('common.added', { count: cart[item.name] }) : t('common.add')}
                     {!outOfStock && <Icon name="plus" size={14} />}
                   </button>
                 </div>

@@ -33,7 +33,7 @@
 - [ ] Configure `JWT_SECRET` and `OTP_HMAC_SECRET` (>= 32 high-entropy random bytes each; validated by `server/config/envGuard.ts` on `NODE_ENV=production` startup).
 - [ ] **Web & Native Token Storage Risk Mitigation**:
   - Web keeps short-lived JWT access tokens strictly in JS memory (never `localStorage`/`sessionStorage`) and stores rotating opaque refresh tokens in `HttpOnly; SameSite=Lax; Path=/api/auth` (plus `Secure` over HTTPS) cookies; avoid introducing any unsanitized HTML/XSS vectors and keep state-changing auth routes restricted to `CORS_ALLOWED_ORIGINS`.
-  - Capacitor native builds currently persist the native refresh token (`ook_native_refresh_token`) in WebView storage; **migrate to OS Keychain (iOS) / Keystore (Android)** via a native secure storage plugin before public app-store launch.
+  - **Verify `HttpOnly` cookie refresh inside Capacitor iOS & Android WebViews** before store submission: cross-origin `SameSite` cookies are frequently blocked in iOS WKWebView (`capacitor://localhost`). Keep the native-only fallback (`X-Ook-Client: native` + refresh token stored in OS Keychain / Keystore and sent in request body on native builds only, never on web; logged in [DECISIONS.md](./DECISIONS.md) §D-3.2).
 - [ ] Enforce **CORS allowlist** from `CORS_ALLOWED_ORIGINS` env var (API refuses to start in `NODE_ENV=production` if unset; no `*` wildcard).
   - Include production web origin(s) (e.g., `https://app.ookmart.in`) **plus Capacitor native WebView origins** observed from `capacitor.config.ts` & Capacitor 8 platform defaults:
     - **Android** (`server.androidScheme: 'https'`, default `hostname: 'localhost'`): `https://localhost`

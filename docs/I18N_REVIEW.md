@@ -2,17 +2,17 @@
 
 > Status: All initial Hindi strings below were generated for WP-4 technical parity and **require native-speaker review** for natural tone, kirana/wholesale terminology, and Devanagari conciseness on 430px viewports.
 
-## 1. Migrated Screens (WP-4 Complete)
+## 1. Migrated Screens (WP-4 + Part 0 Completion)
 - Landing (`src/shared/LandingPage.tsx`) + Language toggle button (`EN / हिन्दी`)
 - Auth 3-Step OTP & Validation Errors (`src/shared/AuthPage.tsx`) + Auth Toasts (`src/app/AppContext.tsx`)
 - Role Switcher Modal (`src/shared/AppModals.tsx`)
 - Main Navigation, Header, GPS Prompt, Cart Bar & Footer (`MobileBottomNav`, `MobileHeader`, `AppShell`)
 - Customer Home & Shop Detail (`CustomerDiscoverPage`, `CustomerShopDetailPage`, `ShopCardsGrid`, `ProductCardsGrid`) + Customer Preferences Language Selector (`CustomerProfileView`)
-- Shopkeeper Dashboard, Store Profile & Language Toggle (`ShopkeeperDashboardPage`, `ShopkeeperProfilePage`)
-- Add Product Modal (`AddProductModal`)
+- Shopkeeper Dashboard, Store Profile, Live Store Controls, Inventory & Tier Settings (`ShopkeeperDashboardPage`, `ShopkeeperProfilePage`, `ShopkeeperLiveControls`)
+- Add Product Modal (`AddProductModal` — form, barcode/unit/stock, candidate confirm & HSN/GST tax steps)
 
-## 2. Un-Migrated Screens (Tracked for Subsequent Feature Work Packages)
-- Customer secondary views & modals (`CustomerLoyaltyView`, `DigitalBillsView`, `OrderHistoryView`, `HouseholdPlannerView`, `MultiShopCart`, `SmartAiBasket`, `ExploreSearch`, `CustomerQrModal`, `ProductQualityModal`, Distance/Location/Shop-info modals) -> WP-5/WP-6/WP-7c
+## 2. Still Un-Migrated Screens (Tracked for Upcoming Feature Work Packages)
+- Customer secondary views & modals (`CustomerLoyaltyView`, `DigitalBillsView`, `OrderHistoryView`, `HouseholdPlannerView`, `MultiShopCart`, `SmartAiBasket`, `ExploreSearch`, `CustomerQrModal`, `ProductQualityModal`, Distance/Location/Shop-info modals) -> Phase B (`WP-7b`/`WP-7c`/`WP-7d`) & Phase C/D
 - Delivery Driver views (`DriverDispatchPage`, `DriverRoutePage`, `DriverEarningsPage`, `DriverProfilePage`) -> WP-8a/8b/8c
 - Wholesaler views (`WholesalerDashboardPage`, `WholesalerProfilePage`) -> WP-9
 
