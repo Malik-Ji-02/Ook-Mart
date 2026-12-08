@@ -17,6 +17,7 @@ import {
   type AuthUser,
   type CanonicalRole,
 } from './authClient';
+import { subscribeRealtimeEvents } from './sseClient';
 import { getRoleFromPath, LEGACY_HASH_REDIRECTS } from './routes';
 
 export function useAppEffects({
@@ -32,6 +33,7 @@ export function useAppEffects({
   authUser,
   applyAuthSession,
   setAuthReady,
+  setRealtimeTick,
   shops,
   selectedShop,
   modal,
@@ -53,6 +55,7 @@ export function useAppEffects({
   authUser: AuthUser | null;
   applyAuthSession: (session: AuthSessionPayload, redirectPage?: string) => void;
   setAuthReady: (ready: boolean) => void;
+  setRealtimeTick: React.Dispatch<React.SetStateAction<number>>;
   shops: Shop[];
   selectedShop: Shop;
   modal: string;
@@ -75,7 +78,7 @@ export function useAppEffects({
     fetchProductsFromApi().then((prods) => {
       if (prods && prods.length > 0) setProducts(prods);
     });
-    fetchShopsFromApi(defaultPanipatLocation.lat, defaultPanipatLocation.lng).then((dbShops) => {
+    fetchShopsFromApi().then((dbShops) => {
       if (dbShops && dbShops.length > 0) {
         setShops(dbShops);
         setSelectedShop(dbShops[0]);
@@ -83,6 +86,25 @@ export function useAppEffects({
       }
     });
   }, []);
+
+  useEffect(() => {
+    const refreshLiveCatalog = () => {
+      fetchShopsFromApi().then((dbShops) => {
+        if (dbShops && dbShops.length > 0) setShops(dbShops);
+      });
+      fetchProductsFromApi().then((prods) => {
+        if (prods && prods.length > 0) setProducts(prods);
+      });
+      setRealtimeTick((n) => n + 1);
+    };
+    const unsubscribe = subscribeRealtimeEvents({
+      onShopStatus: () => refreshLiveCatalog(),
+      onInventoryUpdated: () => refreshLiveCatalog(),
+      onTierUpdated: () => setRealtimeTick((n) => n + 1),
+      onPollTick: refreshLiveCatalog,
+    });
+    return unsubscribe;
+  }, [authUser?.id]);
 
   useEffect(() => {
     function syncLegacyHash() {

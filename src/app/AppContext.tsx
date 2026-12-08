@@ -49,6 +49,7 @@ function useAppState() {
   const [compared, setCompared] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
   const [toast, setToast] = useState('');
+  const [realtimeTick, setRealtimeTick] = useState(0);
   const [ordered, setOrdered] = useState(false);
 
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
@@ -160,6 +161,7 @@ function useAppState() {
     authUser,
     applyAuthSession,
     setAuthReady,
+    setRealtimeTick,
     shops,
     selectedShop,
     modal,
@@ -217,6 +219,7 @@ function useAppState() {
     compared, setCompared,
     saved, setSaved,
     toast,
+    realtimeTick,
     ordered, setOrdered,
     authMode, setAuthMode,
     authRole, setAuthRole,

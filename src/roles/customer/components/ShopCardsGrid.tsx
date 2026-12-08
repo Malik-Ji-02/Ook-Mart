@@ -13,7 +13,8 @@ export function ShopCardsGrid({ limit }: { limit?: number }) {
       (!search || s.name.toLowerCase().includes(search.toLowerCase())) &&
       (page !== 'Favourites' || saved.includes(s.name)) &&
       (shopFilter !== 'Free delivery' || s.fee === 'Free') &&
-      (shopFilter !== 'Top rated' || Number(s.rating) >= 4.7),
+      (shopFilter !== 'Top rated' || Number(s.rating) >= 4.7) &&
+      (shopFilter !== 'Open now' || s.isOpen !== false),
   );
   const displayed = limit ? filtered.slice(0, limit) : filtered;
 
@@ -40,7 +41,9 @@ export function ShopCardsGrid({ limit }: { limit?: number }) {
             >
               <Icon name="heart" size={17} />
             </button>
-            <span className="open">{t('shopCard.openBadge')}</span>
+            <span className="open">
+              {s.isOpen === false ? '● Closed' : s.isDelivNow === false ? '● Pickup only' : t('shopCard.openBadge')}
+            </span>
           </div>
           <div className="shop-body">
             <div className="shop-title">

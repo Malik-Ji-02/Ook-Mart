@@ -244,7 +244,7 @@ export default function ExploreSearch({
             {filteredProducts.map((p) => {
               const inCartQty = cart[p.name] || 0;
               return (
-                <div className="product" key={p.name} style={{ display: 'flex', flexDirection: 'column' }}>
+                <div className="product" key={p.id || p.name} style={{ display: 'flex', flexDirection: 'column' }}>
                   <div className="product-image">
                     <img src={`https://images.unsplash.com/${p.img}?auto=format&fit=crop&w=400&q=80`} alt={p.name} />
                     {p.original_price && p.original_price > p.price && (

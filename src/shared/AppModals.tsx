@@ -112,7 +112,7 @@ export function AppModals() {
               <>
                 {count ? (
                   products.filter((p) => cart[p.name]).map((p) => (
-                    <div className="basket-line" key={p.name}>
+                    <div className="basket-line" key={p.id || p.name}>
                       <img src={photo(p.img, 100)} alt="" />
                       <div><strong>{p.name}</strong><small>{p.size} × {cart[p.name]}</small></div>
                       <strong>₹{p.price * cart[p.name]}</strong>

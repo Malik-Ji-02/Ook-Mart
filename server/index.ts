@@ -10,10 +10,17 @@ import { db as sqliteDb, initDb as initSqliteDb } from './db.js';
 import { getDb } from './db/knex.js';
 import { createAuthMiddleware, sendApiError } from './middleware/auth.js';
 import { createAuthRouter } from './routes/auth.js';
+import { createCustomerTiersRouter } from './routes/customerTiers.js';
+import { createEventsRouter } from './routes/events.js';
+import { createPublicShopsRouter } from './routes/publicShops.js';
 import { createRoleScopeRouter } from './routes/roleScopes.js';
+import { createShopOwnerRouter } from './routes/shopOwner.js';
 import { AuthService } from './services/authService.js';
 import { resolveOtpProvider, type IOtpProvider } from './services/otpProvider.js';
 import { InMemoryRateLimiter, readRateLimitConfig, type IRateLimiter } from './services/rateLimiter.js';
+import { ShopService } from './services/shopService.js';
+import { SseHub } from './services/sseHub.js';
+import { HeuristicSuggestionProvider, type ISuggestionProvider } from './services/suggestionProvider.js';
 
 const NODE_ENV = (process.env.NODE_ENV || 'development').trim();
 const API_PORT = Number(process.env.API_PORT || 8444);
@@ -22,6 +29,8 @@ export interface CreateAppOptions {
   db?: Knex;
   otpProvider?: IOtpProvider;
   rateLimiter?: IRateLimiter;
+  suggestionProvider?: ISuggestionProvider;
+  sseHub?: SseHub;
   env?: NodeJS.ProcessEnv;
 }
 
@@ -129,8 +138,16 @@ export function createApp(options: CreateAppOptions = {}) {
     const otpProvider = options.otpProvider ?? resolveOtpProvider(env);
     const authService = new AuthService(knexDb, otpProvider, rateLimiter, rlConfig, env);
     const authMw = createAuthMiddleware(knexDb, env);
+    const shopService = new ShopService(knexDb, env);
+    const sseHub = options.sseHub ?? new SseHub();
+    const suggestionProvider = options.suggestionProvider ?? new HeuristicSuggestionProvider();
+
+    app.use('/api', createPublicShopsRouter(shopService, env));
     app.use('/api', createAuthRouter(authService, authMw, env));
     app.use('/api', createRoleScopeRouter(knexDb, authMw));
+    app.use('/api', createShopOwnerRouter(shopService, authMw, sseHub, suggestionProvider));
+    app.use('/api', createCustomerTiersRouter(shopService, authMw));
+    app.use('/api', createEventsRouter(knexDb, authMw, sseHub));
   }
 
   // Legacy SQLite endpoints stay disabled in production unless LEGACY_API_ENABLED=true

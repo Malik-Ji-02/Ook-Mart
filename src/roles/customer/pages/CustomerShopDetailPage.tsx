@@ -1,6 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { shops as seedShops } from '../../../data/shopDatabase';
+import {
+  fetchPublicShopDetailApi,
+  type Shop,
+  type ShopInventoryItemDto,
+} from '../../../data/shopDatabase';
 import { useAppContext } from '../../../app/AppContext';
 import { useI18n } from '../../../i18n/I18nContext';
 import ShopMap from '../../../shared/ShopMap';
@@ -9,45 +13,80 @@ import { photo } from '../../../shared/media';
 import { SectionHeading } from '../../../shared/SectionHeading';
 import { ProductCardsGrid } from '../../../shared/ProductCardsGrid';
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function CustomerShopDetailPage() {
   const { shopId } = useParams();
-  const { shops, selectedShop, setSelectedShop, setModal, setCalcShop } = useAppContext();
+  const { shops, selectedShop, setSelectedShop, setModal, setCalcShop, add, cart, realtimeTick, setQualityModalProduct } = useAppContext();
   const { t, formatRupees } = useI18n();
+  const [liveShop, setLiveShop] = useState<Shop | null>(null);
+  const [inventory, setInventory] = useState<ShopInventoryItemDto[] | null>(null);
 
   useEffect(() => {
     if (shopId) {
-      const seedMatch = seedShops.find((s) => s.id === shopId);
-      const found = shops.find((s) => s.id === shopId || (seedMatch && s.name === seedMatch.name));
+      const found = shops.find(
+        (s) =>
+          s.id === shopId ||
+          s.name.toLowerCase().includes(shopId.replace(/^panipat-/, '').replace(/-/g, ' ')),
+      );
       if (found && found.id !== selectedShop?.id) {
         setSelectedShop(found);
       }
     }
   }, [shopId, shops]);
 
+  const activeShop = liveShop?.id === selectedShop?.id ? liveShop : selectedShop;
+
+  useEffect(() => {
+    if (!selectedShop?.id || !UUID_RE.test(selectedShop.id)) {
+      setInventory(null);
+      setLiveShop(null);
+      return;
+    }
+    let cancelled = false;
+    fetchPublicShopDetailApi(selectedShop.id, selectedShop.lat, selectedShop.lng)
+      .then((res) => {
+        if (!cancelled && res) {
+          setLiveShop(res.shop);
+          setInventory(res.inventory);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedShop?.id, realtimeTick]);
+
+  const statusPill = activeShop.isOpen === false
+    ? 'Closed now · Check back later'
+    : activeShop.isDelivNow === false
+      ? 'Open now · Not delivering now (Pickup)'
+      : t('shopDetail.pill');
+
   return (
     <>
       <div
         className="shop-detail-hero"
         style={{
-          backgroundImage: `linear-gradient(90deg,rgba(15,49,35,.92),rgba(15,49,35,.25)),url(${photo(selectedShop.img, 1400)})`,
+          backgroundImage: `linear-gradient(90deg,rgba(15,49,35,.92),rgba(15,49,35,.25)),url(${photo(activeShop.img, 1400)})`,
         }}
       >
-        <span className="feature-pill">{t('shopDetail.pill')}</span>
-        <h1>{selectedShop.name}</h1>
-        <p>{selectedShop.tag}</p>
+        <span className="feature-pill">{statusPill}</span>
+        <h1>{activeShop.name}</h1>
+        <p>{activeShop.tag}</p>
         <p>
-          {selectedShop.address} · {t('shopDetail.distanceFromLive', { distance: selectedShop.distance ?? '1.0' })}
+          {activeShop.address} · {t('shopDetail.distanceFromLive', { distance: activeShop.distance ?? '1.0' })}
         </p>
         <div className="shop-meta">
-          <span>★ {selectedShop.rating} ({t('shopDetail.reviews')})</span>
-          <span>{t('shopDetail.deliveryTime', { time: selectedShop.time })}</span>
-          <span>{t('shopDetail.minOrder', { min: formatRupees(selectedShop.min) })}</span>
+          <span>★ {activeShop.rating} ({t('shopDetail.reviews')})</span>
+          <span>{activeShop.isOpen === false ? 'Closed' : activeShop.isDelivNow === false ? 'Pickup only' : `${activeShop.time} min delivery`}</span>
+          <span>{t('shopDetail.minOrder', { min: formatRupees(activeShop.min) })}</span>
         </div>
       </div>
       <div className="smart-strip">
         <Icon name="gift" size={26} />
         <div>
-          <h3>{selectedShop.offer}</h3>
+          <h3>{activeShop.offer}</h3>
           <p>{t('shopDetail.stripSub')}</p>
         </div>
         <button onClick={() => setModal('Shop information')}>
@@ -67,17 +106,68 @@ export function CustomerShopDetailPage() {
             borderRadius: '11px',
           }}
           onClick={() => {
-            setCalcShop(selectedShop);
+            setCalcShop(activeShop);
             setModal('Distance Calculator');
           }}
         >
           <Icon name="ruler" size={17} />
-          <span>📐 {t('shopDetail.calcRouteBtn', { distance: selectedShop.distance ?? '1.0' })}</span>
+          <span>📐 {t('shopDetail.calcRouteBtn', { distance: activeShop.distance ?? '1.0' })}</span>
         </button>
       </div>
-      <ShopMap name={selectedShop.name} />
+      <ShopMap name={activeShop.name} />
       <SectionHeading title={t('shopDetail.itemsHeading')} sub={t('shopDetail.itemsSub')} />
-      <ProductCardsGrid />
+      {inventory ? (
+        <div className="products">
+          {inventory.map((item) => {
+            const outOfStock = !item.inStock;
+            return (
+              <article className="product" key={item.id}>
+                <button className="product-image" onClick={() => setModal(item.name)}>
+                  <img src={photo(item.img, 350)} alt={item.name} />
+                  <span className="tiny-badge">
+                    {outOfStock ? 'Out of stock' : `${item.availableQty} left`}
+                  </span>
+                </button>
+                <small>{item.brand}</small>
+                <h3 onClick={() => setModal(item.name)}>{item.name}</h3>
+                <p>{item.size}</p>
+                <div style={{ display: 'flex', gap: '6px', margin: '6px 0 8px' }}>
+                  <button
+                    type="button"
+                    style={{
+                      background: '#f2f6ee',
+                      border: '1px solid #d8e5cb',
+                      color: '#285e3c',
+                      padding: '3px 7px',
+                      borderRadius: '4px',
+                      fontSize: '9.5px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                    onClick={() => setQualityModalProduct(item.name)}
+                  >
+                    🛡️ {t('common.quality')}
+                  </button>
+                </div>
+                <div className="product-bottom">
+                  <strong>{formatRupees(item.price)}</strong>
+                  <button
+                    className="add"
+                    disabled={outOfStock}
+                    onClick={() => add(item.name)}
+                    style={outOfStock ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+                  >
+                    {outOfStock ? 'Out' : cart[item.name] ? t('common.added', { count: cart[item.name] }) : t('common.add')}
+                    {!outOfStock && <Icon name="plus" size={14} />}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <ProductCardsGrid />
+      )}
     </>
   );
 }

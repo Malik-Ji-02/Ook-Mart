@@ -11,7 +11,7 @@ export function ProductCardsGrid({ limit }: { limit?: number }) {
   return (
     <div className="products">
       {displayed.map((p) => (
-        <article className="product" key={p.name}>
+        <article className="product" key={p.id || p.name}>
           <button
             className="product-image"
             onClick={() => {

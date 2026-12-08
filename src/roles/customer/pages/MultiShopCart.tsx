@@ -52,7 +52,7 @@ export default function MultiShopCart({
     if (!prod) return;
 
     const lineTotal = prod.price * qty;
-    const shopToAssign = (prod.shop_id ? shops.find((s) => s.id === prod.shop_id) : null) || defaultShop;
+    const shopToAssign = (prod.shopId ? shops.find((s) => s.id === prod.shopId) : null) || defaultShop;
 
     let group = shopGroups.find((g) => g.shop.id === shopToAssign.id);
     if (!group) {

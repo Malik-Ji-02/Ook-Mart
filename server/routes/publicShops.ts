@@ -1,0 +1,80 @@
+import { Router, type Request, type Response } from 'express';
+import { handleRouteError } from '../middleware/auth.js';
+import { readServiceAreaConfig, type ShopService } from '../services/shopService.js';
+
+function parseCoord(raw: unknown): number | undefined {
+  if (raw === undefined || raw === null || raw === '') return undefined;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+export function createPublicShopsRouter(shopService: ShopService, env: NodeJS.ProcessEnv = process.env): Router {
+  const router = Router();
+
+  router.get('/public/config', (_req: Request, res: Response) => {
+    const area = readServiceAreaConfig(env);
+    res.status(200).json({ success: true, data: { serviceArea: area } });
+  });
+
+  const handleListShops = async (req: Request, res: Response) => {
+    try {
+      const lat = parseCoord(req.query.lat);
+      const lng = parseCoord(req.query.lng);
+      const openOnly = req.query.openOnly === '1' || req.query.openOnly === 'true';
+      const filter = typeof req.query.filter === 'string' ? req.query.filter : undefined;
+      const q = typeof req.query.q === 'string' ? req.query.q : undefined;
+      const shops = await shopService.listPublicRetailShops({ lat, lng, openOnly, filter, q });
+      res.status(200).json({ success: true, shops, data: { shops } });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  };
+
+  router.get('/public/shops', handleListShops);
+  router.get('/shops', handleListShops);
+
+  const handleShopDetail = async (req: Request, res: Response) => {
+    try {
+      const shopId = String(req.params.shopId || '');
+      const lat = parseCoord(req.query.lat);
+      const lng = parseCoord(req.query.lng);
+      const detail = await shopService.getPublicRetailShopDetail(shopId, { lat, lng });
+      res.status(200).json({ success: true, data: detail });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  };
+
+  router.get('/public/shops/:shopId', handleShopDetail);
+  router.get('/shops/:shopId', handleShopDetail);
+
+  const handleShopInventory = async (req: Request, res: Response) => {
+    try {
+      const shopId = String(req.params.shopId || '');
+      const inventory = await shopService.listShopInventory(shopId, { publicOnly: true });
+      res.status(200).json({ success: true, items: inventory, data: { items: inventory } });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  };
+
+  router.get('/public/shops/:shopId/inventory', handleShopInventory);
+  router.get('/shops/:shopId/inventory', handleShopInventory);
+
+  const handleSearchProducts = async (req: Request, res: Response) => {
+    try {
+      const q = typeof req.query.q === 'string' ? req.query.q : typeof req.query.search === 'string' ? req.query.search : undefined;
+      const category = typeof req.query.category === 'string' ? req.query.category : undefined;
+      const limit = parseCoord(req.query.limit);
+      const products = await shopService.searchPublicRetailProducts({ q, category, limit });
+      res.status(200).json({ success: true, products, data: { products } });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  };
+
+  router.get('/public/search', handleSearchProducts);
+  router.get('/products', handleSearchProducts);
+
+  return router;
+}

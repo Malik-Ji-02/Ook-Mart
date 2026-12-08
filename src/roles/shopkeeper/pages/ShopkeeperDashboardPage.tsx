@@ -1,12 +1,15 @@
+import { useState } from 'react';
 import { useAppContext } from '../../../app/AppContext';
 import { useI18n } from '../../../i18n/I18nContext';
 import { Icon } from '../../../shared/Icon';
 import { ProductCardsGrid } from '../../../shared/ProductCardsGrid';
 import { SectionHeading } from '../../../shared/SectionHeading';
+import { ShopkeeperLiveControls } from '../components/ShopkeeperLiveControls';
 
 export function ShopkeeperDashboardPage() {
   const { role, setModal, notify } = useAppContext();
   const { t, formatRupees } = useI18n();
+  const [liveStoreName, setLiveStoreName] = useState<string | null>(null);
 
   // MOCK: replaced in WP-5 / WP-7b (live shop metrics and orders from backend)
   const metrics: Array<[string, string, string]> = [
@@ -21,11 +24,12 @@ export function ShopkeeperDashboardPage() {
   const recentAmounts = [845, 12450, 1320, 4580];
 
   const storeSubtitle =
-    role === 'shopkeeper'
-      ? 'Sharma General Store'
+    liveStoreName ||
+    (role === 'shopkeeper'
+      ? 'Verma Kirana & General Store'
       : role === 'wholesaler'
         ? 'Bharat Wholesale Traders'
-        : 'Prakash Foods Pvt. Ltd.';
+        : 'Prakash Foods Pvt. Ltd.');
 
   return (
     <>
@@ -73,6 +77,7 @@ export function ShopkeeperDashboardPage() {
       </div>
       <SectionHeading title={t('shopkeeper.catHeading')} sub={t('shopkeeper.catSub')} />
       <ProductCardsGrid />
+      <ShopkeeperLiveControls onStoreLoaded={setLiveStoreName} />
     </>
   );
 }

@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { getAccessToken } from '../../../app/authClient';
 import { CustomerLoyalty, customerStore } from '../../../data/customerStore';
+import { fetchMyCustomerTiersApi, type CustomerShopTierEntry } from '../../../data/shopDatabase';
 
 interface Props {
   onOpenQr: () => void;
@@ -17,6 +19,14 @@ const ALL_TIERS = [
 
 export default function CustomerLoyaltyView({ onOpenQr, notify }: Props) {
   const [loyalty, setLoyalty] = useState<CustomerLoyalty>(() => customerStore.getLoyalty());
+  const [shopTiers, setShopTiers] = useState<CustomerShopTierEntry[]>([]);
+
+  useEffect(() => {
+    if (!getAccessToken()) return;
+    fetchMyCustomerTiersApi()
+      .then((res) => setShopTiers(res.tiers || []))
+      .catch(() => {});
+  }, []);
 
   const progressPercent = Math.min(
     100,
@@ -120,6 +130,43 @@ export default function CustomerLoyaltyView({ onOpenQr, notify }: Props) {
           </div>
         </div>
       </div>
+
+      {/* Per-Shop Loyalty Tiers (Live from PostgreSQL) */}
+      {shopTiers.length > 0 && (
+        <div style={{ marginBottom: '26px' }}>
+          <strong style={{ fontSize: '13px', color: '#2b4d32', display: 'block', marginBottom: '10px' }}>
+            Your Loyalty Tiers by Local Shop
+          </strong>
+          <div style={{ display: 'grid', gap: '10px' }}>
+            {shopTiers.map((st) => (
+              <div
+                key={st.shopId}
+                style={{
+                  background: '#ffffff',
+                  border: '1.5px solid #d7e4ca',
+                  borderRadius: '12px',
+                  padding: '14px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '10px',
+                }}
+              >
+                <div>
+                  <strong style={{ fontSize: '13px', color: '#174026' }}>{st.shopName}</strong>
+                  <div style={{ fontSize: '11px', color: '#617258', marginTop: '2px' }}>
+                    {st.tierCode.toUpperCase()} tier · {(st.discBps / 100).toFixed(1)}% discount · Spent ₹{Math.round(st.totalSpendPaise / 100)}
+                    {st.isManualOvrd ? ' · Manual VIP Override' : ''}
+                  </div>
+                </div>
+                <span style={{ background: '#eaf4e1', color: '#265b38', fontWeight: 700, padding: '4px 10px', borderRadius: '12px', fontSize: '11px' }}>
+                  {st.pointsBal} pts
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* 5 Tier Ladder */}
       <div style={{ marginBottom: '28px' }}>

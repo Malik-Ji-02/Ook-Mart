@@ -21,7 +21,7 @@
         "db:verify:oracle": "tsx scripts/verify-oracle.ts",
         "test:db": "tsx --test tests/db/db.test.ts",
         "test:seed": "tsx --test tests/db/seed.test.ts",
-        "test:api": "tsx --test tests/api/*.test.ts",
+        "test:api": "tsx --test --test-concurrency=1 tests/api/*.test.ts",
         "test:i18n": "tsx --test tests/i18n/*.test.ts",
         "check:secrets": "tsx scripts/check-secrets.ts",
         "test:smoke": "playwright test",

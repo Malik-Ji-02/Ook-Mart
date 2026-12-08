@@ -1,0 +1,89 @@
+import { getAccessToken } from './authClient';
+
+export interface SseHandlers {
+  onShopStatus?: (payload: { shopId: string; isOpen: boolean; isDelivNow: boolean; minDelivFeePaise?: number; minOrderPaise?: number }) => void;
+  onInventoryUpdated?: (payload: { shopId: string; invItemId: string; stockQty: number; availableQty: number; sellPaise: number; mrpPaise: number; isActive: boolean }) => void;
+  onTierUpdated?: (payload: { shopId: string; custUserId: string; tierCode: string; isManualOvrd: boolean; ovrdReason?: string | null }) => void;
+  onPollTick?: () => void;
+}
+
+/**
+ * Subscribe to /api/events/stream with fetch Authorization header (never token-in-URL),
+ * falling back gracefully to a 30s polling interval when unauthenticated or disconnected.
+ */
+export function subscribeRealtimeEvents(handlers: SseHandlers): () => void {
+  let stopped = false;
+  let controller: AbortController | null = null;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const pollInterval = setInterval(() => {
+    if (!stopped) handlers.onPollTick?.();
+  }, 30_000);
+
+  const connect = async () => {
+    if (stopped) return;
+    const token = getAccessToken();
+    if (!token) return;
+
+    controller = new AbortController();
+    try {
+      const res = await fetch('/api/events/stream', {
+        headers: { Authorization: `Bearer ${token}` },
+        credentials: 'include',
+        signal: controller.signal,
+      });
+      if (!res.ok || !res.body) {
+        if (!stopped) retryTimer = setTimeout(connect, 10_000);
+        return;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (!stopped) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        let splitIdx = buffer.indexOf('\n\n');
+        while (splitIdx !== -1) {
+          const frame = buffer.slice(0, splitIdx);
+          buffer = buffer.slice(splitIdx + 2);
+          splitIdx = buffer.indexOf('\n\n');
+
+          let eventName = '';
+          const dataLines: string[] = [];
+          for (const line of frame.split('\n')) {
+            if (line.startsWith('event:')) eventName = line.slice(6).trim();
+            else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+          }
+          if (!eventName || dataLines.length === 0) continue;
+          try {
+            const payload = JSON.parse(dataLines.join('\n'));
+            if (eventName === 'shop.status') handlers.onShopStatus?.(payload);
+            else if (eventName === 'inventory.updated') handlers.onInventoryUpdated?.(payload);
+            else if (eventName === 'tier.updated') handlers.onTierUpdated?.(payload);
+          } catch {
+            // ignore malformed event payload
+          }
+        }
+      }
+    } catch {
+      // aborted or disconnected
+    }
+
+    if (!stopped) {
+      retryTimer = setTimeout(connect, 10_000);
+    }
+  };
+
+  void connect();
+
+  return () => {
+    stopped = true;
+    clearInterval(pollInterval);
+    if (retryTimer) clearTimeout(retryTimer);
+    controller?.abort();
+  };
+}

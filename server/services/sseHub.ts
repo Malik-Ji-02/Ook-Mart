@@ -1,0 +1,102 @@
+import type { Response } from 'express';
+import type { CanonicalRoleCode } from '../repositories/interfaces.js';
+
+export type SseEventType = 'shop.status' | 'inventory.updated' | 'tier.updated';
+
+export interface SseClient {
+  id: string;
+  userId: string;
+  activeRole: CanonicalRoleCode;
+  ownedShopIds: Set<string>;
+  res: Response;
+  heartbeatTimer: ReturnType<typeof setInterval>;
+}
+
+/**
+ * In-process SSE hub broadcasting scoped real-time updates to connected clients.
+ * For single-instance v1 deployments; replace with Redis Pub/Sub before multi-node scaleout.
+ */
+export class SseHub {
+  private readonly clients = new Map<string, SseClient>();
+  private nextId = 1;
+
+  register(params: {
+    userId: string;
+    activeRole: CanonicalRoleCode;
+    ownedShopIds: string[];
+    res: Response;
+  }): () => void {
+    const id = `sse-${this.nextId++}`;
+    const { res } = params;
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+    res.write(': connected\n\n');
+
+    const heartbeatTimer = setInterval(() => {
+      try {
+        res.write(': ping\n\n');
+      } catch {
+        cleanup();
+      }
+    }, 25_000);
+    if (typeof heartbeatTimer.unref === 'function') {
+      heartbeatTimer.unref();
+    }
+
+    const client: SseClient = {
+      id,
+      userId: params.userId,
+      activeRole: params.activeRole,
+      ownedShopIds: new Set(params.ownedShopIds),
+      res,
+      heartbeatTimer,
+    };
+    this.clients.set(id, client);
+
+    const cleanup = () => {
+      clearInterval(heartbeatTimer);
+      this.clients.delete(id);
+    };
+
+    res.on('close', cleanup);
+    return cleanup;
+  }
+
+  emitPublicRetail(event: 'shop.status' | 'inventory.updated', payload: Record<string, unknown>): void {
+    const line = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
+    for (const client of this.clients.values()) {
+      try {
+        client.res.write(line);
+      } catch {
+        // ignore broken pipe; close handler cleans up
+      }
+    }
+  }
+
+  emitTierUpdated(params: {
+    shopId: string;
+    custUserId: string;
+    payload: Record<string, unknown>;
+  }): void {
+    const line = `event: tier.updated\ndata: ${JSON.stringify(params.payload)}\n\n`;
+    for (const client of this.clients.values()) {
+      const isTargetCustomer = client.userId === params.custUserId;
+      const isShopOwner = client.ownedShopIds.has(params.shopId);
+      if (isTargetCustomer || isShopOwner || client.activeRole === 'admin') {
+        try {
+          client.res.write(line);
+        } catch {
+          // ignore broken pipe
+        }
+      }
+    }
+  }
+
+  clientCount(): number {
+    return this.clients.size;
+  }
+}

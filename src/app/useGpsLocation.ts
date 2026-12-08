@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
-import { defaultPanipatLocation, fetchShopsFromApi, type Shop } from '../data/shopDatabase';
+import {
+  defaultPanipatLocation,
+  fetchPublicConfigApi,
+  fetchShopsFromApi,
+  type ServiceAreaConfig,
+  type Shop,
+} from '../data/shopDatabase';
 
 export function useGpsLocation({
   setShops,
@@ -12,6 +18,14 @@ export function useGpsLocation({
   setModal: (m: string) => void;
   notify: (msg: string) => void;
 }) {
+  const [serviceArea, setServiceArea] = useState<ServiceAreaConfig>({
+    cityCode: 'panipat_in',
+    cityName: 'Panipat',
+    stateName: 'Haryana',
+    centerLat: defaultPanipatLocation.lat,
+    centerLng: defaultPanipatLocation.lng,
+    maxRadiusKm: 25,
+  });
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number }>(defaultPanipatLocation);
   const [liveCoords, setLiveCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
@@ -19,6 +33,16 @@ export function useGpsLocation({
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
   const [gpsLockTime, setGpsLockTime] = useState<string | null>(null);
   const [isGpsActive, setIsGpsActive] = useState<boolean>(false);
+
+  useEffect(() => {
+    fetchPublicConfigApi().then((cfg) => {
+      if (!cfg) return;
+      setServiceArea(cfg);
+      if (!isGpsActive) {
+        setUserLocation({ lat: cfg.centerLat, lng: cfg.centerLng });
+      }
+    });
+  }, []);
 
   async function updateLocationAndShops(
     coords: { lat: number; lng: number },
@@ -158,21 +182,24 @@ export function useGpsLocation({
         (err) => {
           setIsLocating(false);
           console.warn('Geolocation denied or unavailable:', err);
-          notify('GPS permission not available. Switched to Model Town, Panipat');
-          updateLocationAndShops(defaultPanipatLocation, 'Model Town, Panipat', 15, false);
+          const fallbackLabel = `${serviceArea.cityName}, ${serviceArea.stateName}`;
+          notify(`GPS permission not available. Switched to ${fallbackLabel}`);
+          updateLocationAndShops({ lat: serviceArea.centerLat, lng: serviceArea.centerLng }, fallbackLabel, 15, false);
           setModal('Delivery location');
         },
         { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 },
       );
     } else {
       setIsLocating(false);
-      notify('Geolocation not supported. Using Model Town, Panipat');
-      updateLocationAndShops(defaultPanipatLocation, 'Model Town, Panipat', 15, false);
+      const fallbackLabel = `${serviceArea.cityName}, ${serviceArea.stateName}`;
+      notify(`Geolocation not supported. Using ${fallbackLabel}`);
+      updateLocationAndShops({ lat: serviceArea.centerLat, lng: serviceArea.centerLng }, fallbackLabel, 15, false);
       setModal('Delivery location');
     }
   }
 
   return {
+    serviceArea,
     userLocation,
     liveCoords,
     isLocating,

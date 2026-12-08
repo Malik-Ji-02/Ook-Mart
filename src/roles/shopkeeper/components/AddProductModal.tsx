@@ -36,7 +36,6 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
           price: Number(price) || Number(mrp) || 95,
           mfgDate,
           category,
-          shop_id: 1,
         }),
       });
 

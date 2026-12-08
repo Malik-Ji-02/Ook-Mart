@@ -1,11 +1,16 @@
 export type Product = {
   id: string;
-  // TODO(WP-5): Stopgap optional shop_id on unified Product until WP-5 separates per-shop ShopInventory from GlobalCatalog.
-  shop_id?: number | string;
+  shopId?: string;
+  shopName?: string;
+  availableQty?: number;
+  inStock?: boolean;
   name: string;
   size: string;
   price: number;
   original_price?: number;
+  mrpPaise?: number;
+  sellPaise?: number;
+  catItemId?: string;
   img: string;
   brand: string;
   category: string;
@@ -28,6 +33,11 @@ export type Shop = {
   offer: string;
   badge: string;
   color: string;
+  isOpen?: boolean;
+  isDelivNow?: boolean;
+  ownDelivOnly?: boolean;
+  billCat?: 'local' | 'gst';
+  verifyState?: string;
   phone?: string;
   owner?: string;
   timing?: string;
