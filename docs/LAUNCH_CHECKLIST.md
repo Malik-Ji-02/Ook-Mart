@@ -58,3 +58,14 @@
 - [ ] Complete **Google Play Data Safety** form accurately declaring Google Mobile Ads SDK data (Approximate IP location, Advertising ID/App Set ID, App interactions, Diagnostics) + Location + Account deletion URL.
 - [ ] Complete **Apple App Store Privacy Nutrition Labels** + Info.plist usage descriptions (`NSLocationWhenInUseUsageDescription`, `NSCameraUsageDescription` for QR scanner, `NSUserTrackingUsageDescription` if ATT enabled).
 - [ ] Publish final **Privacy Policy** (including DPDP Act Data Fiduciary & Grievance Officer details + AdMob notice) and **Terms of Service** on a public HTTPS URL.
+
+## 9. Third-party runtime dependencies
+Network interception in Playwright (`tests/smoke/networkStubs.ts` under `--host-resolver-rules`) identified the following third-party external hosts contacted by the frontend at runtime:
+
+| Host | Runtime Purpose | Pre-Launch Action Required |
+| :--- | :--- | :--- |
+| `images.unsplash.com` | Demo shop banners & product thumbnail URLs (`photo()` helper / seed URLs) | Verify commercial/production licensing & Unsplash API guidelines/attribution, or replace with self-hosted / merchant-uploaded media in platform storage (**WP-5 / WP-6**). |
+| `fonts.googleapis.com` (+ `fonts.gstatic.com`) | Webfont stylesheets & font files (`DM Sans`, `Manrope`) | Verify production availability/privacy requirements (IP logging) or self-host WOFF2 font assets locally in the web/Capacitor bundle prior to launch. |
+| `a/b/c/d.basemaps.cartocdn.com` | CARTO Voyager raster map tiles rendered by Leaflet (`DriverRoutePage`) | Verify CARTO Basemaps terms of service for commercial mobile/web usage, required attribution strings, and rate/tile limits, or configure a contracted commercial tile provider (**WP-8**). |
+| `www.openstreetmap.org` (`export/embed.html`) | Embedded iframe map preview (`ShopMap` / Shop Detail view) | Verify OpenStreetMap Foundation tile/embed usage policy & required `© OpenStreetMap contributors` attribution before production release, or switch to an approved map SDK/tile plan (**WP-5 / WP-8**). |
+| `api.qrserver.com` | External QR code image generation for customer QR pass (`CustomerQrModal`) | Replace completely with server-issued opaque QR tokens rendered locally in-app without sending user identifiers to a third-party image service (**WP-3 / WP-7b**). |

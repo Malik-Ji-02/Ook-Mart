@@ -28,7 +28,10 @@ async function assertCleanErrors(pageErrors: string[], consoleErrors: string[]) 
 async function snap(page: Page, name: string) {
   await waitForStableUi(page);
   if (!name.includes('modal')) {
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(async () => {
+      window.scrollTo(0, 0);
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    });
   }
   const dumpDir = process.env.PW_DUMP_DIR;
   if (dumpDir) {
