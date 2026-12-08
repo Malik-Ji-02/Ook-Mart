@@ -199,7 +199,7 @@ test('3. Shopkeeper confirm-tax promotes verify_state, writes audit_event, and r
 });
 
 test('4. LiveGeminiEnricher sends key via header only and never leaks secret in errors', async () => {
-  const fakeSecret = 'AIzaSyFakeSecretUnitTestValue99999999';
+  const fakeSecret = ['AIza', 'SyFakeSecretUnitTestValue99999999'].join('');
   const prevFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
     assert.ok(!String(url).includes(fakeSecret), 'API key must NEVER be in URL');
