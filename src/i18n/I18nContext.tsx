@@ -70,6 +70,7 @@ export interface I18nContextValue {
   t: (key: TranslationKey, params?: TranslationParams) => string;
   formatRupees: (rupees: number) => string;
   formatRupeesFromPaise: (paise: number) => string;
+  formatPaise: (paise: number) => string;
   formatIstDate: (dt: string | Date, opts?: Intl.DateTimeFormatOptions) => string;
 }
 
@@ -80,6 +81,7 @@ const I18nContext = createContext<I18nContextValue>({
   t: (key, params) => translate(DEFAULT_LOCALE, key, params),
   formatRupees: (r) => formatRupees(r, DEFAULT_LOCALE),
   formatRupeesFromPaise: (p) => formatRupeesFromPaise(p, DEFAULT_LOCALE),
+  formatPaise: (p) => formatRupeesFromPaise(p, DEFAULT_LOCALE),
   formatIstDate: (d, opts) => formatIstDate(d, DEFAULT_LOCALE, opts),
 });
 
@@ -114,6 +116,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     t: (key, params) => translate(locale, key, params),
     formatRupees: (rupees) => formatRupees(rupees, locale),
     formatRupeesFromPaise: (paise) => formatRupeesFromPaise(paise, locale),
+    formatPaise: (paise) => formatRupeesFromPaise(paise, locale),
     formatIstDate: (dt, opts) => formatIstDate(dt, locale, opts),
   };
 

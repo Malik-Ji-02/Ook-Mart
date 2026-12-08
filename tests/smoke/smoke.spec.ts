@@ -500,4 +500,77 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });
+
+  test('WP-7b Shopkeeper POS w/ mocked scanner, incoming queue verify/reject, local QR & Hindi POS check', async ({ page }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+    const externalQrRequests: string[] = [];
+    page.on('request', (req) => {
+      if (req.url().includes('api.qrserver.com')) externalQrRequests.push(req.url());
+    });
+
+    // Verify customer QR modal renders local SVG offline with zero external requests
+    await page.goto('/#/customer/discover');
+    await page.getByRole('button', { name: 'Customer In-Store QR Pass' }).click();
+    await expect(page.locator('[data-qr-value] svg')).toBeVisible();
+    expect(externalQrRequests).toEqual([]);
+    await closeTopModal(page);
+
+    // Log in as Shopkeeper (Ramesh)
+    await switchRoleViaAccount(page, 'Shopkeeper');
+    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+
+    // Queue verify check: expand a submitted cart & verify
+    await expect(page.getByText(/Incoming Customer Carts \(\d+\)/i)).toBeVisible();
+    const verifyBtn = page.getByRole('button', { name: 'Verify Bill' }).first();
+    await expect(verifyBtn).toBeVisible({ timeout: 10000 });
+    await verifyBtn.click();
+    await expect(page.locator('.toast')).toContainText(/verified/i);
+
+    // Switch to POS Bill Builder & attach customer via mocked scanner hook
+    await page.getByRole('button', { name: 'POS Bill Builder' }).click();
+    await page.evaluate(() => {
+      (window as unknown as { __OOK_MOCK_SCAN__?: string }).__OOK_MOCK_SCAN__ = 'OOK-PASS:OOK-SEED-QR-001:CUSTOMER';
+    });
+    await page.getByRole('button', { name: /Scan Customer QR/i }).click();
+    await page.getByRole('button', { name: /Open Camera Scanner/i }).click();
+    await expect(page.getByText(/Customer: Ananya/i)).toBeVisible();
+
+    // Add inventory item -> confirm HSN inline if needed -> create verified bill & collect QR
+    const plusBtn = page.locator('button[aria-label^="Increase "]').first();
+    await plusBtn.click();
+    const confirmHsnQuick = page.getByRole('button', { name: /Confirm HSN\/GST Now/i }).first();
+    await page.waitForTimeout(300);
+    if (await confirmHsnQuick.isVisible().catch(() => false)) {
+      await confirmHsnQuick.click();
+      await page.waitForTimeout(300);
+    }
+
+    await expect(page.getByText(/Bill Total/i)).toBeVisible();
+    await page.getByRole('button', { name: /Create Verified Bill/i }).click();
+    await expect(page.getByText(/Incoming Customer Carts \(\d+\)/i)).toBeVisible();
+
+    // Queue reject w/ reason check
+    const manageBtns = page.getByRole('button', { name: 'Manage' });
+    if ((await manageBtns.count()) > 0) {
+      await manageBtns.first().click();
+      await page.getByPlaceholder(/Reason for rejection/i).fill('Out of stock test');
+      await page.getByRole('button', { name: /Reject Cart/i }).click();
+      await expect(page.locator('.toast')).toContainText(/rejected/i);
+    }
+
+    // Hindi layout check on Shopkeeper POS
+    await page.goto('/#/shopkeeper/account');
+    await page.locator('.dp-lang-btn').click();
+    await page.goto('/#/shopkeeper/dashboard');
+    await page.getByRole('button', { name: /POS बिल बिल्डर/i }).click();
+    await expect(page.getByText(/वॉक-इन POS बिल बिल्डर/)).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(2);
+
+    // Restore EN cleanly
+    await page.goto('/#/shopkeeper/account');
+    await page.locator('.dp-lang-btn').click();
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
 });

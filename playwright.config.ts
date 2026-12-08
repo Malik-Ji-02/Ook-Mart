@@ -63,6 +63,7 @@ export default defineConfig({
       ALLOW_DEV_SEED: 'true',
       ALLOW_DEV_AUTH: 'true',
       LEGACY_API_ENABLED: 'true',
+      GLOBAL_RATE_LIMIT_MAX: '2000',
       SQLITE_PATH: process.env.SQLITE_PATH || '',
     },
   },

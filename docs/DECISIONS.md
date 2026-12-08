@@ -99,3 +99,16 @@
 ### D-7a.3: Delivery Taxability & V1 Same-State Delivery Restriction (`CA review required`)
 - **Decision**: Restrict v1 customer delivery orders to the shop's own `state_code` (cross-state B2C retail delivery blocked in v1), add configurable per-shop `deliv_gst_bps` defaulting to `0` (`0%`), and mark both **delivery-fee GST rate/sac rules** and **inter-state B2C delivery rules** `CA review required` in `docs/PLAN.md`.
 - **Why**: Delivery fee taxability in hyperlocal commerce depends on composite-supply vs standalone SAC rules under GST law; defaulting to `0` while keeping the column configurable prevents false tax claims without blocking future CA-approved updates.
+
+
+## WP-7b: Shopkeeper POS, Local QR & Barcode Scanner Decisions
+
+### D-7b.1: Capacitor 8 Scanner Plugin & Offline Local QR Libraries
+- **Decision**:
+  1. **QR Code Generation**: Use local `qrcode` npm package (`LocalQrCode.tsx` SVG renderer) for all customer QR passes (`CustomerQrModal`) and shop payment QRs, completely eliminating `https://api.qrserver.com`.
+  2. **Camera Scanning**: Pair `@capacitor-mlkit/barcode-scanning@^8` (Capawesome ML Kit plugin compatible with installed `@capacitor/core ^8.6.0`) on Capacitor native builds with Web `getUserMedia` + `BarcodeDetector` / `jsqr` canvas decoder on web, plus an always-available manual input fallback (QR token, 10-digit mobile, or barcode EAN).
+- **Alternatives considered**:
+  - `@capacitor/barcode-scanner` (`3.x` supports Capacitor 8, while `4.x+` requires Capacitor 9 -> `@capacitor-mlkit/barcode-scanning@8` provides cleaner maintained Cap 8 bindings).
+  - Keeping external `api.qrserver.com` (rejected: leaks tokens to third-party host and fails offline).
+- **Sources**: `@capacitor-mlkit/barcode-scanning` npmjs & `@capacitor/barcode-scanner` Capacitor 8 compatibility docs (`capacitorjs.com`, verified Dec 2026 via web search).
+- **Untested Notice**: Web camera/mocked scanner and manual fallback are covered by automated UI tests; **native Android/iOS camera scanning is untested on physical device hardware**.

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getAccessToken } from '../../../app/authClient';
 import { useAppContext } from '../../../app/AppContext';
 import { useI18n } from '../../../i18n/I18nContext';
+import { ShopkeeperUpiSettings } from './ShopkeeperUpiSettings';
 import {
   fetchShopCustomersApi,
   fetchShopInventoryApi,
@@ -172,6 +173,14 @@ export function ShopkeeperLiveControls({ onStoreLoaded }: { onStoreLoaded?: (sto
           </div>
         </div>
       </div>
+
+      <ShopkeeperUpiSettings
+        initialUpiVpa={shop.upiVpa || null}
+        initialDelivGstBps={Number(shop.delivGstBps || 0)}
+        onUpdated={() => {
+          void loadAll();
+        }}
+      />
 
       {/* Live Per-Shop Inventory Stock Controls */}
       <div style={{ background: '#ffffff', border: '1.5px solid #dce5cf', borderRadius: '14px', padding: '16px' }}>

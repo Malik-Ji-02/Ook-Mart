@@ -1,13 +1,48 @@
+import { useEffect, useState } from 'react';
+import { getAccessToken } from '../../../app/authClient';
 import { useAppContext } from '../../../app/AppContext';
+import { listShopBillsApi } from '../../../data/billingApi';
+import { fetchShopInventoryApi, fetchShopMeApi } from '../../../data/shopDatabase';
 import { useI18n } from '../../../i18n/I18nContext';
 import { Icon } from '../../../shared/Icon';
 
 export function ShopkeeperProfilePage() {
-  const { authName, go, setModal, logout, notify } = useAppContext();
-  const { locale, toggleLocale, t, formatRupees } = useI18n();
+  const { authName, go, setModal, logout, notify, isAuthenticated } = useAppContext();
+  const { locale, toggleLocale, t, formatPaise } = useI18n();
   const langName = locale === 'hi' ? t('lang.hindi') : t('lang.english');
+  const [storeName, setStoreName] = useState('Verma Kirana & General Store');
+  const [metaLine, setMetaLine] = useState('Panipat');
+  const [todaySalesPaise, setTodaySalesPaise] = useState(0);
+  const [activeCartCount, setActiveCartCount] = useState(0);
+  const [skuCount, setSkuCount] = useState(0);
 
-  // MOCK: replaced in WP-5 (merchant profile stats & GSTIN loaded from server)
+  useEffect(() => {
+    if (!getAccessToken()) return;
+    let cancelled = false;
+    Promise.all([fetchShopMeApi(), fetchShopInventoryApi(), listShopBillsApi()])
+      .then(([me, inv, bills]) => {
+        if (cancelled) return;
+        if (me.shop) {
+          setStoreName(me.shop.storeName);
+          const gstLabel = me.shop.gstinCode ? `GST: ${me.shop.gstinCode}` : 'Local Receipt Shop';
+          setMetaLine(`${me.shop.cityCode || 'Panipat'} · ${gstLabel}`);
+        }
+        setSkuCount(inv.items?.length || 0);
+        const active = (bills || []).filter((b) =>
+          b.billState === 'submitted' || b.billState === 'verified' || b.billState === 'payment_pending',
+        ).length;
+        const paidSum = (bills || [])
+          .filter((b) => b.billState === 'paid' || b.billState === 'closed')
+          .reduce((acc, b) => acc + b.totalPaise, 0);
+        setActiveCartCount(active);
+        setTodaySalesPaise(paidSum);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated]);
+
   return (
     <section className="merchant-profile">
       <div className="mp-hero-card">
@@ -15,14 +50,14 @@ export function ShopkeeperProfilePage() {
           <span className="mp-avatar">RS</span>
           <div className="mp-identity">
             <div className="mp-title-row">
-              <h1>{authName || 'Ramesh Sharma'}</h1>
+              <h1>{authName || 'Ramesh Testuser'}</h1>
               <span className="mp-verified-badge"><Icon name="shield" size={12} /> {t('shopProfile.verified')}</span>
             </div>
             <p className="mp-sub">
-              <span>🏪 Sharma General Store</span>
+              <span>🏪 {storeName}</span>
             </p>
             <div className="mp-hub-tag">
-              <Icon name="pin" size={12} /> Model Town, Panipat · GST: 06AAAAA0000A1Z5
+              <Icon name="pin" size={12} /> {metaLine}
             </div>
           </div>
         </div>
@@ -30,15 +65,15 @@ export function ShopkeeperProfilePage() {
 
       <div className="dp-scorecard">
         <div className="dp-score-item">
-          <div className="dp-score-val">{formatRupees(24580)}</div>
+          <div className="dp-score-val">{formatPaise(todaySalesPaise)}</div>
           <div className="dp-score-lbl">{t('shopProfile.todaySales')}</div>
         </div>
         <div className="dp-score-item">
-          <div className="dp-score-val">28</div>
+          <div className="dp-score-val">{activeCartCount}</div>
           <div className="dp-score-lbl">{t('shopProfile.activeOrders')}</div>
         </div>
         <div className="dp-score-item">
-          <div className="dp-score-val">342</div>
+          <div className="dp-score-val">{skuCount}</div>
           <div className="dp-score-lbl">{t('shopProfile.products')}</div>
         </div>
         <div className="dp-score-item">

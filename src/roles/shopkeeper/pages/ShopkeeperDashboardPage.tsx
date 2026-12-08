@@ -1,30 +1,96 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { getAccessToken } from '../../../app/authClient';
 import { useAppContext } from '../../../app/AppContext';
+import {
+  listShopBillsApi,
+  type BillDocDto,
+} from '../../../data/billingApi';
+import {
+  fetchShopInventoryApi,
+  fetchShopMeApi,
+  type ShopInventoryItemDto,
+} from '../../../data/shopDatabase';
 import { useI18n } from '../../../i18n/I18nContext';
 import { Icon } from '../../../shared/Icon';
 import { ProductCardsGrid } from '../../../shared/ProductCardsGrid';
 import { SectionHeading } from '../../../shared/SectionHeading';
+import { ShopkeeperCartQueue } from '../components/ShopkeeperCartQueue';
 import { ShopkeeperLiveControls } from '../components/ShopkeeperLiveControls';
+import { ShopkeeperPaymentModal } from '../components/ShopkeeperPaymentModal';
+import { ShopkeeperPosPanel } from '../components/ShopkeeperPosPanel';
+
+function isTodayIst(isoUtc: string | null): boolean {
+  if (!isoUtc) return false;
+  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' });
+  return fmt.format(new Date(isoUtc)) === fmt.format(new Date());
+}
 
 export function ShopkeeperDashboardPage() {
-  const { role, setModal, notify } = useAppContext();
-  const { t, formatRupees } = useI18n();
-  const [liveStoreName, setLiveStoreName] = useState<string | null>(null);
+  const { role, setModal, realtimeTick, isAuthenticated } = useAppContext();
+  const { t, formatPaise } = useI18n();
+  const [tab, setTab] = useState<'overview' | 'pos' | 'controls'>('overview');
+  const [shop, setShop] = useState<{
+    id: string;
+    storeName: string;
+    billCat: 'local' | 'gst';
+    minDelivFeePaise: number;
+    minOrderPaise: number;
+    upiVpa?: string | null;
+  } | null>(null);
+  const [inventory, setInventory] = useState<ShopInventoryItemDto[]>([]);
+  const [bills, setBills] = useState<BillDocDto[]>([]);
+  const [paymentBill, setPaymentBill] = useState<BillDocDto | null>(null);
 
-  // MOCK: replaced in WP-5 / WP-7b (live shop metrics and orders from backend)
+  const loadDashboard = async () => {
+    if (!getAccessToken()) return;
+    try {
+      const [meRes, invRes, billsRes] = await Promise.all([
+        fetchShopMeApi(),
+        fetchShopInventoryApi(),
+        listShopBillsApi(),
+      ]);
+      if (meRes.shop) setShop(meRes.shop);
+      setInventory(invRes.items || []);
+      setBills(billsRes || []);
+    } catch {
+      // Unowned/loading state shows honest empty metrics
+    }
+  };
+
+  useEffect(() => {
+    void loadDashboard();
+  }, [isAuthenticated, realtimeTick]);
+
+  const paidToday = useMemo(
+    () => bills.filter((b) => (b.billState === 'paid' || b.billState === 'closed') && isTodayIst(b.paidUtc || b.createdUtc)),
+    [bills],
+  );
+  const todaySalesPaise = useMemo(
+    () => paidToday.reduce((acc, b) => acc + b.totalPaise, 0),
+    [paidToday],
+  );
+  const pendingCarts = useMemo(
+    () => bills.filter((b) => b.billState === 'submitted' || b.billState === 'verified' || b.billState === 'payment_pending'),
+    [bills],
+  );
+  const lowStockCount = useMemo(
+    () => inventory.filter((it) => it.availableQty <= (it.lowThresh || 3)).length,
+    [inventory],
+  );
+
   const metrics: Array<[string, string, string]> = [
-    [t('shopkeeper.metricRevenue'), formatRupees(24580), t('shopkeeper.metricRevenueSub')],
-    [t('shopkeeper.metricActiveOrders'), '28', t('shopkeeper.metricActiveOrdersSub')],
-    [t('shopkeeper.metricInStock'), '342', t('shopkeeper.metricInStockSub')],
-    [t('shopkeeper.metricCustomers'), '186', t('shopkeeper.metricCustomersSub')],
+    [t('pos.metricPaidToday'), formatPaise(todaySalesPaise), t('pos.metricPaidBills', { count: paidToday.length })],
+    [t('pos.metricPendingCarts'), String(pendingCarts.length), t('pos.metricPendingSub')],
+    [t('pos.metricLowStock'), String(lowStockCount), t('pos.metricTotalSkus', { count: inventory.length })],
+    [
+      t('shopkeeper.metricInStock'),
+      String(inventory.filter((it) => it.inStock).length),
+      shop?.billCat === 'gst' ? t('pos.modeGst') : t('pos.modeLocal'),
+    ],
   ];
 
-  // MOCK: replaced in WP-7b
-  const recentOrders = ['Ananya Sharma', 'Sri Balaji Stores', 'Priya Nair', 'Aarav Patel'];
-  const recentAmounts = [845, 12450, 1320, 4580];
-
   const storeSubtitle =
-    liveStoreName ||
+    shop?.storeName ||
     (role === 'shopkeeper'
       ? 'Verma Kirana & General Store'
       : role === 'wholesaler'
@@ -43,6 +109,20 @@ export function ShopkeeperDashboardPage() {
           {t('shopkeeper.addProduct')} <Icon name="plus" size={17} />
         </button>
       </div>
+
+      {/* Mode Switch Tabs */}
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
+        <button type="button" className={tab === 'overview' ? 'primary' : 'outline'} onClick={() => setTab('overview')}>
+          {t('pos.tabOverview')}
+        </button>
+        <button type="button" className={tab === 'pos' ? 'primary' : 'outline'} onClick={() => setTab('pos')}>
+          {t('pos.tabBuilder')}
+        </button>
+        <button type="button" className={tab === 'controls' ? 'primary' : 'outline'} onClick={() => setTab('controls')}>
+          {t('pos.tabSettings')}
+        </button>
+      </div>
+
       <div className="metric-grid">
         {metrics.map(([a, b, c]) => (
           <div className="metric" key={a}>
@@ -53,31 +133,82 @@ export function ShopkeeperDashboardPage() {
           </div>
         ))}
       </div>
-      <SectionHeading title={t('shopkeeper.recentOrdersHeading')} sub={t('shopkeeper.recentOrdersSub')} />
-      <div className="data-table">
-        <div className="table-row table-head">
-          <span>{t('shopkeeper.colOrderCustomer')}</span>
-          <span>{t('shopkeeper.colAmount')}</span>
-          <span>{t('shopkeeper.colStatus')}</span>
-          <span>{t('shopkeeper.colAction')}</span>
-        </div>
-        {recentOrders.map((n, i) => (
-          <div className="table-row" key={n}>
-            <span>
-              <strong>#OOK-{1042 + i}</strong>
-              <small>{n}</small>
-            </span>
-            <span>{formatRupees(recentAmounts[i])}</span>
-            <span className="status"> {i === 0 ? t('shopkeeper.statusNew') : t('shopkeeper.statusProcessing')}</span>
-            <button className="text-button" onClick={() => notify(t('shopkeeper.markedReadyToast'))}>
-              {t('shopkeeper.markReady')} <Icon name="check" size={15} />
-            </button>
-          </div>
-        ))}
-      </div>
-      <SectionHeading title={t('shopkeeper.catHeading')} sub={t('shopkeeper.catSub')} />
-      <ProductCardsGrid />
-      <ShopkeeperLiveControls onStoreLoaded={setLiveStoreName} />
+
+      {tab === 'pos' && shop && (
+        <ShopkeeperPosPanel
+          shop={shop}
+          inventory={inventory}
+          onInventoryUpdated={() => {
+            void loadDashboard();
+          }}
+          onBillCreated={(bill, openQr) => {
+            void loadDashboard();
+            setTab('overview');
+            if (openQr) setPaymentBill(bill);
+          }}
+        />
+      )}
+
+      {tab === 'overview' && (
+        <>
+          <ShopkeeperCartQueue
+            bills={bills}
+            onRefresh={() => {
+              void loadDashboard();
+            }}
+            onOpenPayment={(bill) => setPaymentBill(bill)}
+          />
+
+          <SectionHeading title={t('shopkeeper.recentOrdersHeading')} sub={t('shopkeeper.recentOrdersSub')} />
+          {bills.length === 0 ? (
+            <div style={{ background: '#ffffff', border: '1px solid #dce5cf', borderRadius: '12px', padding: '16px', fontSize: '12.5px', color: '#5c6e53' }}>
+              {t('pos.recentBillsEmpty')}
+            </div>
+          ) : (
+            <div className="data-table">
+              <div className="table-row table-head">
+                <span>{t('shopkeeper.colOrderCustomer')}</span>
+                <span>{t('shopkeeper.colAmount')}</span>
+                <span>{t('shopkeeper.colStatus')}</span>
+                <span>{t('shopkeeper.colAction')}</span>
+              </div>
+              {bills.slice(0, 6).map((b) => (
+                <div className="table-row" key={b.id}>
+                  <span>
+                    <strong>{b.billNo || `#${b.id.slice(0, 8)}`}</strong>
+                    <small>{b.originKind === 'walk_in' ? 'Walk-in POS' : 'Customer Cart'}</small>
+                  </span>
+                  <span>{formatPaise(b.totalPaise)}</span>
+                  <span className="status">{b.billState}</span>
+                  {(b.billState === 'verified' || b.billState === 'payment_pending') ? (
+                    <button type="button" className="text-button" onClick={() => setPaymentBill(b)}>
+                      {t('pos.payQrBtn')}
+                    </button>
+                  ) : (
+                    <span style={{ fontSize: '11px', color: '#6b7a62' }}>{b.fulfillMode}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <SectionHeading title={t('shopkeeper.catHeading')} sub={t('shopkeeper.catSub')} />
+          <ProductCardsGrid />
+          <ShopkeeperLiveControls />
+        </>
+      )}
+
+      {tab === 'controls' && <ShopkeeperLiveControls />}
+
+      {paymentBill && (
+        <ShopkeeperPaymentModal
+          bill={paymentBill}
+          onClose={() => setPaymentBill(null)}
+          onPaid={() => {
+            void loadDashboard();
+          }}
+        />
+      )}
     </>
   );
 }
