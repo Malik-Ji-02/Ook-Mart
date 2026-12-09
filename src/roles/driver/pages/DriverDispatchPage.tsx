@@ -10,6 +10,7 @@ import {
   type DriverFeedDto,
 } from '../../../data/deliveryApi';
 import { useI18n } from '../../../i18n/I18nContext';
+import { useDriverForegroundTracking } from '../useDriverForegroundTracking';
 import { Icon } from '../../../shared/Icon';
 import { SectionHeading } from '../../../shared/SectionHeading';
 
@@ -76,8 +77,15 @@ export function DriverDispatchPage() {
     }
   }
 
+  const liveActiveJob = feed?.activeJobs.find((j) => j.delivState === 'assigned' || j.delivState === 'picked_up') ?? null;
   const completedCount = feed?.activeJobs.filter((j) => j.delivState === 'delivered').length ?? 0;
   const totalEarnedPaise = feed?.ledger.totalEarnedPaise ?? 0;
+
+  useDriverForegroundTracking(
+    liveActiveJob?.id ?? null,
+    liveActiveJob ? { lat: liveActiveJob.shopLat, lng: liveActiveJob.shopLng } : { lat: 29.3885, lng: 76.9652 },
+    Boolean(isAuthenticated && liveActiveJob),
+  );
 
   return (
     <div className="delivery-fleet-panel">
@@ -173,6 +181,23 @@ export function DriverDispatchPage() {
       )}
 
       <SectionHeading title={t('delivery.driverActiveTitle')} sub={t('delivery.prepaidNote')} />
+      {liveActiveJob && (
+        <div
+          data-testid="driver-wakelock-banner"
+          style={{
+            background: '#fff8e1',
+            border: '1.5px solid #f0c97a',
+            borderRadius: '10px',
+            padding: '10px 12px',
+            marginBottom: '12px',
+            fontSize: '12px',
+            color: '#754605',
+            fontWeight: 600,
+          }}
+        >
+          📍 {t('tracking.driverWakeBanner')}
+        </div>
+      )}
       {(feed?.activeJobs.length ?? 0) === 0 ? (
         <div className="delivery-order-card" style={{ color: '#68775e', fontSize: '13px' }}>
           {t('delivery.noActiveJobs')}

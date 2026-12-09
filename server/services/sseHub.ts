@@ -14,7 +14,8 @@ export type SseEventType =
   | 'driver.status'
   | 'delivery:offer'
   | 'delivery:updated'
-  | 'delivery:failed';
+  | 'delivery:failed'
+  | 'delivery:location';
 
 export interface SseClient {
   id: string;
@@ -149,7 +150,7 @@ export class SseHub {
   }
 
   emitDeliveryEvent(params: {
-    event: 'delivery:offer' | 'delivery:updated' | 'delivery:failed';
+    event: 'delivery:offer' | 'delivery:updated' | 'delivery:failed' | 'delivery:location';
     shopId: string;
     custUserId?: string | null;
     driverUserIds?: string[];

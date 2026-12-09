@@ -677,5 +677,9 @@
   "delivery.customerPinBanner": "Share 4-digit delivery PIN with rider at handoff: {{pin}}",
   "delivery.customerPinLocked": "PIN locked after 5 wrong attempts — shopkeeper intervention required.",
   "delivery.customerEtaLabel": "Estimated arrival: {{eta}}",
-  "delivery.cancelRefundPrompt": "Enter cancel reason & manual UPI refund ref (settled outside app):"
+  "delivery.cancelRefundPrompt": "Enter cancel reason & manual UPI refund ref (settled outside app):",
+  "tracking.driverWakeBanner": "Active delivery tracking: keep the app open & screen awake (background GPS is disabled in v1).",
+  "tracking.driverWakeStatus": "Foreground GPS active (screen awake)",
+  "tracking.liveDriverCoords": "Live Rider GPS: {{lat}}, {{lng}} · Updated {{time}}",
+  "tracking.waitingForDriverPing": "Waiting for rider's live foreground GPS signal…"
 }

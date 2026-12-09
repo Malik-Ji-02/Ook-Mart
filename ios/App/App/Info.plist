@@ -65,10 +65,8 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Ook Mart needs your location to calculate exact road distance and delivery estimates to Panipat grocery stores.</string>
+	<string>Ook Mart needs foreground location while the app is open to locate nearby shops and update active delivery tracking.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Ook Mart needs camera access to scan customer loyalty QR passes and product barcodes at checkout.</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Ook Mart needs your location to provide real-time distance and delivery tracking.</string>
 </dict>
 </plist>

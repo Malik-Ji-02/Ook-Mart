@@ -154,3 +154,13 @@
 ### D-8b.2: Ring Dispatch & Rule-Based `IEtaEstimator` (`dispatch_event` Telemetry)
 - **Decision**: Implemented `RuleBasedEtaEstimator` using vehicle-type speeds (`two_wheeler`: 22 km/h, `three_wheeler`: 18 km/h, `mini_van`: 20 km/h), preparation + buffer minutes, and automatic IST hourly calibration once `>= 30` completed platform jobs exist in `dispatch_event` / `delivery_job`. Every offer, response, ring widening, and actual completion duration is recorded in `dispatch_event` for future ML delivery prediction models; pre-assignment estimates show `"Within 1 day"` until a driver accepts.
 - **Why**: Avoids speculative AI claims when historical delivery telemetry is thin, while cleanly instrumenting training data from day one.
+
+## WP-8c: Live Tracking, Screen Wake Lock & Retention Purge Decisions
+
+### D-8c.1: Foreground-Only Screen Wake Lock (`@capacitor-community/keep-awake@8.0.1`) & Permission Strings
+- **Decision**: Checked `@capacitor-community/keep-awake@8.0.1` (`npm view` verified `peerDependencies: { "@capacitor/core": ">=8.0.0" }`, matching installed `@capacitor/core@^8.6.0`). Implemented unified `src/shared/wakeLock.ts` combining `KeepAwake.keepAwake()` / `allowSleep()` on Capacitor native with Web `navigator.wakeLock.request('screen')` on browsers, activated by `useDriverForegroundTracking` (7s default ping interval, configurable 5–10s) strictly while the driver holds an `assigned` or `picked_up` delivery job. Removed unused `NSLocationAlwaysAndWhenInUseUsageDescription` from `Info.plist`, keeping foreground-only `NSLocationWhenInUseUsageDescription` plus `ACCESS_FINE_LOCATION` + `WAKE_LOCK` in `AndroidManifest.xml`.
+- **Untested Notice**: Web foreground GPS loop, wake-lock lifecycle, and headless E2E simulation are verified; **physical Android/iOS wake-lock & GPS drain behavior is untested on device hardware**.
+
+### D-8c.2: Scoped `delivery:location` SSE, Speed Anomaly Audit & 30-Day Ping Purge
+- **Decision**: `POST /api/driver/location/ping` allows ONLY the assigned driver during `assigned` or `picked_up` states, enforces per-driver rate limiting (`DRIVER_PING_RATE_MAX`, default 30/min), validates coordinates and timestamps, logs `tracking.speed_anomaly` in `audit_event` whenever implied consecutive speed exceeds `140 km/h`, and broadcasts only the latest coordinates + last 20 trail points to the shop owner and bill customer via `delivery:location` (never exposed to `admin` routes or streams). `purgeOldDriverLocationPings` purges `driver_loc_ping` older than `DRIVER_PING_RETENTION_DAYS` (default 30) periodically in `DispatchSweeper`.
+- **Why**: Protects rider privacy off-shift and keeps database table size bounded without background native location daemons in v1.

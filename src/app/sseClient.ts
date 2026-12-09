@@ -5,7 +5,7 @@ export interface SseHandlers {
   onInventoryUpdated?: (payload: { shopId: string; invItemId: string; stockQty: number; availableQty: number; sellPaise: number; mrpPaise: number; isActive: boolean }) => void;
   onTierUpdated?: (payload: { shopId: string; custUserId: string; tierCode: string; isManualOvrd: boolean; ovrdReason?: string | null }) => void;
   onBillEvent?: (eventName: 'bill:submitted' | 'bill:updated' | 'bill:payment_pending' | 'bill:paid', payload: { billId?: string; shopId?: string; custUserId?: string; billState?: string }) => void;
-  onDeliveryEvent?: (eventName: 'delivery:offer' | 'delivery:updated' | 'delivery:failed', payload: { jobId?: string; billId?: string; shopId?: string; driverUserId?: string; state?: string }) => void;
+  onDeliveryEvent?: (eventName: 'delivery:offer' | 'delivery:updated' | 'delivery:failed' | 'delivery:location', payload: { jobId?: string; billId?: string; shopId?: string; driverUserId?: string; state?: string; latestLat?: number; latestLng?: number }) => void;
   onPollTick?: () => void;
 }
 
@@ -76,7 +76,8 @@ export function subscribeRealtimeEvents(handlers: SseHandlers): () => void {
             } else if (
               eventName === 'delivery:offer' ||
               eventName === 'delivery:updated' ||
-              eventName === 'delivery:failed'
+              eventName === 'delivery:failed' ||
+              eventName === 'delivery:location'
             ) {
               handlers.onDeliveryEvent?.(eventName, payload);
             }

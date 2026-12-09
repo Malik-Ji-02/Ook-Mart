@@ -13,6 +13,7 @@ import { customerStore } from '../../../data/customerStore';
 import { useAppContext } from '../../../app/AppContext';
 import { useI18n } from '../../../i18n/I18nContext';
 import { CustomerPaymentModal } from '../components/CustomerPaymentModal';
+import { CustomerTrackingMap } from '../components/CustomerTrackingMap';
 import { PaymentSuccessReceiptModal } from '../components/PaymentSuccessReceiptModal';
 
 interface Props {
@@ -283,6 +284,9 @@ export default function OrderHistoryView({ onReorder, notify }: Props) {
                   <div style={{ marginTop: '6px', color: '#9c2d21', fontWeight: 700 }}>
                     {t('delivery.customerPinLocked')}
                   </div>
+                )}
+                {(tracking.delivState === 'assigned' || tracking.delivState === 'picked_up') && (
+                  <CustomerTrackingMap tracking={tracking} />
                 )}
               </div>
             )}

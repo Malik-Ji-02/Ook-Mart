@@ -18,9 +18,9 @@
   - `OnboardingPortalPage`, `ShopOnboardingForm`, `DriverOnboardingForm`, `PrivateDocUploader`, `ApplicationStatusCard`
   - `AdminDashboardPage`, `AdminApplicationsPanel`, `AdminApplicationDetailModal`, `AdminModerationAndAuditPanel`
   - *(67 additional `onboarding.*` / `admin.*` / `nav.adminOverview` / `nav.partner` keys added in `en.json` / `hi.json`, marked needs native-speaker review)*
-- **Phase C Delivery & Dispatch (`WP-8b`)**:
-  - `ShopkeeperDeliveryPanel`, `DriverDispatchPage`, `DriverEarningsPage`, `DriverWalletAndDocs`, `OrderHistoryView` tracking box
-  - *(28 `delivery.*` EN/HI keys added in `en.json` / `hi.json`, marked needs native-speaker review)*
+- **Phase C Delivery & Dispatch (`WP-8b` + `WP-8c`)**:
+  - `ShopkeeperDeliveryPanel`, `DriverDispatchPage`, `DriverEarningsPage`, `DriverWalletAndDocs`, `OrderHistoryView` tracking box, `CustomerTrackingMap`
+  - *(28 `delivery.*` + 4 `tracking.*` EN/HI keys added in `en.json` / `hi.json`, marked needs native-speaker review)*
 - Add Product Modal (`AddProductModal` — form, barcode/unit/stock, candidate confirm & HSN/GST tax steps)
 
 ## 2. Still Un-Migrated Screens (Tracked for Upcoming Feature Work Packages)

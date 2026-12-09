@@ -15,6 +15,7 @@ import { AuthError } from '../otpService.js';
 import { decryptDeliveryPin } from './deliveryPin.js';
 import { readDispatchConfig } from './deliveryJobCreator.js';
 import { RuleBasedEtaEstimator } from './etaEstimator.js';
+import { getActiveTrackingTrail } from './locationTrackingService.js';
 
 export class DeliveryQueryService {
   private readonly etaEstimator: RuleBasedEtaEstimator;
@@ -155,20 +156,28 @@ export class DeliveryQueryService {
       .orderBy('l.created_utc', 'desc');
 
     return {
-      jobs: jobs.map((j) => ({
-        id: mapString(pickCol(j, 'id'), 'id'),
-        billId: mapString(pickCol(j, 'bill_id'), 'bill_id'),
-        billNo: mapOptionalString(pickCol(j, 'bill_no')),
-        totalPaise: mapMoney(pickCol(j, 'total_paise'), 'total_paise'),
-        delivMode: mapString(pickCol(j, 'deliv_mode'), 'deliv_mode'),
-        delivState: mapString(pickCol(j, 'deliv_state'), 'deliv_state'),
-        feePaise: mapMoney(pickCol(j, 'fee_paise'), 'fee_paise'),
-        dropAddr: mapString(pickCol(j, 'drop_addr'), 'drop_addr'),
-        driverName: mapOptionalString(pickCol(j, 'driver_name')),
-        driverVehReg: mapOptionalString(pickCol(j, 'veh_reg_no')),
-        codeLocked: mapFlag(pickCol(j, 'code_locked') ?? 0),
-        etaUtc: mapOptionalUtcIso(pickCol(j, 'eta_utc')),
-        maxDueUtc: mapOptionalUtcIso(pickCol(j, 'max_due_utc')),
+      jobs: await Promise.all(jobs.map(async (j) => {
+        const id = mapString(pickCol(j, 'id'), 'id');
+        const delivState = mapString(pickCol(j, 'deliv_state'), 'deliv_state');
+        const liveLocation = await getActiveTrackingTrail(this.db, id, delivState);
+        return {
+          id,
+          billId: mapString(pickCol(j, 'bill_id'), 'bill_id'),
+          billNo: mapOptionalString(pickCol(j, 'bill_no')),
+          totalPaise: mapMoney(pickCol(j, 'total_paise'), 'total_paise'),
+          delivMode: mapString(pickCol(j, 'deliv_mode'), 'deliv_mode'),
+          delivState,
+          feePaise: mapMoney(pickCol(j, 'fee_paise'), 'fee_paise'),
+          dropAddr: mapString(pickCol(j, 'drop_addr'), 'drop_addr'),
+          dropLat: mapNumber(pickCol(j, 'drop_lat'), 'drop_lat'),
+          dropLng: mapNumber(pickCol(j, 'drop_lng'), 'drop_lng'),
+          driverName: mapOptionalString(pickCol(j, 'driver_name')),
+          driverVehReg: mapOptionalString(pickCol(j, 'veh_reg_no')),
+          codeLocked: mapFlag(pickCol(j, 'code_locked') ?? 0),
+          etaUtc: mapOptionalUtcIso(pickCol(j, 'eta_utc')),
+          maxDueUtc: mapOptionalUtcIso(pickCol(j, 'max_due_utc')),
+          liveLocation,
+        };
       })),
       ledger: ledgerRows.map((l) => ({
         id: mapString(pickCol(l, 'id'), 'id'),
@@ -190,13 +199,23 @@ export class DeliveryQueryService {
       throw new AuthError(404, 'BILL_NOT_FOUND', 'Order not found.');
     }
     const job = await this.db('delivery_job as j')
+      .join('shop_store as s', 'j.shop_id', 's.id')
       .leftJoin('driver_profile as d', 'j.driver_id', 'd.id')
       .leftJoin('app_user as u', 'd.user_id', 'u.id')
-      .select('j.*', 'u.full_name as driver_name', 'd.veh_kind', 'd.veh_reg_no')
+      .select(
+        'j.*',
+        's.store_name',
+        's.lat_dec as shop_lat',
+        's.lng_dec as shop_lng',
+        'u.full_name as driver_name',
+        'd.veh_kind',
+        'd.veh_reg_no',
+      )
       .where('j.bill_id', cleanBillId)
       .first();
     if (!job) return null;
 
+    const jobId = mapString(pickCol(job, 'id'), 'id');
     const delivState = mapString(pickCol(job, 'deliv_state'), 'deliv_state');
     const delivMode = mapString(pickCol(job, 'deliv_mode'), 'deliv_mode');
     const etaLabel =
@@ -205,19 +224,26 @@ export class DeliveryQueryService {
         : (await this.etaEstimator.estimate({ distanceKm: 2.5, vehKind: mapOptionalString(pickCol(job, 'veh_kind')) })).label;
 
     const showPin = delivMode === 'platform' && (delivState === 'assigned' || delivState === 'picked_up');
+    const liveLocation = await getActiveTrackingTrail(this.db, jobId, delivState);
     return {
-      jobId: mapString(pickCol(job, 'id'), 'id'),
+      jobId,
       billId: cleanBillId,
       delivMode,
       delivState,
       etaLabel,
       etaUtc: mapOptionalUtcIso(pickCol(job, 'eta_utc')),
+      shopName: mapString(pickCol(job, 'store_name'), 'store_name'),
+      shopLat: mapNumber(pickCol(job, 'shop_lat'), 'shop_lat'),
+      shopLng: mapNumber(pickCol(job, 'shop_lng'), 'shop_lng'),
+      dropLat: mapNumber(pickCol(job, 'drop_lat'), 'drop_lat'),
+      dropLng: mapNumber(pickCol(job, 'drop_lng'), 'drop_lng'),
       driverName: mapOptionalString(pickCol(job, 'driver_name')),
       vehKind: mapOptionalString(pickCol(job, 'veh_kind')),
       vehRegNo: mapOptionalString(pickCol(job, 'veh_reg_no')),
       deliveryPin: showPin ? decryptDeliveryPin(mapOptionalString(pickCol(job, 'deliv_code_enc')), this.env) : null,
       codeLocked: mapFlag(pickCol(job, 'code_locked') ?? 0),
       dropAddr: mapString(pickCol(job, 'drop_addr'), 'drop_addr'),
+      liveLocation,
     };
   }
 }

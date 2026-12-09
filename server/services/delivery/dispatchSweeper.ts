@@ -4,6 +4,7 @@ import { mapOptionalUtcIso, mapString, newUuid, pickCol } from '../../db/rowMapp
 import type { SseHub } from '../sseHub.js';
 import { readDispatchConfig } from './deliveryJobCreator.js';
 import type { DispatchService } from './dispatchService.js';
+import { purgeOldDriverLocationPings } from './locationTrackingService.js';
 
 export async function sweepDispatchRingsAndFailures(
   db: Knex,
@@ -64,11 +65,18 @@ export async function sweepDispatchRingsAndFailures(
   return { widened, failed };
 }
 
-export function startDispatchSweeper(db: Knex, dispatch: DispatchService, sseHub?: SseHub, intervalMs = 30_000) {
+export function startDispatchSweeper(db: Knex, dispatch: DispatchService, sseHub?: SseHub, intervalMs = 30_000, env: NodeJS.ProcessEnv = process.env) {
+  let tick = 0;
   const timer = setInterval(() => {
-    sweepDispatchRingsAndFailures(db, dispatch, sseHub).catch((err) => {
+    tick += 1;
+    sweepDispatchRingsAndFailures(db, dispatch, sseHub, new Date(), env).catch((err) => {
       console.error('[dispatch-sweeper] error:', err instanceof Error ? err.message : err);
     });
+    if (tick % 20 === 0) {
+      purgeOldDriverLocationPings(db, new Date(), env).catch((err) => {
+        console.error('[ping-purge] error:', err instanceof Error ? err.message : err);
+      });
+    }
   }, intervalMs);
   if (typeof timer.unref === 'function') timer.unref();
   return timer;

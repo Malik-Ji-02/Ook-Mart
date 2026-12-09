@@ -66,6 +66,8 @@
 - [ ] Complete **Apple App Store Privacy Nutrition Labels** + Info.plist usage descriptions (`NSLocationWhenInUseUsageDescription`, `NSCameraUsageDescription` for QR scanner, `NSUserTrackingUsageDescription` if ATT enabled).
 - [ ] Publish final **Privacy Policy** (including DPDP Act Data Fiduciary & Grievance Officer details + AdMob notice) and **Terms of Service** on a public HTTPS URL.
 - [ ] **Native camera barcode & QR hardware test (`WP-7b`)**: `@capacitor-mlkit/barcode-scanning@^8` + Android/iOS permissions (`AndroidManifest.xml`, `Info.plist`) and web `getUserMedia`/`jsqr`/manual fallback are wired, and web/mocked scan paths are tested in E2E; **physical Android & iOS device camera scanning is untested and MUST be verified on hardware before store submission**.
+- [ ] **Native foreground GPS & screen wake-lock hardware test (`WP-8c`)**: `@capacitor-community/keep-awake@8.0.1` (`FLAG_KEEP_SCREEN_ON`) and foreground GPS (`NSLocationWhenInUseUsageDescription`, `ACCESS_FINE_LOCATION`) must be field-tested on Android & iOS hardware during an active delivery to confirm battery/thermals and OS wake retention.
+- [ ] **Map tile provider commercial license & terms (`WP-8c`)**: Confirm production `VITE_MAP_TILE_URL` & `VITE_MAP_TILE_ATTRIBUTION` comply with the chosen tile provider's (CARTO / OSM / contracted Mapbox or Stadia) commercial SLA and attribution rules prior to store launch.
 - [ ] **Native-speaker Hindi review**: Review all **536** Hindi UI strings in `src/i18n/hi.json` (tracked in [I18N_REVIEW.md](./I18N_REVIEW.md)) and localize remaining un-migrated screens (`Driver`, `Wholesaler`, secondary planner/loyalty views) before public launch.
 
 ## 9. Third-party runtime dependencies

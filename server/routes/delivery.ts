@@ -7,11 +7,13 @@ import {
 import type { DeliveryLifecycleService } from '../services/delivery/deliveryLifecycleService.js';
 import type { DeliveryQueryService } from '../services/delivery/deliveryQueryService.js';
 import type { DispatchService } from '../services/delivery/dispatchService.js';
+import type { LocationTrackingService } from '../services/delivery/locationTrackingService.js';
 
 export function createDeliveryRouter(
   dispatch: DispatchService,
   lifecycle: DeliveryLifecycleService,
   queries: DeliveryQueryService,
+  tracking: LocationTrackingService,
   auth: AuthMiddlewareSet,
 ): Router {
   const router = Router();
@@ -142,6 +144,22 @@ export function createDeliveryRouter(
         actorRole: 'driver',
         actorUserId: req.auth!.userId,
         pinCode: String(req.body?.code ?? ''),
+      });
+      res.json({ success: true, data });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  router.post('/driver/location/ping', auth.requireAuth, auth.requireRole('driver'), async (req: AuthenticatedRequest, res) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const data = await tracking.recordDriverPing({
+        driverUserId: req.auth!.userId,
+        jobId: String(body.jobId ?? ''),
+        lat: Number(body.lat),
+        lng: Number(body.lng),
+        timestampUtc: typeof body.timestampUtc === 'string' ? body.timestampUtc : undefined,
       });
       res.json({ success: true, data });
     } catch (err) {

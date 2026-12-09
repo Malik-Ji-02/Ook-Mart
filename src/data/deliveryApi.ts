@@ -72,6 +72,19 @@ export interface DriverFeedDto {
   };
 }
 
+export interface TrackingPointDto {
+  lat: number;
+  lng: number;
+  pingUtc: string;
+}
+
+export interface LiveTrackingDto {
+  latestLat: number;
+  latestLng: number;
+  lastPingUtc: string;
+  trail: TrackingPointDto[];
+}
+
 export interface ShopDeliveryJobDto {
   id: string;
   billId: string;
@@ -81,11 +94,14 @@ export interface ShopDeliveryJobDto {
   delivState: string;
   feePaise: number;
   dropAddr: string;
+  dropLat?: number;
+  dropLng?: number;
   driverName: string | null;
   driverVehReg: string | null;
   codeLocked: boolean;
   etaUtc: string | null;
   maxDueUtc: string | null;
+  liveLocation?: LiveTrackingDto | null;
 }
 
 export interface ShopDriverLedgerDto {
@@ -106,12 +122,18 @@ export interface CustomerDeliveryTrackingDto {
   delivState: string;
   etaLabel: string;
   etaUtc: string | null;
+  shopName: string;
+  shopLat: number;
+  shopLng: number;
+  dropLat: number;
+  dropLng: number;
   driverName: string | null;
   vehKind: string | null;
   vehRegNo: string | null;
   deliveryPin: string | null;
   codeLocked: boolean;
   dropAddr: string;
+  liveLocation: LiveTrackingDto | null;
 }
 
 export function fetchDriverDispatchApi(): Promise<DriverFeedDto> {
@@ -182,4 +204,17 @@ export function settleShopDriverLedgerApi(ledgerId: string, note?: string) {
 
 export function fetchCustomerDeliveryTrackingApi(billId: string): Promise<CustomerDeliveryTrackingDto | null> {
   return apiJson(`/api/me/deliveries/${encodeURIComponent(billId)}`);
+}
+
+export function sendDriverLocationPingApi(jobId: string, lat: number, lng: number, timestampUtc?: string): Promise<{
+  jobId: string;
+  pingUtc: string;
+  plausible: boolean;
+  speedKmph: number | null;
+  trail: TrackingPointDto[];
+}> {
+  return apiJson('/api/driver/location/ping', {
+    method: 'POST',
+    body: JSON.stringify({ jobId, lat, lng, timestampUtc }),
+  });
 }

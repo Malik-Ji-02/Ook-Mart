@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { RouteBottomSheet } from '../components/RouteBottomSheet';
 import { renderLeafletRoutes } from '../components/renderLeafletRoutes';
+import { MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from '../../../shared/mapTileConfig';
 import { DeliveryRouteItem, panipatDeliveries } from '../data/mockDeliveries';
 
 interface DriverRoutePageProps {
@@ -74,9 +75,10 @@ export function DriverRoutePage({
       attributionControl: false,
     });
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    L.tileLayer(MAP_TILE_URL, {
       maxZoom: 19,
       subdomains: 'abcd',
+      attribution: MAP_TILE_ATTRIBUTION,
     }).addTo(map);
 
     L.control.zoom({ position: 'topright' }).addTo(map);

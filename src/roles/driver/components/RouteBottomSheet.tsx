@@ -1,4 +1,5 @@
 import React from 'react';
+import { MAP_TILE_ATTRIBUTION } from '../../../shared/mapTileConfig';
 import { DeliveryRouteItem, panipatDeliveries } from '../data/mockDeliveries';
 
 interface Props {
@@ -174,6 +175,9 @@ export function RouteBottomSheet({
               <span className="claim-arrow">➔</span>
             </button>
           )}
+          <div style={{ fontSize: '9.5px', opacity: 0.72, textAlign: 'center', marginTop: '6px' }}>
+            {MAP_TILE_ATTRIBUTION}
+          </div>
         </div>
       </div>
     </section>

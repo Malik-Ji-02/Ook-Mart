@@ -877,7 +877,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await expect(trackBox).toBeVisible({ timeout: 10000 });
     await expect(trackBox).toContainText(/Share 4-digit delivery PIN with rider at handoff:/i);
     const pinText = (await trackBox.textContent()) || '';
-    const pinMatch = pinText.match(/(\d{4})\s*$/);
+    const pinMatch = pinText.match(/Share 4-digit delivery PIN with rider at handoff:\s*(\d{4})/i);
     expect(pinMatch).toBeTruthy();
     const deliveryPin = pinMatch![1];
 
@@ -900,6 +900,58 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     expect(hiOverflow).toBeLessThanOrEqual(2);
     await page.goto('/#/landing');
     await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
+
+  test('29. WP-8c Live tracking: foreground wake-lock banner & simulated driver moving on customer map', async ({ page, request }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+
+    // 1. Seed a freshly picked-up order on Vikas Driver (+919000000051) via API or use Karan Driver (+919000000056) on b11-paid-picked!
+    // Login as Karan (+919000000056) via dev login API for pinging, and verify banner on Driver UI!
+    const karanLogin = await request.post('/api/dev/login', { data: { role: 'driver', phone: '+919000000056' } });
+    expect(karanLogin.ok()).toBe(true);
+    const karanData = (await karanLogin.json()).data;
+    const karanFeedRes = await request.get('/api/driver/dispatch', { headers: { Authorization: `Bearer ${karanData.accessToken}` } });
+    const karanFeed = (await karanFeedRes.json()).data;
+    const activeJob = karanFeed.activeJobs.find((j: { delivState: string }) => j.delivState === 'picked_up');
+    expect(activeJob).toBeTruthy();
+
+    // Verify customer (Pooja / +919000000019) sees tracking map update live as driver moves across Panipat
+    const custLogin = await request.post('/api/dev/login', { data: { role: 'customer', phone: '+919000000019' } });
+    expect(custLogin.ok()).toBe(true);
+    const custData = (await custLogin.json()).data;
+
+    // Step A: Log in via UI as driver +919000000056 OTP -> foreground wake-lock banner & live GPS auto-ping active
+    await page.goto('/#/auth');
+    await page.locator('#auth-phone-input').fill('9000000056');
+    await page.getByRole('button', { name: /Send OTP Verification Code/i }).click();
+    await page.locator('#auth-otp-input').fill('123456');
+    await page.getByRole('button', { name: /Verify & Continue/i }).click();
+    await expect(page).toHaveURL(/#\/driver\/dispatch$/);
+    await expect(page.getByTestId('driver-wakelock-banner')).toBeVisible({ timeout: 10000 });
+
+    // Logout & log in as customer +919000000019 and open Orders -> verify CustomerTrackingMap shows live coords
+    await page.goto('/#/driver/account');
+    await page.locator('.dp-logout-btn').click();
+    await page.goto('/#/auth');
+    await page.locator('#auth-phone-input').fill('9000000019');
+    await page.getByRole('button', { name: /Send OTP Verification Code/i }).click();
+    await page.locator('#auth-otp-input').fill('123456');
+    await page.getByRole('button', { name: /Verify & Continue/i }).click();
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+    await page.goto('/#/customer/orders');
+    await expect(page.getByTestId('customer-tracking-map')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('customer-driver-marker-coords')).toContainText(/Live Rider GPS:/i);
+
+    // Step B: simulate driver moving to new coordinates -> SSE triggers CustomerTrackingMap update automatically
+    const ping2 = await request.post('/api/driver/location/ping', {
+      headers: { Authorization: `Bearer ${karanData.accessToken}` },
+      data: { jobId: activeJob.id, lat: 29.3935, lng: 76.9705 },
+    });
+    expect(ping2.ok()).toBe(true);
+    await expect(page.getByTestId('customer-driver-marker-coords')).toContainText('29.3935, 76.9705', { timeout: 10000 });
+    expect(custData.user.id).toBeTruthy();
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });

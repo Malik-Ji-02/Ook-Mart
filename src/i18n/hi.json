@@ -677,5 +677,9 @@
   "delivery.customerPinBanner": "डिलीवरी लेते समय राइडर को 4-अंकीय पिन बताएं: {{pin}}",
   "delivery.customerPinLocked": "5 गलत प्रयासों के बाद पिन लॉक — दुकानदार हस्तक्षेप आवश्यक।",
   "delivery.customerEtaLabel": "अनुमानित आगमन: {{eta}}",
-  "delivery.cancelRefundPrompt": "रद्द करने का कारण व मैनुअल UPI रिफ़ंड विवरण लिखें:"
+  "delivery.cancelRefundPrompt": "रद्द करने का कारण व मैनुअल UPI रिफ़ंड विवरण लिखें:",
+  "tracking.driverWakeBanner": "लाइव डिलीवरी ट्रैकिंग चालू है: ऐप खुला रखें और स्क्रीन ऑन रखें (v1 में बैकग्राउंड GPS बंद है)।",
+  "tracking.driverWakeStatus": "फ़ोरग्राउंड GPS सक्रिय (स्क्रीन चालू)",
+  "tracking.liveDriverCoords": "राइडर की लाइव लोकेशन: {{lat}}, {{lng}} · अपडेट {{time}}",
+  "tracking.waitingForDriverPing": "राइडर के लाइव फ़ोरग्राउंड GPS सिग्नल की प्रतीक्षा…"
 }
