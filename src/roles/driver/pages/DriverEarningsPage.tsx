@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { EarningsDaywiseSection } from '../components/EarningsDaywiseSection';
+import { useEffect, useState } from 'react';
+import { useAppContext } from '../../../app/AppContext';
+import { fetchDriverDispatchApi, type DriverFeedDto } from '../../../data/deliveryApi';
+import { useI18n } from '../../../i18n/I18nContext';
 import { EarningsIcon as Icon } from '../components/EarningsIcon';
-import { EarningsMonthlySection } from '../components/EarningsMonthlySection';
-import { buildPastDays } from '../data/mockEarnings';
 
 interface DriverEarningsProps {
   riderName: string;
@@ -14,73 +14,30 @@ interface DriverEarningsProps {
 
 export function DriverEarningsPage({
   riderName,
-  completedDeliveries,
   deliveryOnline,
-  notify,
   go,
 }: DriverEarningsProps) {
-  const [expandedDayId, setExpandedDayId] = useState<string | null>('day-0');
-  const [withdrawing, setWithdrawing] = useState(false);
-  const [customWithdrawDone, setCustomWithdrawDone] = useState(false);
+  const { isAuthenticated, realtimeTick } = useAppContext();
+  const { t, formatPaise, formatIstDate } = useI18n();
+  const [feed, setFeed] = useState<DriverFeedDto | null>(null);
 
-  // Dynamic Session Additions
-  const extraTrips = completedDeliveries.length;
-  const extraMoney = extraTrips * 45;
-  const extraTips = extraTrips * 15;
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    fetchDriverDispatchApi().then(setFeed).catch(() => {});
+  }, [isAuthenticated, realtimeTick]);
 
-  // MOCK: replaced in WP-8c (today & monthly payout totals from server)
-  const todayTotal = 1240 + extraMoney;
-  const todayTrips = 14 + extraTrips;
-  const todayBasePay = 840 + extraTrips * 30;
-  const todaySurge = 210;
-  const todayTips = 90 + extraTips;
-  const todayBonus = 100;
-  const todayTarget = 18;
-  const todayTargetPct = Math.min(100, Math.round((todayTrips / todayTarget) * 100));
-
-  const pastDays = buildPastDays(todayTotal, todayTrips, todayBasePay, todaySurge, todayTips, todayBonus);
-
-  const monthBaseTotal = 34850;
-  const monthTotal = monthBaseTotal + extraMoney;
-  const monthTrips = 438 + extraTrips;
-  const monthHours = '186.4 hrs';
-  const monthTips = 2640 + extraTips;
-  const monthSurgeAndBonus = 5820;
-  const monthAlreadySettled = 30300;
-  const availableToWithdraw = customWithdrawDone ? 0 : 4550 + extraMoney;
-
-  function handleInstantWithdraw() {
-    if (availableToWithdraw <= 0) {
-      notify('All available earnings have already been transferred to your linked bank account.');
-      return;
-    }
-    setWithdrawing(true);
-    setTimeout(() => {
-      setWithdrawing(false);
-      setCustomWithdrawDone(true);
-      notify(
-        `🎉 Instant Payout of ₹${availableToWithdraw.toLocaleString('en-IN')} sent to ${riderName}'s linked HDFC Bank A/c (•••• 4092) via IMPS!`
-      );
-    }, 900);
-  }
-
-  function handleDownloadStatement() {
-    notify('📄 Preparing October–November 2026 Earnings & TDS Statement PDF...');
-    setTimeout(() => {
-      notify('✅ Statement downloaded: OokMart_Partner_Earnings_OctNov2026.pdf');
-    }, 1200);
-  }
-
-  const maxDayVal = Math.max(...pastDays.map((d) => d.baseTotal));
+  const owedPaise = feed?.ledger.owedPaise ?? 0;
+  const settledPaise = feed?.ledger.settledPaise ?? 0;
+  const totalEarnedPaise = feed?.ledger.totalEarnedPaise ?? 0;
+  const rows = feed?.ledger.rows ?? [];
 
   return (
     <div className="delivery-earnings-page">
-      {/* SECTION 1: DAILY EARNINGS AT THE TOP */}
       <section className="earnings-top-section">
         <div className="earnings-hero-card">
           <div className="eh-kicker-row">
             <span className="eh-badge">
-              <Icon name="wallet" size={14} /> LIVE FLEET WALLET
+              <Icon name="wallet" size={14} /> LIVE DRIVER LEDGER
             </span>
             <span className={`eh-online-pill ${deliveryOnline ? 'online' : 'offline'}`}>
               <span className="eh-dot" />
@@ -91,137 +48,72 @@ export function DriverEarningsPage({
           <div className="eh-amount-block">
             <span className="eh-label">TODAY'S TOTAL EARNINGS</span>
             <div className="eh-value-wrap">
-              <span className="eh-currency">₹</span>
-              <h1 className="eh-amount">{todayTotal.toLocaleString('en-IN')}</h1>
+              <h1 className="eh-amount" style={{ fontSize: '32px' }}>{formatPaise(totalEarnedPaise)}</h1>
             </div>
-            <p className="eh-subtext">
-              Updated live from Panipat dispatch · {todayTrips} trips completed today
+            <p className="eh-sub">
+              {feed?.profile.fullName || riderName} · {rows.length} ledger entry(ies) · Settlements handled directly by shops outside app
             </p>
           </div>
 
-          <div className="eh-metrics-grid">
-            <div className="eh-metric-tile">
-              <div className="eh-tile-icon">
-                <Icon name="truck" size={15} />
-              </div>
-              <div className="eh-tile-content">
-                <strong>{todayTrips}</strong>
-                <small>Completed Trips</small>
-              </div>
+          <div className="dp-scorecard" style={{ marginTop: '14px' }}>
+            <div className="dp-score-item">
+              <div className="dp-score-val">{formatPaise(owedPaise)}</div>
+              <div className="dp-score-lbl">{t('delivery.ledgerOwed')}</div>
             </div>
-            <div className="eh-metric-tile">
-              <div className="eh-tile-icon">
-                <Icon name="clock" size={15} />
-              </div>
-              <div className="eh-tile-content">
-                <strong>5h 45m</strong>
-                <small>Online Hours</small>
-              </div>
+            <div className="dp-score-item">
+              <div className="dp-score-val">{formatPaise(settledPaise)}</div>
+              <div className="dp-score-lbl">{t('delivery.ledgerSettled')}</div>
             </div>
-            <div className="eh-metric-tile">
-              <div className="eh-tile-icon">
-                <Icon name="spark" size={15} />
-              </div>
-              <div className="eh-tile-content">
-                <strong>₹{todayTips}</strong>
-                <small>Direct Tips (100%)</small>
-              </div>
-            </div>
-          </div>
-
-          <div className="eh-breakdown-card">
-            <div className="eh-breakdown-head">
-              <span>Today's Earning Components</span>
-              <span className="eh-breakdown-total">₹{todayTotal}</span>
-            </div>
-            <div className="eh-breakdown-rows">
-              <div className="eh-breakdown-row">
-                <span>Base Delivery Fare ({todayTrips} orders)</span>
-                <strong>₹{todayBasePay}</strong>
-              </div>
-              <div className="eh-breakdown-row">
-                <span>Distance Surge & Fuel Allowance</span>
-                <strong>₹{todaySurge}</strong>
-              </div>
-              <div className="eh-breakdown-row">
-                <span>Customer Doorstep Tips (100% to you)</span>
-                <strong className="text-green">₹{todayTips}</strong>
-              </div>
-              <div className="eh-breakdown-row">
-                <span>Lunch Peak Multiplier Bonus</span>
-                <strong className="text-green">₹{todayBonus}</strong>
-              </div>
-            </div>
-          </div>
-
-          <div className="eh-target-box">
-            <div className="eh-target-head">
-              <div>
-                <strong>Daily Target: 18 Deliveries</strong>
-                <small>Unlock ₹200 evening peak incentive</small>
-              </div>
-              <span className="eh-target-pct">{todayTargetPct}%</span>
-            </div>
-            <div className="eh-progress-track">
-              <div className="eh-progress-fill" style={{ width: `${todayTargetPct}%` }} />
-            </div>
-            <div className="eh-target-footer">
-              <small>
-                {todayTrips >= todayTarget
-                  ? '🎉 Daily target achieved! ₹200 bonus credited.'
-                  : `Just ${todayTarget - todayTrips} more delivery to unlock ₹200 bonus!`}
-              </small>
-            </div>
-          </div>
-
-          <div className="eh-actions-bar">
-            <button
-              type="button"
-              className="eh-withdraw-btn"
-              disabled={withdrawing || availableToWithdraw <= 0}
-              onClick={handleInstantWithdraw}
-            >
-              <Icon name="bank" size={16} />
-              <span>
-                {withdrawing
-                  ? 'Processing Transfer...'
-                  : availableToWithdraw > 0
-                  ? `Instant Withdraw ₹${availableToWithdraw.toLocaleString('en-IN')}`
-                  : 'All Earnings Settled'}
-              </span>
-            </button>
-            <button
-              type="button"
-              className="eh-route-btn"
-              onClick={() => go('Route')}
-            >
-              <Icon name="truck" size={16} />
-              <span>Live Route Map</span>
-            </button>
           </div>
         </div>
       </section>
 
-      <EarningsDaywiseSection
-        pastDays={pastDays}
-        maxDayVal={maxDayVal}
-        expandedDayId={expandedDayId}
-        setExpandedDayId={setExpandedDayId}
-      />
+      <div className="dp-section-card" style={{ marginTop: '16px' }}>
+        <div className="dp-card-head">
+          <div className="dp-card-title">
+            <Icon name="chart" size={17} />
+            <span>{t('delivery.ledgerTitle')}</span>
+          </div>
+          <button type="button" className="outline" onClick={() => go('Discover')}>Dispatch Board</button>
+        </div>
 
-      <EarningsMonthlySection
-        monthTotal={monthTotal}
-        monthTrips={monthTrips}
-        monthHours={monthHours}
-        monthTips={monthTips}
-        monthSurgeAndBonus={monthSurgeAndBonus}
-        monthAlreadySettled={monthAlreadySettled}
-        availableToWithdraw={availableToWithdraw}
-        withdrawing={withdrawing}
-        onWithdraw={handleInstantWithdraw}
-        onDownloadStatement={handleDownloadStatement}
-        go={go}
-      />
+        {rows.length === 0 ? (
+          <p style={{ fontSize: '12.5px', color: '#68775e', margin: '10px 0' }}>
+            No completed platform delivery payouts yet.
+          </p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '10px' }}>
+            {rows.map((r) => (
+              <div
+                key={r.id}
+                style={{
+                  background: '#f8faf5',
+                  border: '1px solid #e1e7d8',
+                  borderRadius: '10px',
+                  padding: '10px 12px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  fontSize: '12.5px',
+                }}
+              >
+                <div>
+                  <strong>{r.storeName}</strong>
+                  <div style={{ fontSize: '11px', color: '#68775e' }}>
+                    {formatIstDate(r.createdUtc)} · {r.note || 'Platform payout'}
+                  </div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <strong>{formatPaise(r.amountPaise)}</strong>
+                  <div style={{ fontSize: '10.5px', color: r.ledgerState === 'settled' ? '#166534' : '#92400e', fontWeight: 700 }}>
+                    {r.ledgerState.toUpperCase()}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
   pickCol,
 } from '../../db/rowMapper.js';
 import type { SseHub } from '../sseHub.js';
+import { createDeliveryJobForPaidBill } from '../delivery/deliveryJobCreator.js';
 import { fetchBillDto, type BillDocDto } from './billPersistence.js';
 import {
   BillingRuleError,
@@ -219,6 +220,16 @@ export class BillPaymentService {
       const curState = mapString(pickCol(b, 'bill_state'), 'bill_state') as BillState;
       const totalPaise = mapMoney(pickCol(b, 'total_paise'), 'total_paise');
       const custUserId = mapOptionalString(pickCol(b, 'cust_user_id'));
+      const fulfillMode = mapString(pickCol(b, 'fulfill_mode'), 'fulfill_mode');
+      const billOrigin = mapOptionalString(pickCol(b, 'origin_kind')) || 'customer_cart';
+
+      if (params.method === 'cash' && fulfillMode === 'delivery' && billOrigin === 'customer_cart') {
+        throw new BillingRuleError(
+          400,
+          'COD_DISABLED_IN_V1',
+          'Cash on Delivery is disabled in v1; delivery orders must be prepaid via UPI.',
+        );
+      }
 
       // Strict idempotency: repeated confirm on already paid/closed bill returns existing bill without modifying stock/seq
       if (curState === 'paid' || curState === 'closed') {
@@ -307,6 +318,25 @@ export class BillPaymentService {
         payload_json: JSON.stringify({ billNo, method: params.method || 'upi_qr', totalPaise, utrRef: verifiedPay.utrRef }),
         created_utc: now,
       });
+
+      // Auto-create delivery job atomically when a delivery bill moves to paid
+      if (fulfillMode === 'delivery') {
+        const dropLatRaw = pickCol(b, 'drop_lat');
+        const dropLngRaw = pickCol(b, 'drop_lng');
+        await createDeliveryJobForPaidBill(
+          trx,
+          {
+            billId: cleanId,
+            shopId: billShopId,
+            custUserId,
+            feePaise: mapMoney(pickCol(b, 'deliv_fee_paise'), 'deliv_fee_paise'),
+            dropAddr: mapOptionalString(pickCol(b, 'drop_addr')),
+            dropLat: dropLatRaw !== null && dropLatRaw !== undefined ? Number(dropLatRaw) : null,
+            dropLng: dropLngRaw !== null && dropLngRaw !== undefined ? Number(dropLngRaw) : null,
+          },
+          { env: this.env, sseHub: this.sseHub, now },
+        );
+      }
 
       const dto = (await fetchBillDto(trx, cleanId))!;
       this.sseHub?.emitBillEvent({

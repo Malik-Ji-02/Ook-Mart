@@ -86,6 +86,7 @@ server/
 │   ├── authService.ts / otpService.ts / otpProvider.ts / tokenService.ts / rateLimiter.ts  # Auth, OTP, JWT/refresh rotation, rate limiting
 │   ├── shopService.ts / sseHub.ts / suggestionProvider.ts                                  # PG shop discovery, SSE hub, advisory tier suggestions
 │   ├── billing/                  # `moneyEngine.ts`, `stateMachine.ts`, `paymentProvider.ts`, `stockReservation.ts`, `billPersistence.ts`, `billService.ts`, `billPaymentService.ts`, `addressService.ts`
+│   ├── delivery/                 # `deliveryStateMachine.ts`, `deliveryPin.ts`, `etaEstimator.ts`, `deliveryJobCreator.ts`, `dispatchService.ts`, `deliveryLifecycleService.ts`, `deliveryQueryService.ts`, `dispatchSweeper.ts`
 │   ├── onboarding/               # `validators.ts`, `fileStorage.ts`, `onboardingStateMachine.ts`, `onboardingHelpers.ts`, `onboardingDocService.ts`, `onboardingService.ts`, `driverStatusService.ts`, `adminService.ts`, `adminActionService.ts`, `adminModerationService.ts`
 │   └── catalogNormalizer.ts / catalogMatcher.ts / enrichWorker.ts                          # Normalizer, barcode/normalized/token matcher, Mock/LiveGemini enrichment worker
 └── repositories/                 # Domain interfaces + BaseRepo, UserRepo, ShopRepo
@@ -95,12 +96,12 @@ scripts/
 └── seed/                         # Deterministic UUIDv5 seed modules
 
 tests/
-├── api/                          # Auth/RBAC (`auth.test.ts`), Shops/Tiers/SSE (`shops.test.ts`), Catalog/Enricher (`catalog.test.ts`), Billing (`billing.test.ts`), Onboarding/Admin (`onboardingAdmin.test.ts`)
+├── api/                          # Auth/RBAC (`auth.test.ts`), Shops/Tiers/SSE (`shops.test.ts`), Catalog/Enricher (`catalog.test.ts`), Billing (`billing.test.ts`), Onboarding/Admin (`onboardingAdmin.test.ts`), Delivery/Dispatch (`deliveryDispatch.test.ts`)
 ├── billing/                      # Integer money/GST property tests (`moneyEngine.test.ts`) & GST/local/WP-11 receipt tests (`receipt.test.ts`)
 ├── catalog/                      # 40+ Indian FMCG normalization & variant distinction tests (`normalizer.test.ts`)
-├── db/                           # Schema lint + 11 migrations + TZ/constraint checks (`db.test.ts`), WP-2 seed invariants (`seed.test.ts`)
+├── db/                           # Schema lint + 12 migrations + TZ/constraint checks (`db.test.ts`), WP-2 seed invariants (`seed.test.ts`)
 ├── i18n/                         # EN/HI parity, placeholder consistency, formatters (`i18n.test.ts`)
-└── smoke/                        # Isolated Playwright E2E + deterministic visual baselines (14 tests, 25 zero-mask snapshots)
+└── smoke/                        # Isolated Playwright E2E + deterministic visual baselines (16 tests, 25 zero-mask snapshots)
 ```
 
 ---

@@ -5,6 +5,10 @@ import {
   patchCustomerBillApi,
   type BillDocDto,
 } from '../../../data/billingApi';
+import {
+  fetchCustomerDeliveryTrackingApi,
+  type CustomerDeliveryTrackingDto,
+} from '../../../data/deliveryApi';
 import { customerStore } from '../../../data/customerStore';
 import { useAppContext } from '../../../app/AppContext';
 import { useI18n } from '../../../i18n/I18nContext';
@@ -40,6 +44,7 @@ export default function OrderHistoryView({ onReorder, notify }: Props) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [payingBill, setPayingBill] = useState<BillDocDto | null>(null);
   const [receiptBill, setReceiptBill] = useState<BillDocDto | null>(null);
+  const [tracking, setTracking] = useState<CustomerDeliveryTrackingDto | null>(null);
 
   const loadBills = useCallback(async () => {
     if (!isAuthenticated) return;
@@ -58,6 +63,14 @@ export default function OrderHistoryView({ onReorder, notify }: Props) {
   }, [loadBills, realtimeTick]);
 
   const selected = bills.find((b) => b.id === selectedId) ?? bills[0] ?? null;
+
+  useEffect(() => {
+    if (!isAuthenticated || !selected || selected.fulfillMode !== 'delivery' || !['paid', 'closed'].includes(selected.billState)) {
+      setTracking(null);
+      return;
+    }
+    fetchCustomerDeliveryTrackingApi(selected.id).then(setTracking).catch(() => setTracking(null));
+  }, [isAuthenticated, selected, realtimeTick]);
   const canCancel = Boolean(selected && ['draft', 'submitted', 'verified'].includes(selected.billState));
   const snap = selected?.needsCustAck ? parseSnapshot(selected.custSnapJson) : null;
 
@@ -244,6 +257,33 @@ export default function OrderHistoryView({ onReorder, notify }: Props) {
             {selected.billState === 'cancelled' && selected.cancelReason && (
               <div style={{ background: '#fdf0ee', border: '1px solid #ecc0b9', borderRadius: '9px', padding: '10px 12px', fontSize: '12px', color: '#9c2d21', marginBottom: '14px' }}>
                 {t('orders.cancelledReasonLabel', { reason: selected.cancelReason })}
+              </div>
+            )}
+
+            {tracking && (
+              <div
+                data-testid="customer-delivery-tracking-box"
+                style={{ background: '#edf5e8', border: '1px solid #cfe0bf', borderRadius: '10px', padding: '12px 14px', marginBottom: '14px', fontSize: '12px', color: '#1b4a2c' }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
+                  <span>Delivery Status: {tracking.delivState} ({tracking.delivMode})</span>
+                  <span>{t('delivery.customerEtaLabel', { eta: tracking.etaLabel })}</span>
+                </div>
+                {tracking.driverName && (
+                  <div style={{ marginTop: '4px' }}>
+                    Rider: <strong>{tracking.driverName}</strong> ({tracking.vehRegNo || tracking.vehKind || '—'})
+                  </div>
+                )}
+                {tracking.deliveryPin && (
+                  <div style={{ marginTop: '6px', fontWeight: 800, background: '#ffffff', padding: '6px 10px', borderRadius: '6px', display: 'inline-block' }}>
+                    {t('delivery.customerPinBanner', { pin: tracking.deliveryPin })}
+                  </div>
+                )}
+                {tracking.codeLocked && (
+                  <div style={{ marginTop: '6px', color: '#9c2d21', fontWeight: 700 }}>
+                    {t('delivery.customerPinLocked')}
+                  </div>
+                )}
               </div>
             )}
 

@@ -102,6 +102,7 @@ export function useAppEffects({
       onInventoryUpdated: () => refreshLiveCatalog(),
       onTierUpdated: () => setRealtimeTick((n) => n + 1),
       onBillEvent: () => setRealtimeTick((n) => n + 1),
+      onDeliveryEvent: () => setRealtimeTick((n) => n + 1),
       onPollTick: refreshLiveCatalog,
     });
     return unsubscribe;

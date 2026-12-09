@@ -146,3 +146,11 @@
 ### D-8a.4: Route-Scoped 8 MB JSON Upload Limit & Request-Time Driver Gating
 - **Decision**: Kept the global Express JSON body cap at `256kb` for all endpoints, bypassing global `express.json()` solely on `POST /api/onboarding/docs/upload` where a route-local `8mb` JSON parser decodes base64 payloads and enforces the strict `5 MB` binary limit (`MAX_UPLOAD_BYTES`) plus magic-byte verification. Driver online gating (`DriverStatusService`) computes document expiry dynamically against `NOW_UTC` on every request, backed by `sweepExpiredDrivers` on interval.
 - **Why**: Preserves tight DoS bounds on normal endpoints without introducing `multer` temporary disk buffers, and avoids stale cached document-status flags when a driver's DL/RC/insurance expires mid-day.
+
+### D-8b.1: 4-Digit Customer Delivery PIN Storage (`HMAC` + `AES-256-GCM`)
+- **Decision**: For platform driver deliveries, a random 4-digit delivery confirmation PIN is stored on `delivery_job` as both an HMAC-SHA256 hash (`deliv_code_hash`, checked constant-time on driver `POST /api/driver/jobs/:jobId/deliver` with a 5-attempt lockout requiring shop intervention) AND an AES-256-GCM ciphertext (`deliv_code_enc` keyed from `OTP_HMAC_SECRET`), decrypted exclusively for the owning customer on `GET /api/me/deliveries/:billId`.
+- **Why**: Raw 4-digit PINs never sit in plaintext in database dumps or logs, while customers can still view their handoff code without extra SMS round-trips.
+
+### D-8b.2: Ring Dispatch & Rule-Based `IEtaEstimator` (`dispatch_event` Telemetry)
+- **Decision**: Implemented `RuleBasedEtaEstimator` using vehicle-type speeds (`two_wheeler`: 22 km/h, `three_wheeler`: 18 km/h, `mini_van`: 20 km/h), preparation + buffer minutes, and automatic IST hourly calibration once `>= 30` completed platform jobs exist in `dispatch_event` / `delivery_job`. Every offer, response, ring widening, and actual completion duration is recorded in `dispatch_event` for future ML delivery prediction models; pre-assignment estimates show `"Within 1 day"` until a driver accepts.
+- **Why**: Avoids speculative AI claims when historical delivery telemetry is thin, while cleanly instrumenting training data from day one.

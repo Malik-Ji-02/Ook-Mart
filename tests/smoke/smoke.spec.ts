@@ -849,4 +849,58 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });
+
+  test('28. WP-8b Delivery dispatch E2E: shopkeeper panel -> driver accept -> pickup -> customer 4-digit PIN -> Hindi layout', async ({ page }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+
+    // 1. Shopkeeper views Deliveries tab & triggers broadcast on paid delivery job
+    await switchRoleViaAccount(page, 'Shopkeeper');
+    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+    await page.getByRole('button', { name: /Deliveries/i }).click();
+    await expect(page.getByTestId('shopkeeper-delivery-panel')).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: /^Broadcast to Drivers$/i }).first().click();
+    await expect(page.getByText(/Broadcast sent/i)).toBeVisible({ timeout: 10000 });
+
+    // 2. Driver sees offer & accepts it
+    await switchRoleViaAccount(page, 'Delivery Guy');
+    await expect(page).toHaveURL(/#\/driver\/dispatch$/);
+    await expect(page.getByText(/Incoming Delivery Offers/i)).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: /^Accept Job$/i }).first().click();
+    await expect(page.getByRole('button', { name: /^Confirm Pickup$/i }).first()).toBeVisible({ timeout: 10000 });
+
+    // 3. Customer opens Orders -> selects paid delivery bill -> sees live delivery status, ETA & 4-digit PIN
+    await switchRoleViaAccount(page, 'Customer');
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+    await page.goto('/#/customer/orders');
+    await page.locator('[data-testid^="customer-order-card-"]', { hasText: 'S12627/000001' }).first().click();
+    const trackBox = page.getByTestId('customer-delivery-tracking-box');
+    await expect(trackBox).toBeVisible({ timeout: 10000 });
+    await expect(trackBox).toContainText(/Share 4-digit delivery PIN with rider at handoff:/i);
+    const pinText = (await trackBox.textContent()) || '';
+    const pinMatch = pinText.match(/(\d{4})\s*$/);
+    expect(pinMatch).toBeTruthy();
+    const deliveryPin = pinMatch![1];
+
+    // 4. Driver marks picked up & completes delivery with customer PIN -> ledger increases
+    await switchRoleViaAccount(page, 'Delivery Guy');
+    await expect(page).toHaveURL(/#\/driver\/dispatch$/);
+    await page.getByRole('button', { name: /^Confirm Pickup$/i }).first().click();
+    const pinInput = page.getByPlaceholder(/4-Digit Customer Delivery PIN/i).first();
+    await expect(pinInput).toBeVisible({ timeout: 10000 });
+    await pinInput.fill(deliveryPin);
+    await page.getByRole('button', { name: /^Verify PIN & Complete$/i }).first().click();
+    await expect(page.getByText(/Delivery completed/i)).toBeVisible({ timeout: 10000 });
+
+    // 5. Switch to Hindi & verify Driver Dispatch layout (zero overflow, translated headings)
+    await page.goto('/#/landing');
+    await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
+    await page.goto('/#/driver/dispatch');
+    await expect(page.getByRole('heading', { name: /सक्रिय व हाल के ऑर्डर/i })).toBeVisible({ timeout: 10000 });
+    const hiOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(hiOverflow).toBeLessThanOrEqual(2);
+    await page.goto('/#/landing');
+    await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
 });

@@ -1,4 +1,5 @@
 import type { Knex } from 'knex';
+import { encryptDeliveryPin, hashDeliveryPin } from '../../server/services/delivery/deliveryPin.js';
 import { SeedCalculator } from './gstCalculator.js';
 import { seedTimestamp, uuidV5 } from './prng.js';
 import type { SeedEntitiesContext } from './seedTypes.js';
@@ -173,20 +174,57 @@ export async function seedBillsAndDeliveries(trx: Knex.Transaction, ctx: SeedEnt
     if (p.deliv) {
       const dJobId = uuidV5(`delivery_job:${billId}`);
       const drvId = p.deliv.driverIdx !== null ? ctx.driverProfileIds[p.deliv.driverIdx] : null;
+      const pinCode = '1234';
       await upsertByWhere(
         trx, 'delivery_job', { bill_id: billId }, dJobId,
         {
           bill_id: billId, shop_id: shop.id, driver_id: drvId, deliv_mode: p.deliv.mode,
           deliv_state: p.deliv.state, fee_paise: calc.delivFeePaise,
-          eta_utc: seedTimestamp(p.offsetMin + 30), max_due_utc: seedTimestamp(p.offsetMin + 1440),
+          eta_utc: seedTimestamp(p.offsetMin + 30),
+          max_due_utc: ['requested', 'broadcasting', 'assigned', 'picked_up'].includes(p.deliv.state) ? futureExp : seedTimestamp(p.offsetMin + 1440),
           drop_lat: Number((shop.lat + 0.004).toFixed(6)), drop_lng: Number((shop.lng + 0.003).toFixed(6)),
           drop_addr: `Seed Drop Address for ${p.key}`,
           assigned_utc: drvId ? seedTimestamp(p.offsetMin + 7) : null,
           picked_utc: p.deliv.state === 'picked_up' || p.deliv.state === 'delivered' ? seedTimestamp(p.offsetMin + 12) : null,
           delivered_utc: p.deliv.state === 'delivered' ? seedTimestamp(p.offsetMin + 24) : null,
+          deliv_code_hash: hashDeliveryPin(dJobId, pinCode),
+          deliv_code_enc: encryptDeliveryPin(pinCode),
+          ring_level: 0,
+          ring_exp_utc: p.deliv.state === 'broadcasting' ? futureExp : null,
         },
-        { driver_id: drvId, deliv_state: p.deliv.state },
+        {
+          driver_id: drvId,
+          deliv_state: p.deliv.state,
+          max_due_utc: ['requested', 'broadcasting', 'assigned', 'picked_up'].includes(p.deliv.state) ? futureExp : seedTimestamp(p.offsetMin + 1440),
+          deliv_code_hash: hashDeliveryPin(dJobId, pinCode),
+          deliv_code_enc: encryptDeliveryPin(pinCode),
+        },
       );
+
+      if (p.deliv.state === 'broadcasting') {
+        const offerDrvId = ctx.driverProfileIds[0];
+        await upsertByWhere(
+          trx, 'dispatch_offer', { job_id: dJobId, driver_id: offerDrvId }, uuidV5(`dispatch_offer:${dJobId}:${offerDrvId}`),
+          {
+            job_id: dJobId, driver_id: offerDrvId, offer_state: 'offered', ring_idx: 0,
+            dist_meters: 850, offered_utc: seedTimestamp(p.offsetMin + 5), expires_utc: futureExp, responded_utc: null,
+          },
+          { offer_state: 'offered', expires_utc: futureExp },
+        );
+      }
+
+      if (p.deliv.state === 'delivered' && drvId) {
+        await upsertByWhere(
+          trx, 'driver_ledger', { job_id: dJobId }, uuidV5(`driver_ledger:${dJobId}`),
+          {
+            job_id: dJobId, driver_id: drvId, shop_id: shop.id, amount_paise: calc.delivFeePaise,
+            ledger_state: 'owed', settled_utc: null, settled_by: null,
+            note: 'Seeded platform delivery payout (offline settlement)',
+            created_utc: seedTimestamp(p.offsetMin + 24),
+          },
+          { amount_paise: calc.delivFeePaise },
+        );
+      }
 
       if (drvId && (p.deliv.state === 'picked_up' || p.deliv.state === 'delivered')) {
         for (let ping = 0; ping < 3; ping++) {

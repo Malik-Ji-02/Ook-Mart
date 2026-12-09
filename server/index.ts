@@ -15,6 +15,7 @@ import { createAddressesRouter } from './routes/addresses.js';
 import { createBillsRouter } from './routes/bills.js';
 import { createCatalogRouter } from './routes/catalog.js';
 import { createCustomerTiersRouter } from './routes/customerTiers.js';
+import { createDeliveryRouter } from './routes/delivery.js';
 import { createDriverStatusRouter } from './routes/driverStatus.js';
 import { createEventsRouter } from './routes/events.js';
 import { createOnboardingRouter } from './routes/onboarding.js';
@@ -28,6 +29,10 @@ import { BillService } from './services/billing/billService.js';
 import { startReservationSweeper } from './services/billing/stockReservation.js';
 import { DbCatalogMatcher, type ICatalogMatcher } from './services/catalogMatcher.js';
 import { CatalogEnrichWorker, resolveCatalogEnricher, type ICatalogEnricher } from './services/enrichWorker.js';
+import { DeliveryLifecycleService } from './services/delivery/deliveryLifecycleService.js';
+import { DeliveryQueryService } from './services/delivery/deliveryQueryService.js';
+import { DispatchService } from './services/delivery/dispatchService.js';
+import { startDispatchSweeper } from './services/delivery/dispatchSweeper.js';
 import { AdminActionService } from './services/onboarding/adminActionService.js';
 import { AdminService } from './services/onboarding/adminService.js';
 import { DriverStatusService, startDriverExpirySweeper } from './services/onboarding/driverStatusService.js';
@@ -188,11 +193,15 @@ export function createApp(options: CreateAppOptions = {}) {
     const driverStatusService = new DriverStatusService(knexDb, sseHub);
     const adminService = new AdminService(knexDb, sseHub);
     const adminActionService = new AdminActionService(knexDb, sseHub);
+    const dispatchService = new DispatchService(knexDb, sseHub, env);
+    const deliveryLifecycleService = new DeliveryLifecycleService(knexDb, sseHub, env);
+    const deliveryQueryService = new DeliveryQueryService(knexDb, env);
     if (options.enableReservationSweeper ?? isEntrypoint) {
       startReservationSweeper(knexDb, sseHub, Number(env.RESV_SWEEP_MS) || 30_000);
     }
     if (options.enableDriverExpirySweeper ?? isEntrypoint) {
       startDriverExpirySweeper(knexDb, sseHub, Number(env.DRIVER_SWEEP_MS) || 60_000);
+      startDispatchSweeper(knexDb, dispatchService, sseHub, Number(env.DISPATCH_SWEEP_MS) || 30_000);
     }
 
     app.use('/api', createPublicShopsRouter(shopService, env));
@@ -200,6 +209,7 @@ export function createApp(options: CreateAppOptions = {}) {
     app.use('/api', createAuthRouter(authService, authMw, env));
     app.use('/api', createOnboardingRouter(onboardingService, onboardingDocService, authMw));
     app.use('/api', createDriverStatusRouter(driverStatusService, authMw));
+    app.use('/api', createDeliveryRouter(dispatchService, deliveryLifecycleService, deliveryQueryService, authMw));
     app.use('/api', createAdminRouter(adminService, adminActionService, authMw));
     app.use('/api', createRoleScopeRouter(knexDb, authMw));
     app.use('/api', createShopOwnerRouter(shopService, authMw, sseHub, suggestionProvider));

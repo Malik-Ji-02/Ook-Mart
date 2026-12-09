@@ -68,3 +68,9 @@
 2. Confirm the Aadhaar-free privacy notice is shown and no Aadhaar field exists. Click **Open a Retail Shop**, fill store/owner/address/pincode, click **Save Draft**, attach a valid PNG/JPG/PDF in step 2 (`Private Documents`), and click **Submit Application**. Verify `shopkeeper` role is not yet active until approved.
 3. Log in as **Admin** (`Vikram Admin Testuser` via Switch Account -> Admin -> `#/admin/overview`). Inspect the pending shop application, click **View Private File** to stream the authorized document, select billing mode (`Local` or `GST` with GSTIN), and click **Approve** (or test **Reject** / **Suspend** with mandatory note).
 4. Verify in **Catalog Reports** and **Audit Log** tabs that flagged catalog items can be promoted (`admin_verify`) and `doc.download` / approval events appear cleanly.
+
+## WP-8b: Delivery Dispatch, 4-Digit PIN & Driver Ledger
+1. Ensure a customer prepaid delivery order is marked **Paid** (via **Payment QR -> Payment Received**; confirm COD is not permitted for delivery in v1).
+2. As **Shopkeeper**, open the **Deliveries** tab on Dashboard -> click **Broadcast to Nearby Drivers** (or choose **Start Own Delivery** w/ custom ETA mins).
+3. Switch to **Delivery Partner** (`Vikas Driver Testuser`, `+919000000051`) on `/#/driver/dispatch` -> see the live **Incoming Delivery Offer** with distance and payout -> click **Accept Job** -> verify **Customer** (`My Orders`) now reveals the 4-digit delivery PIN & estimated ETA range (previously `"Within 1 day"`).
+4. As **Driver**, click **Mark Picked Up**, enter the customer's 4-digit PIN, and click **Complete Delivery (Verify PIN)** -> verify bill closes and **Earnings** (`/driver/earnings`) reflects an `OWED` ledger entry settled offline by the shopkeeper (**Shopkeeper -> Deliveries -> Mark Settled Offline**).

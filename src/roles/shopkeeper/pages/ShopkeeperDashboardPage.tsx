@@ -15,6 +15,7 @@ import { Icon } from '../../../shared/Icon';
 import { ProductCardsGrid } from '../../../shared/ProductCardsGrid';
 import { SectionHeading } from '../../../shared/SectionHeading';
 import { ShopkeeperCartQueue } from '../components/ShopkeeperCartQueue';
+import { ShopkeeperDeliveryPanel } from '../components/ShopkeeperDeliveryPanel';
 import { ShopkeeperLiveControls } from '../components/ShopkeeperLiveControls';
 import { ShopkeeperPaymentModal } from '../components/ShopkeeperPaymentModal';
 import { ShopkeeperPosPanel } from '../components/ShopkeeperPosPanel';
@@ -30,7 +31,7 @@ function isTodayIst(isoUtc: string | null): boolean {
 export function ShopkeeperDashboardPage() {
   const { role, setModal, realtimeTick, isAuthenticated, notify } = useAppContext();
   const { t, formatPaise } = useI18n();
-  const [tab, setTab] = useState<'overview' | 'pos' | 'ledger' | 'controls'>('overview');
+  const [tab, setTab] = useState<'overview' | 'pos' | 'deliveries' | 'ledger' | 'controls'>('overview');
   const [receiptBill, setReceiptBill] = useState<BillDocDto | null>(null);
   const [shop, setShop] = useState<{
     id: string;
@@ -124,6 +125,9 @@ export function ShopkeeperDashboardPage() {
         <button type="button" className={tab === 'ledger' ? 'primary' : 'outline'} onClick={() => setTab('ledger')}>
           {t('pos.tabLedger')}
         </button>
+        <button type="button" className={tab === 'deliveries' ? 'primary' : 'outline'} onClick={() => setTab('deliveries')}>
+          {t('nav.deliveries')}
+        </button>
         <button type="button" className={tab === 'controls' ? 'primary' : 'outline'} onClick={() => setTab('controls')}>
           {t('pos.tabSettings')}
         </button>
@@ -206,6 +210,10 @@ export function ShopkeeperDashboardPage() {
           <ProductCardsGrid />
           <ShopkeeperLiveControls />
         </>
+      )}
+
+      {tab === 'deliveries' && (
+        <ShopkeeperDeliveryPanel realtimeTick={realtimeTick} notify={notify} />
       )}
 
       {tab === 'ledger' && (

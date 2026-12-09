@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { useAppContext } from '../../../app/AppContext';
+import { fetchDriverDispatchApi, setDriverOnlineApi, type DriverFeedDto } from '../../../data/deliveryApi';
 import { Icon } from '../../../shared/Icon';
 import { DriverWalletAndDocs } from '../components/DriverWalletAndDocs';
 
@@ -7,14 +9,26 @@ export function DriverProfilePage() {
     authName,
     deliveryOnline,
     setDeliveryOnline,
-    completedDeliveries,
     go,
     setModal,
     logout,
     notify,
+    isAuthenticated,
+    realtimeTick,
   } = useAppContext();
-  // MOCK: replaced in WP-8 (driver vehicle profile loaded from server)
-  const authVehicle = 'Motorcycle (Hero Splendor HR-06)';
+  const [feed, setFeed] = useState<DriverFeedDto | null>(null);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    fetchDriverDispatchApi()
+      .then((res) => {
+        setFeed(res);
+        setDeliveryOnline(res.profile.isOnline);
+      })
+      .catch(() => {});
+  }, [isAuthenticated, realtimeTick, setDeliveryOnline]);
+
+  const completedCount = feed?.activeJobs.filter((j) => j.delivState === 'delivered').length ?? 0;
 
   return (
     <section className="delivery-profile">
@@ -57,10 +71,15 @@ export function DriverProfilePage() {
           <button
             type="button"
             className={`dp-duty-btn ${deliveryOnline ? 'online' : 'offline'}`}
-            onClick={() => {
+            onClick={async () => {
               const next = !deliveryOnline;
-              setDeliveryOnline(next);
-              notify(next ? '🟢 You are now Online & ready for deliveries!' : '⏸️ You went Offline. Have a good break!');
+              try {
+                await setDriverOnlineApi(next);
+                setDeliveryOnline(next);
+                notify(next ? 'You are now Online & ready for deliveries!' : 'You went Offline.');
+              } catch (err) {
+                notify(err instanceof Error ? err.message : 'Unable to change online status.');
+              }
             }}
           >
             {deliveryOnline ? 'GO OFFLINE' : 'GO ONLINE'}
@@ -81,22 +100,16 @@ export function DriverProfilePage() {
           <div className="dp-score-lbl">On-Time Rate</div>
         </div>
         <div className="dp-score-item">
-          <div className="dp-score-val">{14 + completedDeliveries.length}</div>
-          <div className="dp-score-lbl">Today's Drops</div>
+          <div className="dp-score-val">{completedCount}</div>
+          <div className="dp-score-lbl">Completed</div>
         </div>
         <div className="dp-score-item">
-          <div className="dp-score-val">842</div>
-          <div className="dp-score-lbl">All Deliveries</div>
+          <div className="dp-score-val">{feed?.offers.length ?? 0}</div>
+          <div className="dp-score-lbl">Open Offers</div>
         </div>
       </div>
 
-      <DriverWalletAndDocs
-        authName={authName}
-        authVehicle={authVehicle}
-        completedDeliveries={completedDeliveries}
-        go={go}
-        notify={notify}
-      />
+      <DriverWalletAndDocs feed={feed} go={go} />
 
       {/* 7. Rider Actions & Support Menu */}
       <div className="dp-menu-card">

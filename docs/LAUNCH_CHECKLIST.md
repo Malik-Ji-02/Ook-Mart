@@ -13,6 +13,7 @@
 
 ## 2. Payment Gateway KYC & Webhooks
 - [ ] **UPI Manual Confirmation vs Automated PG at Scale (`WP-7a`..`WP-7d`)**: v1 uses `ManualConfirmProvider` (merchant inspects UPI app/SMS and confirms with optional 12-digit UTR; `MockPaymentProvider` is dev-only). Before scaling beyond owner-verified manual QR, integrate a live UPI Payment Gateway (`WP-13+`) with HMAC webhook verification so bills confirm automatically without human reconciliation.
+- [ ] **Manual Refunds for Cancelled Paid Delivery Orders (`WP-8b`)**: In v1, cancelling a prepaid delivery job after `bill_state = 'paid'` requires the shopkeeper to refund the customer outside the app (via UPI/cash) and record a mandatory `refund_note` logged in `audit_event`. Define merchant SLA & customer dispute escalation procedures until automated PG refunds land in `WP-13+`.
 - [ ] Complete merchant/aggregator KYC for chosen gateway (e.g., Razorpay / Cashfree / PayU) — PAN, GSTIN, Bank Cancelled Cheque, Business Registration, Live Website/App Privacy & Refund Policy URLs.
 - [ ] Implement and verify HMAC webhook signature verification (`PaymentProvider` production adapter in `WP-13+`).
 - [ ] Verify settlement routing / sub-merchant split compliance (RBI Payment Aggregator guidelines) if platform collects funds on behalf of shops.

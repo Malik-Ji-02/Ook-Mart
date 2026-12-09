@@ -11,7 +11,10 @@ export type SseEventType =
   | 'bill:payment_pending'
   | 'bill:paid'
   | 'application.updated'
-  | 'driver.status';
+  | 'driver.status'
+  | 'delivery:offer'
+  | 'delivery:updated'
+  | 'delivery:failed';
 
 export interface SseClient {
   id: string;
@@ -136,6 +139,29 @@ export class SseHub {
     const line = `event: application.updated\ndata: ${JSON.stringify(payload)}\n\n`;
     for (const client of this.clients.values()) {
       if (client.userId === userId || client.activeRole === 'admin') {
+        try {
+          client.res.write(line);
+        } catch {
+          // ignore broken pipe
+        }
+      }
+    }
+  }
+
+  emitDeliveryEvent(params: {
+    event: 'delivery:offer' | 'delivery:updated' | 'delivery:failed';
+    shopId: string;
+    custUserId?: string | null;
+    driverUserIds?: string[];
+    payload: Record<string, unknown>;
+  }): void {
+    const line = `event: ${params.event}\ndata: ${JSON.stringify(params.payload)}\n\n`;
+    const drvSet = new Set(params.driverUserIds ?? []);
+    for (const client of this.clients.values()) {
+      const isShopOwner = client.ownedShopIds.has(params.shopId);
+      const isCustomer = Boolean(params.custUserId && client.userId === params.custUserId);
+      const isTargetDriver = drvSet.has(client.userId);
+      if (isShopOwner || isCustomer || isTargetDriver) {
         try {
           client.res.write(line);
         } catch {

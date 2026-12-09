@@ -31,14 +31,11 @@ Tracked across `src/`, `server/`, `scripts/`, and `docs/`, grouped by target wor
 
 ## Remaining Work Packages (`WP-8` .. `WP-10`)
 
-### WP-8a / WP-8b / WP-8c (Driver Onboarding, Dispatch & Live Tracking)
-- [AppContext.tsx:61](../src/app/AppContext.tsx#L61) — `// MOCK: replaced in WP-8a/8b (driver runtime state)`
-- [DriverWalletAndDocs.tsx:18](../src/roles/driver/components/DriverWalletAndDocs.tsx#L18) — `// MOCK: replaced in WP-8a / WP-8c (verified KYC docs, wallet & shift prefs from server)`
-- [DriverProfilePage.tsx:16](../src/roles/driver/pages/DriverProfilePage.tsx#L16) — `// MOCK: replaced in WP-8 (driver vehicle profile loaded from server)`
-- [mockDeliveries.ts:22](../src/roles/driver/data/mockDeliveries.ts#L22) — `// MOCK: replaced in WP-8b (live delivery jobs assigned via dispatch API)`
-- [DriverDispatchPage.tsx:21](../src/roles/driver/pages/DriverDispatchPage.tsx#L21) — `// MOCK: replaced in WP-8b (live dispatch drops, earnings & assigned orders from server)`
-- [mockEarnings.ts:25](../src/roles/driver/data/mockEarnings.ts#L25) — `// MOCK: replaced in WP-8c (daywise earnings ledger from server)`
-- [DriverEarningsPage.tsx:31](../src/roles/driver/pages/DriverEarningsPage.tsx#L31) — `// MOCK: replaced in WP-8c (today & monthly payout totals from server)`
+### WP-8a / WP-8b (Driver Onboarding, Dispatch & Delivery Ledger — Completed in WP-8a/WP-8b)
+- Replaced driver profile/docs & Aadhaar mock strings in [DriverWalletAndDocs.tsx](../src/roles/driver/components/DriverWalletAndDocs.tsx), [DriverProfilePage.tsx](../src/roles/driver/pages/DriverProfilePage.tsx), [DriverDispatchPage.tsx](../src/roles/driver/pages/DriverDispatchPage.tsx), and [DriverEarningsPage.tsx](../src/roles/driver/pages/DriverEarningsPage.tsx) with live `/api/driver/dispatch`, `/api/driver/status`, and `driver_ledger` endpoints (`mockEarnings.ts` is no longer imported by `DriverEarningsPage`).
+
+### WP-8c (Driver Foreground GPS & Customer Live Tracking Map)
+- [mockDeliveries.ts:22](../src/roles/driver/data/mockDeliveries.ts#L22) — retained only for `DriverRoutePage` Leaflet sample path until **WP-8c** / **WP-10** live map integration.
 
 ### WP-9 (Wholesalers & B2B Restocking)
 - [WholesalerDashboardPage.tsx:9,17](../src/roles/wholesaler/pages/WholesalerDashboardPage.tsx) — `// MOCK: replaced in WP-9 (B2B wholesale metrics and restock requests from backend)`

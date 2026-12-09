@@ -1,32 +1,93 @@
+import { useCallback, useEffect, useState } from 'react';
 import { useAppContext } from '../../../app/AppContext';
+import {
+  acceptDriverOfferApi,
+  declineDriverOfferApi,
+  deliverDriverJobApi,
+  fetchDriverDispatchApi,
+  pickupDriverJobApi,
+  setDriverOnlineApi,
+  type DriverFeedDto,
+} from '../../../data/deliveryApi';
+import { useI18n } from '../../../i18n/I18nContext';
 import { Icon } from '../../../shared/Icon';
 import { SectionHeading } from '../../../shared/SectionHeading';
 
 export function DriverDispatchPage() {
   const {
     authName,
-    userLocation,
     deliveryOnline,
     setDeliveryOnline,
-    pickedUpDeliveries,
-    setPickedUpDeliveries,
-    completedDeliveries,
-    setCompletedDeliveries,
     setActiveDeliveryId,
     setModal,
     notify,
     go,
+    realtimeTick,
+    isAuthenticated,
   } = useAppContext();
+  const { t, formatPaise } = useI18n();
 
-  // MOCK: replaced in WP-8b (live dispatch drops, earnings & assigned orders from server)
-  const authVehicle = 'Motorcycle (Hero Splendor HR-06)';
+  const [feed, setFeed] = useState<DriverFeedDto | null>(null);
+  const [pinByJob, setPinByJob] = useState<Record<string, string>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const loadFeed = useCallback(async () => {
+    if (!isAuthenticated) return;
+    try {
+      const res = await fetchDriverDispatchApi();
+      setFeed(res);
+      setDeliveryOnline(res.profile.isOnline);
+      const liveJob = res.activeJobs.find((j) => j.delivState === 'assigned' || j.delivState === 'picked_up');
+      setActiveDeliveryId(liveJob ? liveJob.id : null);
+    } catch {
+      // silent fallback
+    }
+  }, [isAuthenticated, setDeliveryOnline, setActiveDeliveryId]);
+
+  useEffect(() => {
+    void loadFeed();
+  }, [loadFeed, realtimeTick]);
+
+  async function toggleOnline() {
+    setBusyId('online');
+    try {
+      const next = !deliveryOnline;
+      await setDriverOnlineApi(next);
+      setDeliveryOnline(next);
+      notify(next ? 'You are now online & accepting orders!' : 'You are now offline');
+      await loadFeed();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to update duty status.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function runJobAction(jobId: string, fn: () => Promise<unknown>, successMsg: string) {
+    setBusyId(jobId);
+    try {
+      await fn();
+      notify(successMsg);
+      await loadFeed();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Action failed.');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const completedCount = feed?.activeJobs.filter((j) => j.delivState === 'delivered').length ?? 0;
+  const totalEarnedPaise = feed?.ledger.totalEarnedPaise ?? 0;
+
   return (
     <div className="delivery-fleet-panel">
       <div className="page-heading">
         <div>
           <div className="eyebrow">OOK MART DELIVERY FLEET</div>
           <h1>Fleet Dispatch & Active Orders</h1>
-          <p>Delivery Partner: {authName || 'Vikas Kumar'} · Panipat Fleet</p>
+          <p>
+            Delivery Partner: {feed?.profile.fullName || authName || 'Driver'} · {feed?.profile.vehKind || 'two_wheeler'} ({feed?.profile.vehRegNo || '—'})
+          </p>
         </div>
         <button className="primary" onClick={() => go('Route')}>
           <Icon name="ruler" size={16} /> View Full Route Map (Live)
@@ -38,15 +99,19 @@ export function DriverDispatchPage() {
           <span className={`fleet-online-dot ${deliveryOnline ? 'active' : ''}`} />
           <div>
             <strong>{deliveryOnline ? 'Online & Available for Orders' : 'Offline'}</strong>
-            <small>{deliveryOnline ? 'Receiving deliveries in Model Town & Sector 11' : 'Tap to go online'}</small>
+            <small>
+              {feed && !feed.profile.eligible
+                ? `Gating blocker: ${feed.profile.blockers.join(', ')}`
+                : deliveryOnline
+                  ? 'Receiving nearby dispatch offers'
+                  : t('delivery.driverOfflineBanner')}
+            </small>
           </div>
         </div>
         <button
           className="fleet-toggle-btn"
-          onClick={() => {
-            setDeliveryOnline(!deliveryOnline);
-            notify(deliveryOnline ? 'You are now offline' : 'You are now online & accepting orders!');
-          }}
+          disabled={busyId === 'online'}
+          onClick={() => { void toggleOnline(); }}
         >
           {deliveryOnline ? 'GO OFFLINE' : 'GO ONLINE'}
         </button>
@@ -54,8 +119,8 @@ export function DriverDispatchPage() {
 
       <div className="fleet-stat-strip">
         <div className="fleet-stat-card">
-          <span>Today's Drops</span>
-          <strong>{14 + completedDeliveries.length}</strong>
+          <span>Completed</span>
+          <strong>{completedCount}</strong>
         </div>
         <div
           className="fleet-stat-card"
@@ -64,168 +129,118 @@ export function DriverDispatchPage() {
           title="View detailed daywise and monthly earnings"
         >
           <span>Earnings ➜</span>
-          <strong>₹{1240 + completedDeliveries.length * 45}</strong>
+          <strong>{formatPaise(totalEarnedPaise)}</strong>
         </div>
         <div className="fleet-stat-card">
-          <span>Rating</span>
-          <strong>4.9 ★</strong>
+          <span>{t('delivery.ledgerOwed')}</span>
+          <strong>{formatPaise(feed?.ledger.owedPaise ?? 0)}</strong>
         </div>
       </div>
 
-      <SectionHeading
-        title="Assigned Orders for Delivery"
-        sub="Pick up from shops and drop to customer doorstep"
-      />
+      {(feed?.offers.length ?? 0) > 0 && (
+        <>
+          <SectionHeading title={t('delivery.driverOffersTitle')} sub={t('delivery.prepaidNote')} />
+          {feed!.offers.map((offer) => (
+            <div className="delivery-order-card" key={offer.jobId} data-testid={`driver-offer-${offer.jobId}`}>
+              <div className="doc-top">
+                <div>
+                  <strong>{offer.billNo || `#${offer.jobId.slice(0, 8)}`} · {offer.storeName}</strong>
+                  <small style={{ display: 'block', color: '#7d8f71', fontSize: '10.5px' }}>
+                    {offer.distKm} km · {offer.shopAddr} → {offer.dropAddr}
+                  </small>
+                </div>
+                <span className="doc-payout" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>+{formatPaise(offer.payoutPaise)}</span>
+              </div>
+              <div className="doc-actions" style={{ marginTop: '8px' }}>
+                <button
+                  className="primary"
+                  disabled={busyId === offer.jobId}
+                  onClick={() => { void runJobAction(offer.jobId, () => acceptDriverOfferApi(offer.jobId), 'Job accepted! Head to store pickup.'); }}
+                >
+                  {t('delivery.acceptOfferBtn')}
+                </button>
+                <button
+                  className="outline"
+                  disabled={busyId === offer.jobId}
+                  onClick={() => { void runJobAction(offer.jobId, () => declineDriverOfferApi(offer.jobId), 'Offer declined.'); }}
+                >
+                  {t('delivery.declineOfferBtn')}
+                </button>
+              </div>
+            </div>
+          ))}
+        </>
+      )}
 
-      <div className="delivery-order-card">
-        <div className="doc-top">
-          <div>
-            <strong>Order #OOK-1042</strong>
-            <small style={{ display: 'block', color: '#7d8f71', fontSize: '10px' }}>
-              4 items · Total ₹450 (Prepaid UPI)
-            </small>
-          </div>
-          <span className="doc-payout">+ ₹45 Payout</span>
+      <SectionHeading title={t('delivery.driverActiveTitle')} sub={t('delivery.prepaidNote')} />
+      {(feed?.activeJobs.length ?? 0) === 0 ? (
+        <div className="delivery-order-card" style={{ color: '#68775e', fontSize: '13px' }}>
+          {t('delivery.noActiveJobs')}
         </div>
-        <div className="doc-route">
-          <div className="doc-point pickup">
-            <Icon name="shop" size={16} />
-            <div>
-              <b>PICKUP: Sharma General Store</b>
-              <span style={{ display: 'block', fontSize: '9.5px', color: '#718365' }}>
-                Model Town, Panipat · 0.8 km from you
-              </span>
+      ) : (
+        feed!.activeJobs.map((job) => {
+          const pinVal = pinByJob[job.id] ?? '';
+          return (
+            <div className="delivery-order-card" key={job.id} data-testid={`driver-active-job-${job.id}`}>
+              <div className="doc-top">
+                <div>
+                  <strong>{job.billNo || `#${job.billId.slice(0, 8)}`} · {job.delivState}</strong>
+                  <small style={{ display: 'block', color: '#7d8f71', fontSize: '10.5px' }}>
+                    {t('delivery.prepaidNote')} · Order {formatPaise(job.totalPaise)}
+                  </small>
+                </div>
+                <span className="doc-payout" style={{ whiteSpace: 'nowrap', flexShrink: 0 }}>+{formatPaise(job.feePaise)}</span>
+              </div>
+              <div className="doc-route">
+                <div className="doc-point pickup">
+                  <Icon name="shop" size={16} />
+                  <div>
+                    <b>PICKUP: {job.storeName}</b>
+                    <span style={{ display: 'block', fontSize: '9.5px', color: '#718365' }}>{job.shopAddr}</span>
+                  </div>
+                </div>
+                <div className="doc-point drop">
+                  <Icon name="pin" size={16} />
+                  <div>
+                    <b>DROP: {job.dropAddr}</b>
+                  </div>
+                </div>
+              </div>
+              <div className="doc-actions" style={{ flexWrap: 'wrap', gap: '8px' }}>
+                {job.delivState === 'assigned' && (
+                  <button
+                    className="primary"
+                    disabled={busyId === job.id}
+                    onClick={() => { void runJobAction(job.id, () => pickupDriverJobApi(job.id), 'Marked picked up from store.'); }}
+                  >
+                    {t('delivery.markPickedUpBtn')}
+                  </button>
+                )}
+                {job.delivState === 'picked_up' && (
+                  <>
+                    <input
+                      type="text"
+                      maxLength={4}
+                      placeholder={t('delivery.enterPinLabel')}
+                      value={pinVal}
+                      onChange={(e) => setPinByJob((prev) => ({ ...prev, [job.id]: e.target.value.replace(/\D/g, '').slice(0, 4) }))}
+                      style={{ width: '170px', padding: '7px 10px', border: '1px solid #cbd5c0', borderRadius: '8px', fontSize: '12px' }}
+                    />
+                    <button
+                      className="primary"
+                      disabled={busyId === job.id || job.codeLocked}
+                      onClick={() => { void runJobAction(job.id, () => deliverDriverJobApi(job.id, pinVal), 'Delivery completed & added to payout ledger!'); }}
+                    >
+                      {t('delivery.completePinBtn')}
+                    </button>
+                  </>
+                )}
+                <button className="outline" onClick={() => setModal('Switch account')}>Switch role</button>
+              </div>
             </div>
-          </div>
-          <div className="doc-point drop">
-            <Icon name="pin" size={16} />
-            <div>
-              <b>DELIVER TO: Ananya Sharma</b>
-              <span style={{ display: 'block', fontSize: '9.5px', color: '#718365' }}>
-                House 42, Sector 11, Panipat · 1.8 km from shop
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="doc-actions">
-          <button
-            className="doc-btn route-map-btn"
-            onClick={() => {
-              setActiveDeliveryId('1042');
-              go('Route');
-              notify('🗺️ Order #OOK-1042 selected as Main Route (Green)!');
-            }}
-          >
-            🗺️ Follow Route (Green)
-          </button>
-          <a
-            className="doc-btn maps"
-            href={`https://www.google.com/maps/dir/?api=1&origin=${userLocation.lat},${userLocation.lng}&destination=29.3909,76.9635`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Icon name="navigation" size={14} /> GPS
-          </a>
-          <button
-            className="doc-btn status"
-            onClick={() => {
-              if (!pickedUpDeliveries.includes('1042')) {
-                setPickedUpDeliveries([...pickedUpDeliveries, '1042']);
-                notify('✓ Order #OOK-1042 marked as Picked Up from store!');
-              } else if (!completedDeliveries.includes('1042')) {
-                setCompletedDeliveries([...completedDeliveries, '1042']);
-                notify('🎉 Order #OOK-1042 delivered to Ananya Sharma! +₹45 credited.');
-              }
-            }}
-          >
-            <Icon name="check" size={14} />
-            {completedDeliveries.includes('1042')
-              ? 'Delivered ✓'
-              : pickedUpDeliveries.includes('1042')
-                ? 'Mark Delivered'
-                : 'Confirm Pickup'}
-          </button>
-        </div>
-      </div>
-
-      <div className="delivery-order-card">
-        <div className="doc-top">
-          <div>
-            <strong>Order #OOK-1045</strong>
-            <small style={{ display: 'block', color: '#7d8f71', fontSize: '10px' }}>
-              2 items · Total ₹290 (Cash on Delivery)
-            </small>
-          </div>
-          <span className="doc-payout">+ ₹55 Payout</span>
-        </div>
-        <div className="doc-route">
-          <div className="doc-point pickup">
-            <Icon name="shop" size={16} />
-            <div>
-              <b>PICKUP: Gupta Supermarket</b>
-              <span style={{ display: 'block', fontSize: '9.5px', color: '#718365' }}>
-                GT Road, Panipat · 1.4 km from you
-              </span>
-            </div>
-          </div>
-          <div className="doc-point drop">
-            <Icon name="pin" size={16} />
-            <div>
-              <b>DELIVER TO: Priya Nair</b>
-              <span style={{ display: 'block', fontSize: '9.5px', color: '#718365' }}>
-                Assandh Road, Panipat · 2.4 km from shop
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="doc-actions">
-          <button
-            className="doc-btn route-map-btn"
-            onClick={() => {
-              setActiveDeliveryId('1045');
-              go('Route');
-              notify('🗺️ Order #OOK-1045 selected as Main Route (Green)!');
-            }}
-          >
-            🗺️ Follow Route (Green)
-          </button>
-          <a
-            className="doc-btn maps"
-            href={`https://www.google.com/maps/dir/?api=1&origin=${userLocation.lat},${userLocation.lng}&destination=29.3980,76.9750`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Icon name="navigation" size={14} /> GPS
-          </a>
-          <button
-            className="doc-btn status"
-            onClick={() => {
-              if (!pickedUpDeliveries.includes('1045')) {
-                setPickedUpDeliveries([...pickedUpDeliveries, '1045']);
-                notify('✓ Order #OOK-1045 marked as Picked Up!');
-              } else if (!completedDeliveries.includes('1045')) {
-                setCompletedDeliveries([...completedDeliveries, '1045']);
-                notify('🎉 Order #OOK-1045 delivered! +₹55 credited.');
-              }
-            }}
-          >
-            <Icon name="check" size={14} />
-            {completedDeliveries.includes('1045')
-              ? 'Delivered ✓'
-              : pickedUpDeliveries.includes('1045')
-                ? 'Mark Delivered'
-                : 'Confirm Pickup'}
-          </button>
-        </div>
-      </div>
-
-      <div className="local-card" style={{ marginTop: '4px' }}>
-        <h4>Fleet Partner Vehicle</h4>
-        <p>Vehicle: <strong>{authVehicle}</strong> · Area: <strong>Model Town, Panipat</strong></p>
-        <button onClick={() => setModal('Switch account')}>
-          Switch role or account <Icon name="arrow" size={14} />
-        </button>
-      </div>
+          );
+        })
+      )}
     </div>
   );
 }
