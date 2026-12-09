@@ -16,7 +16,12 @@ export function MobileBottomNav() {
           ['wallet', 'Earnings', t('nav.earnings')],
           ['profile', 'Account', t('nav.profile')],
         ]
-      : role === 'shopkeeper' || role === 'wholesaler'
+      : role === 'admin'
+        ? [
+            ['chart', 'Admin', t('nav.adminOverview')],
+            ['shop', 'Onboarding', t('nav.partner')],
+          ]
+        : role === 'shopkeeper' || role === 'wholesaler'
         ? [
             ['chart', 'Discover', t('nav.dashboard')],
             ['bag', 'Discover', t('nav.orders')],

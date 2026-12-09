@@ -2,7 +2,7 @@ import type { Knex } from 'knex';
 import type { CanonicalRoleCode } from '../../server/repositories/interfaces.js';
 import type { SeedCatalogItem } from './catalogData.js';
 import { seedTimestamp, uuidV5 } from './prng.js';
-import { ensureRoleLink, upsertByWhere } from './upsertHelpers.js';
+import { ensurePendingRoleLink, ensureRoleLink, upsertByWhere } from './upsertHelpers.js';
 
 export interface SeedGeoCenter {
   lat: number;
@@ -62,6 +62,7 @@ export async function seedUser(
     emailAddr: string;
     cityCode: string;
     roles: CanonicalRoleCode[];
+    pendingRoles?: CanonicalRoleCode[];
     createdOffsetMin: number;
   },
 ): Promise<string> {
@@ -90,6 +91,11 @@ export async function seedUser(
   );
   for (const role of params.roles) {
     await ensureRoleLink(trx, id, role, ts);
+  }
+  for (const pRole of params.pendingRoles ?? []) {
+    if (!params.roles.includes(pRole)) {
+      await ensurePendingRoleLink(trx, id, pRole, ts);
+    }
   }
   if (params.roles.includes('customer')) {
     const token = `OOK-SEED-QR-${uuidV5(`qr:${params.key}`).slice(0, 8).toUpperCase()}`;

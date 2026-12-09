@@ -14,11 +14,16 @@ async function countRows(db: Knex, table: string, where?: Record<string, unknown
 }
 
 export async function verifySeedInvariants(db: Knex): Promise<void> {
-  assert.equal(await countRows(db, 'app_user'), 30, 'Expected 30 seeded users (1 admin + 12 cust + 8 retail + 3 ws + 6 drv)');
-  assert.equal(await countRows(db, 'shop_store', { store_kind: 'retail' }), 8, 'Expected 8 retail shops');
+  assert.equal(await countRows(db, 'app_user'), 33, 'Expected 33 seeded users (1 admin + 12 cust + 10 retail + 3 ws + 7 drv)');
+  assert.equal(await countRows(db, 'shop_store', { store_kind: 'retail' }), 10, 'Expected 10 retail shops');
   assert.equal(await countRows(db, 'shop_store', { store_kind: 'wholesale' }), 3, 'Expected 3 wholesalers');
-  assert.equal(await countRows(db, 'driver_profile'), 6, 'Expected 6 drivers');
+  assert.equal(await countRows(db, 'driver_profile'), 7, 'Expected 7 drivers');
   assert.equal(await countRows(db, 'global_catalog'), 150, 'Expected 150 catalog products');
+  assert.ok((await countRows(db, 'shop_doc')) >= 10, 'Expected seeded shop_doc placeholder files');
+  assert.equal(await countRows(db, 'driver_doc', { doc_kind: 'aadhaar_mask' }), 0, 'Aadhaar documents must never exist in v1');
+  assert.ok((await countRows(db, 'shop_store', { app_state: 'rejected' })) >= 1, 'Expected seeded rejected shop');
+  assert.ok((await countRows(db, 'shop_store', { is_susp: 1 })) >= 1, 'Expected seeded suspended shop');
+  assert.ok((await countRows(db, 'driver_profile', { is_susp: 1 })) >= 1, 'Expected seeded suspended driver');
   assert.ok((await countRows(db, 'cust_address')) >= 12, 'Expected default seeded cust_address rows');
 
   // Every user holding the customer role has an active cust_qr_token

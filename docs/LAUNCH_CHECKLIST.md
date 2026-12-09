@@ -42,7 +42,7 @@
     - **iOS** (default `iosScheme: 'capacitor'`, default `hostname: 'localhost'`): `capacitor://localhost`
     - *(If `server.hostname` is changed in `capacitor.config.ts`, update these allowlisted origins to match `https://<hostname>` and `capacitor://<hostname>`.)*
 - [ ] Rotate all previously exposed development/gateway keys and store secrets only in environment variables / secret manager.
-- [ ] Confirm private KYC document storage (`storage/private_docs/` or private S3/OCI bucket) has public access blocked and short-lived signed/authenticated downloads only.
+- [ ] Confirm private KYC document storage (`storage/private_docs/` or `.private_uploads/` / private S3/OCI bucket) has public access blocked, short-lived authenticated downloads only, **anti-virus / malware scanning hook** on uploaded KYC files before review, and **server-side image re-encoding** (e.g., via `sharp`) to strip EXIF/GPS metadata from uploaded photos (v1 enforces magic-byte MIME + 5 MB cap without EXIF stripping or AV scanning).
 - [ ] Enable HTTPS/TLS everywhere (reject plain HTTP in production mobile builds).
 - [ ] Configure `GEMINI_API_KEY` and `GEMINI_MODEL=gemini-2.5-flash` on the API server only (`MOCK_ENRICHER=false`, `ENRICH_GROUNDING=false` unless Google Search grounding terms are verified & approved), and establish an admin verification queue for `cat_item.verify_state = 'ai_generated'` and customer catalog inaccuracy reports.
 

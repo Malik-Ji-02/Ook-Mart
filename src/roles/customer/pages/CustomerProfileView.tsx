@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useAppContext } from '../../../app/AppContext';
 import { useI18n } from '../../../i18n/I18nContext';
 import type { LocaleCode } from '../../../i18n/types';
 import { customerStore } from '../../../data/customerStore';
@@ -26,6 +27,7 @@ export default function CustomerProfileView({
   notify,
   onLogout,
 }: Props) {
+  const { go } = useAppContext();
   const { locale, setLocale, t } = useI18n();
   const [activeTab, setActiveTab] = useState<ProfileTab>('Loyalty');
   const [loyalty] = useState(() => customerStore.getLoyalty());
@@ -237,6 +239,17 @@ export default function CustomerProfileView({
               />
               Allow splitting basket across multiple shops when net savings exceed delivery fees
             </label>
+
+            <div style={{ borderTop: '1px solid #e1e7d8', paddingTop: '14px', marginTop: '6px' }}>
+              <button
+                type="button"
+                className="primary"
+                style={{ padding: '9px 14px', fontSize: '12px' }}
+                onClick={() => go('Onboarding')}
+              >
+                🤝 {t('onboarding.partnerModalBtn')}
+              </button>
+            </div>
           </div>
         </div>
       )}

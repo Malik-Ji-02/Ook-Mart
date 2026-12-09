@@ -14,6 +14,10 @@
   - `ShopkeeperPosPanel`, `ShopkeeperCartQueue`, `ShopkeeperPaymentModal`, `ShopkeeperSalesLedger`, `ShopkeeperUpiSettings`
   - `CustomerQrModal`, `QrScannerModal`
 - Shopkeeper Dashboard, Store Profile, Live Store Controls, Inventory & Tier Settings (`ShopkeeperDashboardPage`, `ShopkeeperProfilePage`, `ShopkeeperLiveControls`)
+- **Phase C Partner Onboarding & Admin Portal (`WP-8a`)**:
+  - `OnboardingPortalPage`, `ShopOnboardingForm`, `DriverOnboardingForm`, `PrivateDocUploader`, `ApplicationStatusCard`
+  - `AdminDashboardPage`, `AdminApplicationsPanel`, `AdminApplicationDetailModal`, `AdminModerationAndAuditPanel`
+  - *(67 additional `onboarding.*` / `admin.*` / `nav.adminOverview` / `nav.partner` keys added in `en.json` / `hi.json`, marked needs native-speaker review)*
 - Add Product Modal (`AddProductModal` — form, barcode/unit/stock, candidate confirm & HSN/GST tax steps)
 
 ## 2. Still Un-Migrated Screens (Tracked for Upcoming Feature Work Packages)

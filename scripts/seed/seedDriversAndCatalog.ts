@@ -1,5 +1,8 @@
 import type { Knex } from 'knex';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { pickCol } from '../../server/db/rowMapper.js';
+import { SAMPLE_PLACEHOLDER_PNG } from '../../server/services/onboarding/fileStorage.js';
 import { buildSeedCatalog, type SeedCatalogItem } from './catalogData.js';
 import { createSeedRng, randInt, seedTimestamp, uuidV5 } from './prng.js';
 import {
@@ -25,39 +28,57 @@ export async function seedDriversAndCatalog(
   const createdTs = seedTimestamp(0);
 
   const driverSpecs: Array<{
-    name: string; kyc: 'approved' | 'pending' | 'rejected'; approved: boolean; online: boolean;
+    name: string; kyc: 'approved' | 'pending' | 'rejected' | 'suspended'; approved: boolean; online: boolean;
+    appState: 'approved' | 'submitted' | 'rejected' | 'suspended'; isSusp?: boolean;
     vehKind: string; reg: string; docState: 'approved' | 'pending' | 'rejected';
     dlExpired: boolean; note: string | null;
   }> = [
-    { name: 'Vikas Driver Testuser', kyc: 'approved', approved: true, online: true, vehKind: 'two_wheeler', reg: 'HR06AB1001', docState: 'approved', dlExpired: false, note: null },
-    { name: 'Raju Driver Testuser', kyc: 'approved', approved: true, online: false, vehKind: 'two_wheeler', reg: 'HR06AB1002', docState: 'approved', dlExpired: false, note: null },
-    { name: 'Sunil Driver Testuser', kyc: 'approved', approved: true, online: false, vehKind: 'three_wheeler', reg: 'HR06AB1003', docState: 'approved', dlExpired: true, note: 'DL expired before NOW_UTC; online toggle gated by request-time check' },
-    { name: 'Aman Driver Testuser', kyc: 'pending', approved: false, online: false, vehKind: 'two_wheeler', reg: 'HR06AB1004', docState: 'pending', dlExpired: false, note: null },
-    { name: 'Tarun Driver Testuser', kyc: 'rejected', approved: false, online: false, vehKind: 'mini_van', reg: 'HR06AB1005', docState: 'rejected', dlExpired: false, note: 'Seeded rejection: blurry RC scan' },
-    { name: 'Karan Driver Testuser', kyc: 'approved', approved: true, online: true, vehKind: 'two_wheeler', reg: 'HR06AB1006', docState: 'approved', dlExpired: false, note: null },
+    { name: 'Vikas Driver Testuser', kyc: 'approved', appState: 'approved', approved: true, online: true, vehKind: 'two_wheeler', reg: 'HR06AB1001', docState: 'approved', dlExpired: false, note: null },
+    { name: 'Raju Driver Testuser', kyc: 'approved', appState: 'approved', approved: true, online: false, vehKind: 'two_wheeler', reg: 'HR06AB1002', docState: 'approved', dlExpired: false, note: null },
+    { name: 'Sunil Driver Testuser', kyc: 'approved', appState: 'approved', approved: true, online: false, vehKind: 'three_wheeler', reg: 'HR06AB1003', docState: 'approved', dlExpired: true, note: 'DL expired before NOW_UTC; online toggle gated by request-time check' },
+    { name: 'Aman Driver Testuser', kyc: 'pending', appState: 'submitted', approved: false, online: false, vehKind: 'two_wheeler', reg: 'HR06AB1004', docState: 'pending', dlExpired: false, note: null },
+    { name: 'Tarun Driver Testuser', kyc: 'rejected', appState: 'rejected', approved: false, online: false, vehKind: 'mini_van', reg: 'HR06AB1005', docState: 'rejected', dlExpired: false, note: 'Seeded rejection: blurry RC scan' },
+    { name: 'Karan Driver Testuser', kyc: 'approved', appState: 'approved', approved: true, online: true, vehKind: 'two_wheeler', reg: 'HR06AB1006', docState: 'approved', dlExpired: false, note: null },
+    { name: 'Mohit Suspended Testuser', kyc: 'suspended', appState: 'suspended', isSusp: true, approved: false, online: false, vehKind: 'two_wheeler', reg: 'HR06AB1007', docState: 'approved', dlExpired: false, note: 'Seeded suspension: safety audit hold' },
   ];
 
   const driverProfileIds: string[] = [];
   const validExp = new Date('2028-06-01T00:00:00.000Z');
   const pastExp = new Date('2026-06-01T00:00:00.000Z');
+  const seedStorageDir = path.resolve(process.cwd(), process.env.PRIVATE_UPLOAD_DIR || '.private_uploads', 'seed');
+  await fs.mkdir(seedStorageDir, { recursive: true });
 
   for (let i = 0; i < driverSpecs.length; i++) {
     const dr = driverSpecs[i];
+    const isRoleActive = dr.appState === 'approved' || dr.appState === 'suspended';
     const uid = await seedUser(trx, {
       key: `driver-${i + 1}`, fullName: dr.name, phoneE164: `+9190000000${51 + i}`,
-      emailAddr: `driver${i + 1}@ookmart.example.test`, cityCode: center.cityCode, roles: ['driver'], createdOffsetMin: 80 + i,
+      emailAddr: `driver${i + 1}@ookmart.example.test`, cityCode: center.cityCode,
+      roles: isRoleActive ? ['driver'] : ['customer'],
+      pendingRoles: isRoleActive ? [] : ['driver'],
+      createdOffsetMin: 80 + i,
     });
     const drvId = await upsertByWhere(
       trx, 'driver_profile', { user_id: uid }, uuidV5(`driver_profile:${i + 1}`),
       {
         user_id: uid, veh_kind: dr.vehKind, veh_reg_no: dr.reg, kyc_state: dr.kyc,
+        app_state: dr.appState, is_susp: dr.isSusp ? 1 : 0,
+        dl_num: `HR06-2024-000${i + 1}`, pan_masked: `XXXXXX${String(2001 + i)}B`,
+        bank_ifsc: 'SBIN0001042', bank_acct_mask: `XXXX${String(6001 + i)}`,
+        city_code: center.cityCode,
         is_approved: dr.approved ? 1 : 0, is_online: dr.online ? 1 : 0,
         last_lat: Number((center.lat + (i - 2) * 0.003).toFixed(6)),
         last_lng: Number((center.lng + (i - 3) * 0.0025).toFixed(6)),
         last_ping_utc: dr.online ? seedTimestamp(120 + i) : null,
-        reviewed_by: dr.kyc === 'pending' ? null : adminUserId, review_note: dr.note,
+        reviewed_by: dr.appState === 'submitted' ? null : adminUserId,
+        reviewed_utc: dr.appState === 'submitted' ? null : createdTs,
+        review_note: dr.note,
       },
-      { kyc_state: dr.kyc, is_approved: dr.approved ? 1 : 0, is_online: dr.online ? 1 : 0, review_note: dr.note },
+      {
+        kyc_state: dr.kyc, app_state: dr.appState, is_susp: dr.isSusp ? 1 : 0,
+        dl_num: `HR06-2024-000${i + 1}`, is_approved: dr.approved ? 1 : 0,
+        is_online: dr.online ? 1 : 0, review_note: dr.note,
+      },
     );
     driverProfileIds.push(drvId);
 
@@ -66,17 +87,23 @@ export async function seedDriversAndCatalog(
       ['rc', dr.reg, validExp],
       ['insurance', `INS-SEED-00${i + 1}`, validExp],
       ['pan_mask', `XXXXX000${i + 1}X`, null],
-      ['aadhaar_mask', `XXXX-XXXX-000${i + 1}`, null],
+      ['selfie', `SELFIE-SEED-00${i + 1}`, null],
     ];
     for (const [kind, ref, exp] of docs) {
+      await fs.writeFile(path.join(seedStorageDir, `sample-doc-${i + 1}-${kind}.png`), SAMPLE_PLACEHOLDER_PNG);
       await upsertById(
         trx, 'driver_doc', uuidV5(`driver_doc:${drvId}:${kind}`),
         {
           driver_id: drvId, doc_kind: kind, masked_ref: ref,
-          obj_key: `private_docs/drivers/driver${i + 1}/${kind}.pdf`,
-          expires_utc: exp, verify_state: dr.docState, uploaded_utc: seedTimestamp(90 + i),
+          obj_key: `seed/sample-doc-${i + 1}-${kind}.png`,
+          mime_type: 'image/png',
+          byte_size: SAMPLE_PLACEHOLDER_PNG.length,
+          expires_utc: exp, verify_state: dr.docState,
+          reviewer_id: dr.docState === 'pending' ? null : adminUserId,
+          reviewed_utc: dr.docState === 'pending' ? null : createdTs,
+          uploaded_utc: seedTimestamp(90 + i),
         },
-        { expires_utc: exp, verify_state: dr.docState },
+        { expires_utc: exp, verify_state: dr.docState, obj_key: `seed/sample-doc-${i + 1}-${kind}.png`, mime_type: 'image/png', byte_size: SAMPLE_PLACEHOLDER_PNG.length },
       );
     }
   }

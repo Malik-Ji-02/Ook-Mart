@@ -35,11 +35,11 @@ test('1. Migrations run cleanly up -> down -> up again on ookmart_test', async (
   await db.migrate.latest();
   const [downBatch, downLog] = await db.migrate.rollback(undefined, true);
   assert.ok(downBatch >= 0);
-  assert.ok(downLog.length >= 10, `Expected >= 10 migrations rolled back, got ${downLog.length}`);
+  assert.ok(downLog.length >= 11, `Expected >= 11 migrations rolled back, got ${downLog.length}`);
 
   const [upBatch, upLog] = await db.migrate.latest();
   assert.ok(upBatch >= 1);
-  assert.equal(upLog.length, 10, `Expected 10 domain migrations re-applied cleanly, got ${upLog.length}`);
+  assert.equal(upLog.length, 11, `Expected 11 domain migrations re-applied cleanly, got ${upLog.length}`);
 
   // Confirm Knex migration tables exist and no custom schema_migr table exists
   const hasKnexMigr = await db.schema.hasTable('knex_migrations');
@@ -311,6 +311,8 @@ test('5. Row mapper normalizes empty strings -> NULL, flags -> boolean, money sa
     storeName: 'Repo Retail Shop',
     storeKind: 'retail',
     billCat: 'local',
+    verifyState: 'verified',
+    appState: 'approved',
     minDelivFeePaise: 1500,
     minOrderPaise: 19900,
     latDec: 29.3885,

@@ -136,7 +136,9 @@ export class ShopService {
       openOnly: params.openOnly,
     });
 
-    const verifiedRetail = rawShops.filter((s) => s.storeKind === 'retail' && s.verifyState === 'verified');
+    const verifiedRetail = rawShops.filter(
+      (s) => s.storeKind === 'retail' && s.verifyState === 'verified' && s.appState === 'approved' && !s.isSusp,
+    );
     const qLower = (params.q || '').trim().toLowerCase();
 
     const mapped = verifiedRetail
@@ -158,7 +160,7 @@ export class ShopService {
   async getPublicRetailShopDetail(shopId: string, origin?: { lat?: number; lng?: number }) {
     const cleanId = assertUuid36(shopId, 'shopId');
     const shop = await this.shops.findById(cleanId);
-    if (!shop || shop.storeKind !== 'retail' || shop.verifyState !== 'verified') {
+    if (!shop || shop.storeKind !== 'retail' || shop.verifyState !== 'verified' || shop.appState !== 'approved' || shop.isSusp) {
       throw new AuthError(404, 'SHOP_NOT_FOUND', 'Retail shop not found.');
     }
     const area = readServiceAreaConfig(this.env);
@@ -175,7 +177,7 @@ export class ShopService {
     const cleanId = assertUuid36(shopId, 'shopId');
     if (opts.publicOnly) {
       const shop = await this.shops.findById(cleanId);
-      if (!shop || shop.storeKind !== 'retail' || shop.verifyState !== 'verified') {
+      if (!shop || shop.storeKind !== 'retail' || shop.verifyState !== 'verified' || shop.appState !== 'approved' || shop.isSusp) {
         throw new AuthError(404, 'SHOP_NOT_FOUND', 'Retail shop not found.');
       }
     }
@@ -279,6 +281,8 @@ export class ShopService {
       )
       .where('s.store_kind', 'retail')
       .andWhere('s.verify_state', 'verified')
+      .andWhere('s.app_state', 'approved')
+      .andWhere('s.is_susp', 0)
       .andWhere('inv.is_active', 1)
       .orderBy('g.item_name', 'asc')
       .limit(Math.min(100, Math.max(1, params.limit ?? 40)));

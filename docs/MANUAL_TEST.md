@@ -60,3 +60,11 @@
 3. Switch back to **Shopkeeper** -> click **Payment QR** -> **Payment Received** -> confirm exact ₹ amount & enter test UTR (e.g. `UTR778899001122`) -> click **Confirm UPI Received**.
 4. Confirm **TAX INVOICE** modal opens showing `GSTIN`, `HSN`, `CGST + SGST`, `UTR`, Print & Share actions; check **Sales Ledger** tab filters (`All Dates` / `Today` / `Last 7 Days` and `GST Tax Invoices` / `Local Receipts`).
 5. As **Customer**, check Shop Detail stock decremented by ordered qty, open **Profile -> Digital Bills**, click the receipt to view immutable tax invoice + empty `WP-11` slot placeholder below actions, test **EN / हिं** switch (`कर चालान`), and verify clicking **Log Out** clears `localStorage.ook_offline_bills_cache_v1`.
+
+---
+
+## WP-8a: Partner Onboarding, Private Document Upload & Admin Portal
+1. Log in as **Customer** (`Ananya Testuser`), open **Account -> Preferences**, click **Partner with Ook Mart (Open Shop / Driver)** -> lands on `#/onboarding`.
+2. Confirm the Aadhaar-free privacy notice is shown and no Aadhaar field exists. Click **Open a Retail Shop**, fill store/owner/address/pincode, click **Save Draft**, attach a valid PNG/JPG/PDF in step 2 (`Private Documents`), and click **Submit Application**. Verify `shopkeeper` role is not yet active until approved.
+3. Log in as **Admin** (`Vikram Admin Testuser` via Switch Account -> Admin -> `#/admin/overview`). Inspect the pending shop application, click **View Private File** to stream the authorized document, select billing mode (`Local` or `GST` with GSTIN), and click **Approve** (or test **Reject** / **Suspend** with mandatory note).
+4. Verify in **Catalog Reports** and **Audit Log** tabs that flagged catalog items can be promoted (`admin_verify`) and `doc.download` / approval events appear cleanly.

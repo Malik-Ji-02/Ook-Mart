@@ -1,4 +1,4 @@
-# Ook Mart — Frontend & Server Modular Architecture (Post Phase B / WP-7d)
+# Ook Mart — Frontend & Server Modular Architecture (Post WP-8a)
 
 > **Reference**: [PLAN.md](./PLAN.md) · [PROGRESS.md](./PROGRESS.md) · [DECISIONS.md](./DECISIONS.md) · [BASELINE.md](./BASELINE.md) · [DEAD_CODE.md](./DEAD_CODE.md) · [STOPGAPS.md](./STOPGAPS.md)
 
@@ -29,6 +29,7 @@ src/
 │   └── types.ts                  # Typed translation keys & locale codes
 ├── data/
 │   ├── billingApi.ts             # Typed clients for `/api/bills/preview`, `/api/me/bills*`, `/api/me/addresses*`, `/api/shop/bills*`, `/api/shop/customer-lookup`
+│   ├── onboardingAdminApi.ts     # Typed clients for `/api/onboarding/*`, `/api/docs/:scope/:docId`, and `/api/admin/*`
 │   ├── customerMockData.ts       # Guest/unmigrated datasets pending WP-8/WP-10 (planner/lists/quality fallback; orders/bills migrated)
 │   ├── customerStore.ts          # Read-only 50-bill offline cache (`ook_offline_bills_cache_v1`, purged on logout) + loyalty/lists/guest QR
 │   ├── customerTypes.ts          # Customer domain types
@@ -45,8 +46,14 @@ src/
 │   │   ├── components/           # DriverWalletAndDocs, EarningsDaywiseSection, EarningsMonthlySection, EarningsIcon, RouteBottomSheet, renderLeafletRoutes
 │   │   ├── data/                 # mockDeliveries, mockEarnings (pending WP-8b/8c)
 │   │   └── pages/                # DriverDispatchPage, DriverRoutePage, DriverEarningsPage, DriverProfilePage
-│   └── wholesaler/
-│       └── pages/                # WholesalerDashboardPage, WholesalerProfilePage
+│   ├── wholesaler/
+│   │   └── pages/                # WholesalerDashboardPage, WholesalerProfilePage
+│   ├── onboarding/
+│   │   ├── components/           # ApplicationStatusCard, DriverOnboardingForm, PrivateDocUploader, ShopOnboardingForm
+│   │   └── pages/                # OnboardingPortalPage
+│   └── admin/
+│       ├── components/           # AdminApplicationDetailModal, AdminApplicationsPanel, AdminModerationAndAuditPanel
+│       └── pages/                # AdminDashboardPage
 └── shared/                       # AppModals, AuthPage, DeliveryLocationModal, DesktopSidebar, DesktopTopbar, DistanceCalculatorModal, Icon, LandingPage, LocalQrCode, MobileBottomNav, MobileHeader, ProductCardsGrid, QrScannerModal, SectionHeading, ShopMap, media
 
 server/
@@ -60,11 +67,14 @@ server/
 │   ├── rowMapper.ts              # Cross-DB normalization
 │   ├── oracleConfig.ts           # Thin-mode Oracle Always Free config from env vars only
 │   ├── oracleReservedWords.ts    # Official Oracle 23ai reserved word lint list
-│   └── migrations/               # 10 migrations (`001_users_and_roles` .. `010_billing_and_addresses` incl. immutable bill triggers)
+│   └── migrations/               # 11 migrations (`001_users_and_roles` .. `011_onboarding_docs_and_admin`)
 ├── routes/
 │   ├── addresses.ts              # `/api/me/addresses*` customer delivery addresses w/ coordinates
+│   ├── admin.ts                  # `/api/admin/*` verification queue, directories, catalog moderation & audit log
 │   ├── auth.ts                   # OTP request/verify, refresh cookie rotation, logout, dev-login, `/api/me/qr-token`
 │   ├── bills.ts                  # `/api/bills/preview`, `/api/me/bills*`, `/api/shop/bills*`, `/api/shop/customer-lookup`
+│   ├── driverStatus.ts           # `/api/driver/status` request-time doc expiry & KYC gating
+│   ├── onboarding.ts             # `/api/onboarding/*`, magic-byte `/api/onboarding/docs/upload`, owner/admin `/api/docs/:scope/:docId`
 │   ├── roleScopes.ts             # Route RBAC middleware (`requireAuth`, `requireRoles`, `requireShopOwner`)
 │   ├── routeInspector.ts         # Startup/test route authorization & wholesale-leak inspection helper
 │   ├── publicShops.ts            # `/api/public/config`, `/api/public/shops`, `/api/public/shops/:id`, `/api/public/search` (excludes wholesale)
@@ -76,18 +86,19 @@ server/
 │   ├── authService.ts / otpService.ts / otpProvider.ts / tokenService.ts / rateLimiter.ts  # Auth, OTP, JWT/refresh rotation, rate limiting
 │   ├── shopService.ts / sseHub.ts / suggestionProvider.ts                                  # PG shop discovery, SSE hub, advisory tier suggestions
 │   ├── billing/                  # `moneyEngine.ts`, `stateMachine.ts`, `paymentProvider.ts`, `stockReservation.ts`, `billPersistence.ts`, `billService.ts`, `billPaymentService.ts`, `addressService.ts`
+│   ├── onboarding/               # `validators.ts`, `fileStorage.ts`, `onboardingStateMachine.ts`, `onboardingHelpers.ts`, `onboardingDocService.ts`, `onboardingService.ts`, `driverStatusService.ts`, `adminService.ts`, `adminActionService.ts`, `adminModerationService.ts`
 │   └── catalogNormalizer.ts / catalogMatcher.ts / enrichWorker.ts                          # Normalizer, barcode/normalized/token matcher, Mock/LiveGemini enrichment worker
 └── repositories/                 # Domain interfaces + BaseRepo, UserRepo, ShopRepo
 
 scripts/
-├── migrate.ts / seed.ts / reset-db.ts / seed-verify.ts / seed-summary.ts / verify-oracle.ts
+├── admin-create.ts / migrate.ts / seed.ts / reset-db.ts / seed-verify.ts / seed-summary.ts / verify-oracle.ts
 └── seed/                         # Deterministic UUIDv5 seed modules
 
 tests/
-├── api/                          # Auth/RBAC (`auth.test.ts`), Shops/Tiers/SSE (`shops.test.ts`), Catalog/Enricher (`catalog.test.ts`), Billing (`billing.test.ts`)
+├── api/                          # Auth/RBAC (`auth.test.ts`), Shops/Tiers/SSE (`shops.test.ts`), Catalog/Enricher (`catalog.test.ts`), Billing (`billing.test.ts`), Onboarding/Admin (`onboardingAdmin.test.ts`)
 ├── billing/                      # Integer money/GST property tests (`moneyEngine.test.ts`) & GST/local/WP-11 receipt tests (`receipt.test.ts`)
 ├── catalog/                      # 40+ Indian FMCG normalization & variant distinction tests (`normalizer.test.ts`)
-├── db/                           # Schema lint + 10 migrations + TZ/constraint checks (`db.test.ts`), WP-2 seed invariants (`seed.test.ts`)
+├── db/                           # Schema lint + 11 migrations + TZ/constraint checks (`db.test.ts`), WP-2 seed invariants (`seed.test.ts`)
 ├── i18n/                         # EN/HI parity, placeholder consistency, formatters (`i18n.test.ts`)
 └── smoke/                        # Isolated Playwright E2E + deterministic visual baselines (14 tests, 25 zero-mask snapshots)
 ```

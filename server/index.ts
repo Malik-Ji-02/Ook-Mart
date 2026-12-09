@@ -9,12 +9,15 @@ import { assertProdSafeStartup, validateEnvFlags } from './config/envGuard.js';
 import { db as sqliteDb, initDb as initSqliteDb } from './db.js';
 import { getDb } from './db/knex.js';
 import { createAuthMiddleware, sendApiError } from './middleware/auth.js';
+import { createAdminRouter } from './routes/admin.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createAddressesRouter } from './routes/addresses.js';
 import { createBillsRouter } from './routes/bills.js';
 import { createCatalogRouter } from './routes/catalog.js';
 import { createCustomerTiersRouter } from './routes/customerTiers.js';
+import { createDriverStatusRouter } from './routes/driverStatus.js';
 import { createEventsRouter } from './routes/events.js';
+import { createOnboardingRouter } from './routes/onboarding.js';
 import { createPublicShopsRouter } from './routes/publicShops.js';
 import { createRoleScopeRouter } from './routes/roleScopes.js';
 import { createShopOwnerRouter } from './routes/shopOwner.js';
@@ -25,6 +28,12 @@ import { BillService } from './services/billing/billService.js';
 import { startReservationSweeper } from './services/billing/stockReservation.js';
 import { DbCatalogMatcher, type ICatalogMatcher } from './services/catalogMatcher.js';
 import { CatalogEnrichWorker, resolveCatalogEnricher, type ICatalogEnricher } from './services/enrichWorker.js';
+import { AdminActionService } from './services/onboarding/adminActionService.js';
+import { AdminService } from './services/onboarding/adminService.js';
+import { DriverStatusService, startDriverExpirySweeper } from './services/onboarding/driverStatusService.js';
+import { LocalPrivateStorage, type IFileStorage } from './services/onboarding/fileStorage.js';
+import { OnboardingDocService } from './services/onboarding/onboardingDocService.js';
+import { OnboardingService } from './services/onboarding/onboardingService.js';
 import { resolveOtpProvider, type IOtpProvider } from './services/otpProvider.js';
 import { InMemoryRateLimiter, readRateLimitConfig, type IRateLimiter } from './services/rateLimiter.js';
 import { ShopService } from './services/shopService.js';
@@ -42,8 +51,10 @@ export interface CreateAppOptions {
   sseHub?: SseHub;
   catalogMatcher?: ICatalogMatcher;
   catalogEnricher?: ICatalogEnricher;
+  fileStorage?: IFileStorage;
   enableEnrichPolling?: boolean;
   enableReservationSweeper?: boolean;
+  enableDriverExpirySweeper?: boolean;
   env?: NodeJS.ProcessEnv;
 }
 
@@ -87,7 +98,14 @@ export function createApp(options: CreateAppOptions = {}) {
   const rateLimiter = options.rateLimiter ?? new InMemoryRateLimiter();
 
   app.disable('x-powered-by');
-  app.use(express.json({ limit: rlConfig.jsonBodyLimit }));
+  const jsonParser = express.json({ limit: rlConfig.jsonBodyLimit });
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.path === '/api/onboarding/docs/upload') {
+      next();
+      return;
+    }
+    jsonParser(req, res, next);
+  });
 
   app.use(
     cors({
@@ -164,13 +182,25 @@ export function createApp(options: CreateAppOptions = {}) {
     const billService = new BillService(knexDb, rateLimiter, sseHub);
     const paymentService = new BillPaymentService(knexDb, sseHub, env);
     const addressService = new AddressService(knexDb);
+    const fileStorage = options.fileStorage ?? new LocalPrivateStorage(env.PRIVATE_UPLOAD_DIR);
+    const onboardingService = new OnboardingService(knexDb, sseHub, env);
+    const onboardingDocService = new OnboardingDocService(knexDb, fileStorage);
+    const driverStatusService = new DriverStatusService(knexDb, sseHub);
+    const adminService = new AdminService(knexDb, sseHub);
+    const adminActionService = new AdminActionService(knexDb, sseHub);
     if (options.enableReservationSweeper ?? isEntrypoint) {
       startReservationSweeper(knexDb, sseHub, Number(env.RESV_SWEEP_MS) || 30_000);
+    }
+    if (options.enableDriverExpirySweeper ?? isEntrypoint) {
+      startDriverExpirySweeper(knexDb, sseHub, Number(env.DRIVER_SWEEP_MS) || 60_000);
     }
 
     app.use('/api', createPublicShopsRouter(shopService, env));
     app.use('/api', createCatalogRouter(knexDb, catalogMatcher, enrichWorker, authMw));
     app.use('/api', createAuthRouter(authService, authMw, env));
+    app.use('/api', createOnboardingRouter(onboardingService, onboardingDocService, authMw));
+    app.use('/api', createDriverStatusRouter(driverStatusService, authMw));
+    app.use('/api', createAdminRouter(adminService, adminActionService, authMw));
     app.use('/api', createRoleScopeRouter(knexDb, authMw));
     app.use('/api', createShopOwnerRouter(shopService, authMw, sseHub, suggestionProvider));
     app.use('/api', createCustomerTiersRouter(shopService, authMw));

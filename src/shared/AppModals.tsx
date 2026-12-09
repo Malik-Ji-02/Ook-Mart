@@ -70,6 +70,7 @@ export function AppModals() {
                     [t('role.shopkeeper'), 'shopkeeper', 'shop', t('modal.switchShopkeeperSub'), t('modal.switchShopkeeperDesc')],
                     [t('role.driver'), 'driver', 'truck', t('modal.switchDriverSub'), t('modal.switchDriverDesc')],
                     [t('role.wholesaler'), 'wholesaler', 'chart', t('modal.switchWholesalerSub'), t('modal.switchWholesalerDesc')],
+                    [t('role.admin'), 'admin', 'spark', t('role.admin'), t('auth.roleDescAdmin')],
                   ] as const)
                     .filter(([, rKey]) => (isAuthenticated && !import.meta.env.DEV ? authRoles.includes(rKey) : true))
                     .map(([label, rKey, icon, sub, desc]) => {
@@ -99,7 +100,12 @@ export function AppModals() {
                       );
                     })}
                 </div>
-                <div style={{ marginTop: '12px', textAlign: 'center' }}>
+                <div style={{ marginTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px', textAlign: 'center' }}>
+                  {isAuthenticated && (
+                    <button type="button" className="primary wide" onClick={() => { setModal(''); go('Onboarding'); }}>
+                      <span>🤝 {t('onboarding.partnerModalBtn')}</span>
+                    </button>
+                  )}
                   <button type="button" className="outline wide" onClick={() => { setModal(''); go('Landing'); }}>
                     <Icon name="home" size={15} /> <span>{t('modal.goLandingBtn')}</span>
                   </button>

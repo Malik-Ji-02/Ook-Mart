@@ -792,4 +792,61 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });
+
+  test('27. WP-8a Partner Onboarding form submit (zero Aadhaar) & Admin approval queue flow', async ({ page }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+
+    // 1. Customer logs in & opens Partner Portal from Account -> Preferences
+    await switchRoleViaAccount(page, 'Customer');
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+    await page.goto('/#/customer/account');
+    await page.getByRole('button', { name: /Preferences/i }).click();
+    await page.getByRole('button', { name: /Partner with Ook Mart/i }).click();
+    await expect(page).toHaveURL(/#\/onboarding$/);
+    await expect(page.getByText(/never collect Aadhaar/i)).toBeVisible();
+
+    // Verify no Aadhaar field exists on page
+    const aadhaarInputCount = await page.locator('input[name*="aadhaar" i], input[placeholder*="aadhaar" i]').count();
+    expect(aadhaarInputCount).toBe(0);
+
+    // 2. Open Retail Shop wizard -> Save Draft -> Submit
+    await page.getByRole('button', { name: /Start \/ Edit Application/i }).first().click();
+    await page.getByLabel(/Store \/ Business Name/i).fill('Ananya Neighborhood Kirana');
+    await page.getByLabel(/Owner Full Name/i).fill('Ananya Testuser');
+    await page.getByLabel(/Shop Street Address/i).fill('Shop 14, Sector 11 Market');
+    await page.getByLabel(/6-digit Pincode/i).fill('132103');
+    await page.getByRole('button', { name: /Save Draft/i }).click();
+    await expect(page.getByText(/Application saved as draft/i)).toBeVisible();
+    await page.getByRole('button', { name: /Submit Application/i }).click();
+    await expect(page.getByText(/Application submitted for admin verification/i)).toBeVisible();
+
+    // 3. Switch via Shopkeeper -> Switch Business Role -> Admin -> approve submitted shop
+    await switchRoleViaAccount(page, 'Shopkeeper');
+    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Store' }).click();
+    await page.getByRole('button', { name: /Switch Business Role/i }).click();
+    await expect(page.getByRole('heading', { name: 'Switch account' })).toBeVisible();
+    await page.locator('.account-options button', { hasText: /^Admin/ }).click();
+    await expect(page).toHaveURL(/#\/admin\/overview$/);
+    await expect(page.getByRole('heading', { name: /Ook Mart Admin Console/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Ananya Neighborhood Kirana')).toBeVisible({ timeout: 10000 });
+
+    await page.getByRole('button', { name: /^Review$/i }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('dialog')).toContainText('Ananya Neighborhood Kirana');
+    await page.getByRole('dialog').getByRole('button', { name: /^Approve$/i }).click();
+    await expect(page.getByText(/Updated shop status \(approve\)/i)).toBeVisible({ timeout: 10000 });
+
+    // Check Hindi overflow on Admin Console & Onboarding
+    await page.goto('/#/landing');
+    await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
+    await page.goto('/#/admin/overview');
+    await expect(page.getByRole('heading', { name: /Ook Mart एडमिन कंसोल/i })).toBeVisible();
+    const adminHiOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(adminHiOverflow).toBeLessThanOrEqual(2);
+    await page.goto('/#/landing');
+    await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
 });

@@ -91,6 +91,14 @@ export function createAuthMiddleware(db: Knex, env: NodeJS.ProcessEnv = process.
         sendApiError(res, 403, 'SHOP_NOT_FOUND', 'No shop owned by authenticated user.');
         return;
       }
+      if (matching.isSusp) {
+        sendApiError(res, 403, 'SHOP_SUSPENDED', 'Shop is currently suspended. Contact admin support.');
+        return;
+      }
+      if (matching.appState !== 'approved' || matching.verifyState !== 'verified') {
+        sendApiError(res, 403, 'SHOP_NOT_APPROVED', 'Shop application must be approved before managing operations.');
+        return;
+      }
       const requestedShopId =
         (typeof req.params?.shopId === 'string' && req.params.shopId) ||
         (req.body && typeof (req.body as Record<string, unknown>).shopId === 'string'
@@ -116,3 +124,5 @@ export function createAuthMiddleware(db: Knex, env: NodeJS.ProcessEnv = process.
     requireAdmin,
   };
 }
+
+export type AuthMiddlewareSet = ReturnType<typeof createAuthMiddleware>;

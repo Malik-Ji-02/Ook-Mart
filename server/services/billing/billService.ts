@@ -87,7 +87,13 @@ export class BillService {
 
     return withTransaction(this.db, async (trx) => {
       const shopRow = await trx('shop_store').where({ id: assertUuid36(input.shopId, 'shopId') }).first();
-      if (!shopRow || mapString(pickCol(shopRow, 'store_kind'), 'store_kind') !== 'retail') {
+      if (
+        !shopRow ||
+        mapString(pickCol(shopRow, 'store_kind'), 'store_kind') !== 'retail' ||
+        mapString(pickCol(shopRow, 'verify_state'), 'verify_state') !== 'verified' ||
+        (mapOptionalString(pickCol(shopRow, 'app_state')) ?? 'approved') !== 'approved' ||
+        mapFlag(pickCol(shopRow, 'is_susp') ?? 0)
+      ) {
         throw new BillingRuleError(404, 'SHOP_NOT_FOUND', 'Retail shop not found.');
       }
       if (!mapFlag(pickCol(shopRow, 'is_open'))) {

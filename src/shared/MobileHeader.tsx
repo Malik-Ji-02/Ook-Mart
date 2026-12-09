@@ -52,7 +52,7 @@ export function MobileHeader() {
             <Icon name="bell" size={21} /><i />
           </button>
           <button className="mobile-avatar" aria-label="Your account" onClick={() => go('Account')}>
-            {role === 'customer' ? 'AS' : role === 'shopkeeper' ? 'RS' : role === 'driver' ? 'VK' : 'BA'}
+            {role === 'customer' ? 'AS' : role === 'shopkeeper' ? 'RS' : role === 'driver' ? 'VK' : role === 'admin' ? 'VA' : 'BA'}
           </button>
         </div>
       </div>

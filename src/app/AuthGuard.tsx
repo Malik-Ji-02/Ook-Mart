@@ -5,7 +5,7 @@ import type { CanonicalRole } from './authClient';
 import { pageToPath } from './routes';
 
 interface AuthGuardProps {
-  allowedRole: CanonicalRole;
+  allowedRole: CanonicalRole | 'any';
   children: React.ReactNode;
 }
 
@@ -32,7 +32,7 @@ export function AuthGuard({ allowedRole, children }: AuthGuardProps) {
     return <Navigate to="/auth" replace />;
   }
 
-  if (role !== allowedRole) {
+  if (allowedRole !== 'any' && role !== allowedRole) {
     return <Navigate to={pageToPath(role, 'Discover')} replace />;
   }
 

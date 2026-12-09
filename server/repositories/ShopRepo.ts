@@ -11,6 +11,7 @@ import {
 } from '../db/rowMapper.js';
 import { BaseRepo } from './BaseRepo.js';
 import type {
+  ApplicationState,
   BillCategory,
   BoundingBoxQuery,
   IShopRepo,
@@ -19,6 +20,9 @@ import type {
   UpsertShopInput,
   VerifyState,
 } from './interfaces.js';
+import {
+  mapOptionalUtcIso,
+} from '../db/rowMapper.js';
 
 function mapShopRow(row: Record<string, unknown>): ShopStoreRecord {
   return {
@@ -31,6 +35,16 @@ function mapShopRow(row: Record<string, unknown>): ShopStoreRecord {
     stateCode: mapOptionalString(pickCol(row, 'state_code')),
     fssaiCode: mapOptionalString(pickCol(row, 'fssai_code')),
     verifyState: mapString(pickCol(row, 'verify_state'), 'verify_state') as VerifyState,
+    appState: (mapOptionalString(pickCol(row, 'app_state')) ?? 'approved') as ApplicationState,
+    isSusp: mapFlag(pickCol(row, 'is_susp') ?? 0),
+    categoryCode: mapOptionalString(pickCol(row, 'category_code')),
+    ownerName: mapOptionalString(pickCol(row, 'owner_name')),
+    panMasked: mapOptionalString(pickCol(row, 'pan_masked')),
+    bankIfsc: mapOptionalString(pickCol(row, 'bank_ifsc')),
+    bankAcctMask: mapOptionalString(pickCol(row, 'bank_acct_mask')),
+    adminNote: mapOptionalString(pickCol(row, 'admin_note')),
+    reviewedBy: mapOptionalString(pickCol(row, 'reviewed_by')),
+    reviewedUtc: mapOptionalUtcIso(pickCol(row, 'reviewed_utc')),
     isOpen: mapFlag(pickCol(row, 'is_open')),
     isDelivNow: mapFlag(pickCol(row, 'is_deliv_now')),
     ownDelivOnly: mapFlag(pickCol(row, 'own_deliv_only')),
@@ -78,6 +92,16 @@ export class ShopRepo extends BaseRepo implements IShopRepo {
       state_code: this.normStr(input.stateCode),
       fssai_code: this.normStr(input.fssaiCode),
       verify_state: input.verifyState ?? existing?.verifyState ?? 'pending',
+      app_state: input.appState ?? existing?.appState ?? 'draft',
+      is_susp: this.normFlag(input.isSusp, existing?.isSusp ?? false),
+      category_code: input.categoryCode !== undefined ? this.normStr(input.categoryCode) : (existing?.categoryCode ?? null),
+      owner_name: input.ownerName !== undefined ? this.normStr(input.ownerName) : (existing?.ownerName ?? null),
+      pan_masked: input.panMasked !== undefined ? this.normStr(input.panMasked) : (existing?.panMasked ?? null),
+      bank_ifsc: input.bankIfsc !== undefined ? this.normStr(input.bankIfsc) : (existing?.bankIfsc ?? null),
+      bank_acct_mask: input.bankAcctMask !== undefined ? this.normStr(input.bankAcctMask) : (existing?.bankAcctMask ?? null),
+      admin_note: input.adminNote !== undefined ? this.normStr(input.adminNote) : (existing?.adminNote ?? null),
+      reviewed_by: input.reviewedBy !== undefined ? input.reviewedBy : (existing?.reviewedBy ?? null),
+      reviewed_utc: input.reviewedUtc !== undefined ? (input.reviewedUtc ? new Date(input.reviewedUtc) : null) : (existing?.reviewedUtc ? new Date(existing.reviewedUtc) : null),
       is_open: this.normFlag(input.isOpen, existing?.isOpen ?? true),
       is_deliv_now: this.normFlag(input.isDelivNow, existing?.isDelivNow ?? true),
       own_deliv_only: this.normFlag(input.ownDelivOnly, existing?.ownDelivOnly ?? false),
@@ -116,7 +140,7 @@ export class ShopRepo extends BaseRepo implements IShopRepo {
     trx?: Knex.Transaction,
   ): Promise<ShopStoreRecord[]> {
     const q = this.conn(trx)('shop_store')
-      .where({ store_kind: 'retail' })
+      .where({ store_kind: 'retail', verify_state: 'verified', app_state: 'approved', is_susp: 0 })
       .andWhere('lat_dec', '>=', query.minLat)
       .andWhere('lat_dec', '<=', query.maxLat)
       .andWhere('lng_dec', '>=', query.minLng)
@@ -132,7 +156,7 @@ export class ShopRepo extends BaseRepo implements IShopRepo {
 
   async findWholesaleStores(trx?: Knex.Transaction): Promise<ShopStoreRecord[]> {
     const rows = await this.conn(trx)('shop_store')
-      .where({ store_kind: 'wholesale' })
+      .where({ store_kind: 'wholesale', verify_state: 'verified', app_state: 'approved', is_susp: 0 })
       .orderBy('store_name', 'asc');
     return rows.map(mapShopRow);
   }

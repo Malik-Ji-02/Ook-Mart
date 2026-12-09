@@ -123,3 +123,26 @@
 ### D-7d.1: Read-Only 50-Bill Offline Cache Purged on Logout & Reserved Empty WP-11 Ad Slot
 - **Decision**: Cache only the latest 50 immutable `paid`/`closed` server `BillDocDto` records in `localStorage` (`ook_offline_bills_cache_v1`) strictly for offline read-only invoice display (`DigitalBillsView`), clear that cache (alongside legacy bill/order storage keys) inside `AppContext.logout()`, and place an empty `<section data-ad-slot-placeholder="wp-11">` `>=24px` below the customer receipt actions (zero ads rendered before WP-11).
 - **Why**: Ensures offline invoice access without ever letting cached local data mutate billing calculations or leak across user sessions, and reserves clean WP-11 spacing on Payment-Success receipts without premature ad SDK integration.
+
+
+## WP-8a: Onboarding, Document Storage & Admin Decisions
+
+### D-8a.1: Re-Verified Onboarding Field Lists & Official Portal URLs (No Aadhaar in v1)
+- **Decision**: Audited `docs/PLAN.md` Section D against current official Indian platform portals (`https://seller.blinkit.com/`, `https://partner.swiggy.com/`, `https://www.zomato.com/partner-with-us`, `https://porter.in/driver-partner`, `https://www.rapido.bike/`, `https://www.uber.com/in/en/drive/`, `https://udaan.com/`, `https://seller.indiamart.com/`, `https://foscos.fssai.gov.in/`, `https://www.gst.gov.in/`). Tightened data minimization:
+  - **Drivers**: Driving Licence (`dl`), Vehicle RC (`rc`), Vehicle Insurance (`insurance`), live selfie (`selfie`), optional PUC (`puc`), and masked PAN + Bank IFSC/Account or UPI VPA. **Zero Aadhaar numbers or Aadhaar card images are collected or stored in v1.**
+  - **Retail Shops**: Owner Name, Store Name & Category, Address + GPS coordinates, `bill_cat` (set at admin verification: `'gst'` only with valid GSTIN + derived `state_code`), optional/verified 14-digit FSSAI w/ expiry, masked PAN, Bank IFSC + masked account / cancelled cheque proof.
+  - **Wholesalers**: Business Entity Name, Warehouse Address + GPS, mandatory GSTIN (B2B ITC invoices), Business PAN (masked), FSSAI (food/FMCG), Bank IFSC + masked account proof.
+- **Why**: Follows official Indian aggregator checklists while minimizing legally sensitive identity data and completely eliminating Aadhaar storage risk in v1.
+
+### D-8a.2: `IFileStorage` (`LocalPrivateStorage`), Magic-Byte Validation & EXIF Gap
+- **Decision**: Implemented `IFileStorage` backed by `LocalPrivateStorage` storing under gitignored `.private_uploads/` (outside `public/` and `dist/`). Files are capped at 5 MB, verified strictly by magic bytes (`JPEG`, `PNG`, `WEBP`, `%PDF-`) ignoring filename extension/declared MIME, written under random UUID filenames with SHA-256 digests, and streamed only through authenticated owner/admin endpoints with `Cache-Control: no-store, private` and `audit_event` logging.
+- **Alternatives considered**: Adding native C++ `sharp` image re-encoding during WP-8a vs pure TypeScript magic-byte verification.
+- **Why / Logged Gap**: Keeping zero native C++ build dependencies avoids cross-platform npm install failures right now; image metadata/EXIF re-encoding and anti-virus malware scanning (`ClamAV`) are explicitly recorded as pre-launch production hardening items in `docs/LAUNCH_CHECKLIST.md`.
+
+### D-8a.3: Embedded Indian GSTIN State Codes Table
+- **Decision**: Embedded the official 2-digit Indian GST State/UT code registry (`01`..`38` + `97` Other Territory, sourced from `https://www.gst.gov.in/`) inside `server/services/onboarding/validators.ts` so GSTIN validation verifies format, valid state code, and mod-36 check digit offline without external government API calls.
+- **Why**: Prevents typoed or synthetic out-of-range prefixes like `99` from passing `gst` store approval while keeping server validation fast and zero-dependency.
+
+### D-8a.4: Route-Scoped 8 MB JSON Upload Limit & Request-Time Driver Gating
+- **Decision**: Kept the global Express JSON body cap at `256kb` for all endpoints, bypassing global `express.json()` solely on `POST /api/onboarding/docs/upload` where a route-local `8mb` JSON parser decodes base64 payloads and enforces the strict `5 MB` binary limit (`MAX_UPLOAD_BYTES`) plus magic-byte verification. Driver online gating (`DriverStatusService`) computes document expiry dynamically against `NOW_UTC` on every request, backed by `sweepExpiredDrivers` on interval.
+- **Why**: Preserves tight DoS bounds on normal endpoints without introducing `multer` temporary disk buffers, and avoids stale cached document-status flags when a driver's DL/RC/insurance expires mid-day.

@@ -48,6 +48,8 @@ export function getRoleFromPath(pathname: string): {
 export function pathToPage(pathname: string): string {
   if (pathname === '/' || pathname === '/landing') return 'Landing';
   if (pathname === '/auth') return 'Auth';
+  if (pathname === '/onboarding') return 'Onboarding';
+  if (pathname.startsWith('/admin')) return 'Admin';
   if (pathname === '/customer/nearby' || pathname === '/shopkeeper/catalogue' || pathname === '/wholesaler/catalogue') {
     return 'Nearby shops';
   }
@@ -68,6 +70,7 @@ export function pathToPage(pathname: string): string {
 export function pageToPath(role: CanonicalRole, page: string): string {
   if (page === 'Landing') return '/landing';
   if (page === 'Auth') return '/auth';
+  if (page === 'Onboarding') return '/onboarding';
 
   if (role === 'driver') {
     if (page === 'Route') return '/driver/route';

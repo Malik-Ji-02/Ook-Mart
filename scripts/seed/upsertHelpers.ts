@@ -64,8 +64,32 @@ export async function ensureRoleLink(
       user_id: userId,
       role_code: roleCode,
       is_active: 1,
+      pend_activ: 0,
       created_utc: createdUtc,
     },
-    { is_active: 1 },
+    { is_active: 1, pend_activ: 0 },
+  );
+}
+
+export async function ensurePendingRoleLink(
+  trx: Knex.Transaction,
+  userId: string,
+  roleCode: CanonicalRoleCode,
+  createdUtc: Date,
+): Promise<void> {
+  const id = uuidV5(`user_role_link:${userId}:${roleCode}`);
+  await upsertByWhere(
+    trx,
+    'user_role_link',
+    { user_id: userId, role_code: roleCode },
+    id,
+    {
+      user_id: userId,
+      role_code: roleCode,
+      is_active: 0,
+      pend_activ: 1,
+      created_utc: createdUtc,
+    },
+    { is_active: 0, pend_activ: 1 },
   );
 }

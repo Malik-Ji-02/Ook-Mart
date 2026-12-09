@@ -46,6 +46,10 @@ scratch/
 test-results/
 playwright-report/
 
+# Private uploaded KYC docs & runtime storage
+.private_uploads/
+storage/private_docs/
+
 # Environment files (never commit real secrets)
 .env
 .env.*

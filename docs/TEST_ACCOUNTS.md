@@ -29,22 +29,24 @@
 
 ---
 
-## 3. Retail Shopkeepers (`shopkeeper`, All 8)
+## 3. Retail Shopkeepers (`shopkeeper`, All 10 — including `pending`, `rejected`, `suspended`)
 
-| Shop Name | Owner Mobile | Category | GSTIN (Synthetic, 4th PAN `X`) | Verify State | Open | Delivering Now | Delivery Mode |
+| Shop Name | Owner Mobile | Category | GSTIN (Synthetic, 4th PAN `X`) | App / Verify State | Open | Delivering Now | Delivery Mode |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `Verma Kirana & General Store` | `+919000000031` | `gst` | `06TSTXM1001Z1Z...` *(mod-36 valid)* | `verified` | Yes | Yes | Platform or Own |
+| `Verma Kirana & General Store` | `+919000000031` | `gst` | `06TSTXM1001Z1Z...` *(mod-36 valid)* | `approved` / `verified` | Yes | Yes | Platform or Own |
 
-> All 8 seeded retail shops carry a synthetic UPI VPA (`ookmartshop1@okaxis` .. `ookmartshop8@okaxis`) and default `deliv_gst_bps = 0`; each seeded customer has a default `Home` `cust_address` row in Panipat.
+> All 10 seeded retail shops carry a synthetic UPI VPA (`ookmartshop1@okaxis` .. `ookmartshop10@okaxis`), masked synthetic PAN/bank fields, and a seeded `shop_doc` (`fssai_cert`) placeholder PNG; each seeded customer has a default `Home` `cust_address` row in Panipat.
 >
 > **Phase B Billing Note**: `S1` (`Verma Kirana & General Store`, `gst` mode, HSN-confirmed & `ai_generated` sample items) and `S3` (`Gupta Corner Mart`, `local` zero-GST mode) allow testing both GST Tax Invoices (`S12627/000001` paid sample for Ananya) and Local Digital Receipts; Ananya's seeded `#B21A2ED6` draft (`S1`) is ready for cart/checkout walkthroughs.
-| Sharma Provision Emporium | `+919000000032` | `gst` | `06TSTXM...` | `verified` | Yes | Yes | Own Delivery Only |
-| Gupta Corner Mart | `+919000000033` | `local` | — | `verified` | Yes | Yes | Platform or Own |
-| Aggarwal Daily Needs | `+919000000034` | `local` | — | `verified` | Yes | No *(Pickup)* | Pickup |
-| Bansal Super Bazaar | `+919000000035` | `gst` | `06TSTXM...` | `verified` | No *(Closed)* | No | — |
-| Jain Interstate Grocers | `+919000000036` | `gst` | `07TSTXM...` *(Delhi `07`)* | `verified` | Yes | Yes | Platform (IGST seed) |
-| Kaur Fresh & Pantry | `+919000000037` | `local` | — | `pending` | Yes | Yes | Own Delivery Only |
-| Yadav Family Mart | `+919000000038` | `gst` | `06TSTXM...` | `pending` | No | No | — |
+| Sharma Provision Emporium | `+919000000032` | `gst` | `06TSTXM...` | `approved` / `verified` | Yes | Yes | Own Delivery Only |
+| Gupta Corner Mart | `+919000000033` | `local` | — | `approved` / `verified` | Yes | Yes | Platform or Own |
+| Aggarwal Daily Needs | `+919000000034` | `local` | — | `approved` / `verified` | Yes | No *(Pickup)* | Pickup |
+| Bansal Super Bazaar | `+919000000035` | `gst` | `06TSTXM...` | `approved` / `verified` | No *(Closed)* | No | — |
+| Jain Interstate Grocers | `+919000000036` | `gst` | `07TSTXM...` *(Delhi `07`)* | `approved` / `verified` | Yes | Yes | Platform (IGST seed) |
+| Kaur Fresh & Pantry | `+919000000037` | `local` | — | `submitted` / `pending` *(pending role)* | Yes | Yes | Own Delivery Only |
+| Yadav Family Mart | `+919000000038` | `gst` | `06TSTXM...` | `submitted` / `pending` *(pending role)* | No | No | — |
+| Mittal Rejected Traders | `+919000000039` | `local` | — | `rejected` / `rejected` *(pending role)* | No | No | Rejected applicant |
+| Malhotra Suspended Mart | `+919000000040` | `gst` | `06TSTXM...` | `suspended` / `suspended` *(is_susp=1)* | No | No | Suspended shop |
 
 ---
 
@@ -58,13 +60,14 @@
 
 ---
 
-## 5. Delivery Drivers (`driver`, All 6)
+## 5. Delivery Drivers (`driver`, All 7)
 
-| Name | Mobile (E.164) | KYC State | Approved | Online | Docs / Expiry State |
+| Name | Mobile (E.164) | KYC / App State | Approved | Online | Docs / Expiry State |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Vikas Driver Testuser | `+919000000051` | `approved` | Yes | Yes | All docs valid (`2028-06-01`); completed delivery w/ GPS pings |
 | Raju Driver Testuser | `+919000000052` | `approved` | Yes | No *(Offline)* | All docs valid (`2028-06-01`) |
 | Sunil Driver Testuser | `+919000000053` | `approved` | Yes | No | **`dl` EXPIRED (`2026-06-01`)** — blocked at request time from going online |
-| Aman Driver Testuser | `+919000000054` | `pending` | No | No | Pending admin review |
-| Tarun Driver Testuser | `+919000000055` | `rejected` | No | No | Rejected (`blurry RC scan`) |
+| Aman Driver Testuser | `+919000000054` | `submitted` / `pending` | No | No | Pending admin review (`driver` role `pend_activ=1`) |
+| Tarun Driver Testuser | `+919000000055` | `rejected` | No | No | Rejected (`blurry RC scan`, `driver` role `pend_activ=1`) |
 | Karan Driver Testuser | `+919000000056` | `approved` | Yes | Yes | All docs valid; active `assigned` & `picked_up` delivery jobs |
+| Mohit Suspended Testuser | `+919000000057` | `suspended` | No | No | Suspended (`is_susp=1`); forced offline |

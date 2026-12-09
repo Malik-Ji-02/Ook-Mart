@@ -1,4 +1,7 @@
 import type { Knex } from 'knex';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { SAMPLE_PLACEHOLDER_PNG } from '../../server/services/onboarding/fileStorage.js';
 import { seedTimestamp, uuidV5 } from './prng.js';
 import { seedUser, type SeedGeoCenter, type SeededShop } from './seedTypes.js';
 import { upsertById, upsertByWhere } from './upsertHelpers.js';
@@ -80,18 +83,26 @@ export async function seedUsersAndShops(
 
   const retailSpecs: Array<{
     name: string; ownerName: string; billCat: 'local' | 'gst'; state: string;
-    verify: 'verified' | 'pending'; open: boolean; deliv: boolean; ownOnly: boolean;
+    verify: 'verified' | 'pending' | 'rejected' | 'suspended';
+    appState: 'approved' | 'submitted' | 'rejected' | 'suspended';
+    isSusp?: boolean; adminNote?: string | null;
+    open: boolean; deliv: boolean; ownOnly: boolean;
     feePaise: number; minOrderPaise: number; dLat: number; dLng: number;
   }> = [
-    { name: 'Verma Kirana & General Store', ownerName: 'Ramesh Testuser', billCat: 'gst', state: '06', verify: 'verified', open: true, deliv: true, ownOnly: false, feePaise: 2500, minOrderPaise: 19900, dLat: 0.002, dLng: 0.002 },
-    { name: 'Sharma Provision Emporium', ownerName: 'Suresh Testuser', billCat: 'gst', state: '06', verify: 'verified', open: true, deliv: true, ownOnly: true, feePaise: 2000, minOrderPaise: 14900, dLat: -0.003, dLng: 0.004 },
-    { name: 'Gupta Corner Mart', ownerName: 'Mukesh Testuser', billCat: 'local', state: '06', verify: 'verified', open: true, deliv: true, ownOnly: false, feePaise: 1500, minOrderPaise: 10000, dLat: 0.005, dLng: -0.002 },
-    { name: 'Aggarwal Daily Needs', ownerName: 'Rajeev Testuser', billCat: 'local', state: '06', verify: 'verified', open: true, deliv: false, ownOnly: false, feePaise: 0, minOrderPaise: 0, dLat: -0.006, dLng: -0.004 },
-    { name: 'Bansal Super Bazaar', ownerName: 'Harish Testuser', billCat: 'gst', state: '06', verify: 'verified', open: false, deliv: false, ownOnly: false, feePaise: 3000, minOrderPaise: 25000, dLat: 0.008, dLng: 0.006 },
-    { name: 'Jain Interstate Grocers', ownerName: 'Pankaj Testuser', billCat: 'gst', state: '07', verify: 'verified', open: true, deliv: true, ownOnly: false, feePaise: 3500, minOrderPaise: 29900, dLat: -0.009, dLng: 0.007 },
-    { name: 'Kaur Fresh & Pantry', ownerName: 'Harpreet Testuser', billCat: 'local', state: '06', verify: 'pending', open: true, deliv: true, ownOnly: true, feePaise: 2000, minOrderPaise: 15000, dLat: 0.011, dLng: -0.006 },
-    { name: 'Yadav Family Mart', ownerName: 'Manoj Testuser', billCat: 'gst', state: '06', verify: 'pending', open: false, deliv: false, ownOnly: false, feePaise: 2500, minOrderPaise: 20000, dLat: -0.012, dLng: -0.008 },
+    { name: 'Verma Kirana & General Store', ownerName: 'Ramesh Testuser', billCat: 'gst', state: '06', verify: 'verified', appState: 'approved', open: true, deliv: true, ownOnly: false, feePaise: 2500, minOrderPaise: 19900, dLat: 0.002, dLng: 0.002 },
+    { name: 'Sharma Provision Emporium', ownerName: 'Suresh Testuser', billCat: 'gst', state: '06', verify: 'verified', appState: 'approved', open: true, deliv: true, ownOnly: true, feePaise: 2000, minOrderPaise: 14900, dLat: -0.003, dLng: 0.004 },
+    { name: 'Gupta Corner Mart', ownerName: 'Mukesh Testuser', billCat: 'local', state: '06', verify: 'verified', appState: 'approved', open: true, deliv: true, ownOnly: false, feePaise: 1500, minOrderPaise: 10000, dLat: 0.005, dLng: -0.002 },
+    { name: 'Aggarwal Daily Needs', ownerName: 'Rajeev Testuser', billCat: 'local', state: '06', verify: 'verified', appState: 'approved', open: true, deliv: false, ownOnly: false, feePaise: 0, minOrderPaise: 0, dLat: -0.006, dLng: -0.004 },
+    { name: 'Bansal Super Bazaar', ownerName: 'Harish Testuser', billCat: 'gst', state: '06', verify: 'verified', appState: 'approved', open: false, deliv: false, ownOnly: false, feePaise: 3000, minOrderPaise: 25000, dLat: 0.008, dLng: 0.006 },
+    { name: 'Jain Interstate Grocers', ownerName: 'Pankaj Testuser', billCat: 'gst', state: '07', verify: 'verified', appState: 'approved', open: true, deliv: true, ownOnly: false, feePaise: 3500, minOrderPaise: 29900, dLat: -0.009, dLng: 0.007 },
+    { name: 'Kaur Fresh & Pantry', ownerName: 'Harpreet Testuser', billCat: 'local', state: '06', verify: 'pending', appState: 'submitted', open: true, deliv: true, ownOnly: true, feePaise: 2000, minOrderPaise: 15000, dLat: 0.011, dLng: -0.006 },
+    { name: 'Yadav Family Mart', ownerName: 'Manoj Testuser', billCat: 'gst', state: '06', verify: 'pending', appState: 'submitted', open: false, deliv: false, ownOnly: false, feePaise: 2500, minOrderPaise: 20000, dLat: -0.012, dLng: -0.008 },
+    { name: 'Mittal Rejected Traders', ownerName: 'Devendra Testuser', billCat: 'local', state: '06', verify: 'rejected', appState: 'rejected', adminNote: 'Sample rejection: storefront photo unclear', open: false, deliv: false, ownOnly: false, feePaise: 2000, minOrderPaise: 15000, dLat: 0.013, dLng: 0.009 },
+    { name: 'Malhotra Suspended Mart', ownerName: 'Sanjay Testuser', billCat: 'gst', state: '06', verify: 'suspended', appState: 'suspended', isSusp: true, adminNote: 'Sample suspension pending FSSAI renewal', open: false, deliv: false, ownOnly: false, feePaise: 2000, minOrderPaise: 15000, dLat: -0.014, dLng: 0.009 },
   ];
+
+  const seedStorageDir = path.resolve(process.cwd(), process.env.PRIVATE_UPLOAD_DIR || '.private_uploads', 'seed');
+  await fs.mkdir(seedStorageDir, { recursive: true });
 
   const retailShops: SeededShop[] = [];
   for (let i = 0; i < retailSpecs.length; i++) {
@@ -102,7 +113,8 @@ export async function seedUsersAndShops(
       phoneE164: `+9190000000${31 + i}`,
       emailAddr: `shopkeeper${i + 1}@ookmart.example.test`,
       cityCode: center.cityCode,
-      roles: i === 0 ? ['shopkeeper', 'customer'] : ['shopkeeper'],
+      roles: sp.appState === 'approved' || sp.appState === 'suspended' ? (i === 0 ? ['shopkeeper', 'customer'] : ['shopkeeper']) : ['customer'],
+      pendingRoles: sp.appState === 'approved' || sp.appState === 'suspended' ? [] : ['shopkeeper'],
       createdOffsetMin: 40 + i,
     });
     const shopId = uuidV5(`shop_store:retail-${i + 1}`);
@@ -110,6 +122,8 @@ export async function seedUsersAndShops(
     const lat = Number((center.lat + sp.dLat).toFixed(6));
     const lng = Number((center.lng + sp.dLng).toFixed(6));
     const prefixCode = `S${i + 1}`;
+    const panMasked = `XXXXXX${String(1001 + i)}A`;
+    const acctMask = `XXXX${String(4001 + i)}`;
 
     await upsertById(
       trx,
@@ -118,7 +132,12 @@ export async function seedUsersAndShops(
       {
         owner_user_id: ownerId, store_name: sp.name, store_kind: 'retail', bill_cat: sp.billCat,
         gstin_code: gstin, state_code: sp.state, fssai_code: `10825001000${101 + i}`,
-        verify_state: sp.verify, is_open: sp.open ? 1 : 0, is_deliv_now: sp.deliv ? 1 : 0,
+        verify_state: sp.verify, app_state: sp.appState, is_susp: sp.isSusp ? 1 : 0,
+        category_code: 'Kirana & Groceries', owner_name: sp.ownerName, pan_masked: panMasked,
+        bank_ifsc: 'HDFC0001042', bank_acct_mask: acctMask, admin_note: sp.adminNote ?? null,
+        reviewed_by: sp.appState === 'submitted' ? null : adminUserId,
+        reviewed_utc: sp.appState === 'submitted' ? null : createdTs,
+        is_open: sp.open ? 1 : 0, is_deliv_now: sp.deliv ? 1 : 0,
         own_deliv_only: sp.ownOnly ? 1 : 0, min_deliv_fee_paise: sp.feePaise, min_order_paise: sp.minOrderPaise,
         upi_vpa: `ookmartshop${i + 1}@okaxis`, deliv_gst_bps: 0,
         city_code: center.cityCode, addr_line: `Seed Market Block ${i + 1}, Sector ${11 + (i % 5)}`,
@@ -126,11 +145,31 @@ export async function seedUsersAndShops(
       },
       {
         store_name: sp.name, bill_cat: sp.billCat, gstin_code: gstin, state_code: sp.state,
-        verify_state: sp.verify, is_open: sp.open ? 1 : 0, is_deliv_now: sp.deliv ? 1 : 0,
+        verify_state: sp.verify, app_state: sp.appState, is_susp: sp.isSusp ? 1 : 0,
+        category_code: 'Kirana & Groceries', owner_name: sp.ownerName, pan_masked: panMasked,
+        bank_ifsc: 'HDFC0001042', bank_acct_mask: acctMask, admin_note: sp.adminNote ?? null,
+        is_open: sp.open ? 1 : 0, is_deliv_now: sp.deliv ? 1 : 0,
         own_deliv_only: sp.ownOnly ? 1 : 0, min_deliv_fee_paise: sp.feePaise,
         min_order_paise: sp.minOrderPaise, upi_vpa: `ookmartshop${i + 1}@okaxis`, deliv_gst_bps: 0,
         lat_dec: lat, lng_dec: lng, updated_utc: createdTs,
       },
+    );
+
+    const shopDocKey = `seed/shop-${i + 1}-fssai.png`;
+    await fs.writeFile(path.join(seedStorageDir, `shop-${i + 1}-fssai.png`), SAMPLE_PLACEHOLDER_PNG);
+    await upsertById(
+      trx, 'shop_doc', uuidV5(`shop_doc:${shopId}:fssai_cert`),
+      {
+        shop_id: shopId, doc_kind: 'fssai_cert', masked_ref: `10825001000${101 + i}`,
+        obj_key: shopDocKey, mime_type: 'image/png', byte_size: SAMPLE_PLACEHOLDER_PNG.length,
+        expires_utc: new Date('2028-06-01T00:00:00.000Z'),
+        rev_state: sp.appState === 'rejected' ? 'rejected' : sp.appState === 'submitted' ? 'pending' : 'approved',
+        reviewer_id: sp.appState === 'submitted' ? null : adminUserId,
+        reviewed_utc: sp.appState === 'submitted' ? null : createdTs,
+        reject_reason: sp.appState === 'rejected' ? 'Sample rejection: blurry scan' : null,
+        uploaded_utc: createdTs,
+      },
+      { obj_key: shopDocKey, mime_type: 'image/png', byte_size: SAMPLE_PLACEHOLDER_PNG.length },
     );
 
     await upsertByWhere(
@@ -200,12 +239,14 @@ export async function seedUsersAndShops(
       trx, 'shop_store', shopId,
       {
         owner_user_id: ownerId, store_name: ws.name, store_kind: 'wholesale', bill_cat: 'gst',
-        gstin_code: gstin, state_code: ws.state, fssai_code: `10026002000${201 + i}`, verify_state: 'verified',
+        gstin_code: gstin, state_code: ws.state, fssai_code: `10026002000${201 + i}`,
+        verify_state: 'verified', app_state: 'approved', is_susp: 0,
+        category_code: 'Wholesale FMCG', owner_name: ws.owner,
         is_open: 1, is_deliv_now: 1, own_deliv_only: 1, min_deliv_fee_paise: 15000, min_order_paise: 250000,
         city_code: center.cityCode, addr_line: `Seed Industrial Estate Plot ${10 + i}`, pincode: `13210${7 + i}`,
         lat_dec: lat, lng_dec: lng, created_utc: createdTs, updated_utc: createdTs,
       },
-      { store_name: ws.name, gstin_code: gstin, state_code: ws.state, lat_dec: lat, lng_dec: lng, updated_utc: createdTs },
+      { store_name: ws.name, gstin_code: gstin, state_code: ws.state, app_state: 'approved', is_susp: 0, lat_dec: lat, lng_dec: lng, updated_utc: createdTs },
     );
 
     await upsertByWhere(

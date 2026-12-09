@@ -3,7 +3,8 @@ import type { Knex } from 'knex';
 export type CanonicalRoleCode = 'customer' | 'shopkeeper' | 'driver' | 'wholesaler' | 'admin';
 export type StoreKind = 'retail' | 'wholesale';
 export type BillCategory = 'local' | 'gst';
-export type VerifyState = 'pending' | 'verified' | 'rejected';
+export type VerifyState = 'draft' | 'pending' | 'verified' | 'rejected' | 'suspended';
+export type ApplicationState = 'draft' | 'submitted' | 'approved' | 'rejected' | 'suspended';
 
 export interface UserRecord {
   id: string;
@@ -21,6 +22,7 @@ export interface UserRoleLinkRecord {
   userId: string;
   roleCode: CanonicalRoleCode;
   isActive: boolean;
+  pendActiv: boolean;
   createdUtc: string;
 }
 
@@ -34,6 +36,16 @@ export interface ShopStoreRecord {
   stateCode: string | null;
   fssaiCode: string | null;
   verifyState: VerifyState;
+  appState: ApplicationState;
+  isSusp: boolean;
+  categoryCode: string | null;
+  ownerName: string | null;
+  panMasked: string | null;
+  bankIfsc: string | null;
+  bankAcctMask: string | null;
+  adminNote: string | null;
+  reviewedBy: string | null;
+  reviewedUtc: string | null;
   isOpen: boolean;
   isDelivNow: boolean;
   ownDelivOnly: boolean;
@@ -69,6 +81,16 @@ export interface UpsertShopInput {
   stateCode?: string | null;
   fssaiCode?: string | null;
   verifyState?: VerifyState;
+  appState?: ApplicationState;
+  isSusp?: boolean;
+  categoryCode?: string | null;
+  ownerName?: string | null;
+  panMasked?: string | null;
+  bankIfsc?: string | null;
+  bankAcctMask?: string | null;
+  adminNote?: string | null;
+  reviewedBy?: string | null;
+  reviewedUtc?: string | null;
   isOpen?: boolean;
   isDelivNow?: boolean;
   ownDelivOnly?: boolean;
@@ -97,6 +119,8 @@ export interface IUserRepo {
   upsertUser(input: UpsertUserInput, trx?: Knex.Transaction): Promise<UserRecord>;
   listRoles(userId: string, trx?: Knex.Transaction): Promise<UserRoleLinkRecord[]>;
   grantRole(userId: string, roleCode: CanonicalRoleCode, trx?: Knex.Transaction): Promise<UserRoleLinkRecord>;
+  requestPendingRole(userId: string, roleCode: CanonicalRoleCode, trx?: Knex.Transaction): Promise<UserRoleLinkRecord>;
+  activateRole(userId: string, roleCode: CanonicalRoleCode, trx?: Knex.Transaction): Promise<UserRoleLinkRecord>;
   setRoleActive(userId: string, roleCode: CanonicalRoleCode, isActive: boolean, trx?: Knex.Transaction): Promise<void>;
 }
 

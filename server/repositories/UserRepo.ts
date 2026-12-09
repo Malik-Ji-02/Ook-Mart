@@ -36,6 +36,7 @@ function mapRoleRow(row: Record<string, unknown>): UserRoleLinkRecord {
     userId: mapString(pickCol(row, 'user_id'), 'user_id'),
     roleCode: mapString(pickCol(row, 'role_code'), 'role_code') as CanonicalRoleCode,
     isActive: mapFlag(pickCol(row, 'is_active')),
+    pendActiv: mapFlag(pickCol(row, 'pend_activ') ?? 0),
     createdUtc: parseDbTimestampToUtcIso(pickCol(row, 'created_utc')),
   };
 }
@@ -113,7 +114,7 @@ export class UserRepo extends BaseRepo implements IUserRepo {
       if (!mapFlag(pickCol(existing, 'is_active'))) {
         await c('user_role_link')
           .where({ id: mapString(pickCol(existing, 'id'), 'id') })
-          .update({ is_active: 1 });
+          .update({ is_active: 1, pend_activ: 0 });
       }
       const refreshed = await c('user_role_link').where({ user_id: cleanId, role_code: roleCode }).first();
       return mapRoleRow(refreshed!);
@@ -125,11 +126,62 @@ export class UserRepo extends BaseRepo implements IUserRepo {
       user_id: cleanId,
       role_code: roleCode,
       is_active: 1,
+      pend_activ: 0,
       created_utc: this.nowUtc(),
     });
     const row = await c('user_role_link').where({ id: linkId }).first();
     if (!row) throw new Error(`Inserted user_role_link ${linkId} not found`);
     return mapRoleRow(row);
+  }
+
+  async requestPendingRole(
+    userId: string,
+    roleCode: CanonicalRoleCode,
+    trx?: Knex.Transaction,
+  ): Promise<UserRoleLinkRecord> {
+    const cleanId = assertUuid36(userId, 'userId');
+    const c = this.conn(trx);
+    const existing = await c('user_role_link').where({ user_id: cleanId, role_code: roleCode }).first();
+    if (existing) {
+      if (!mapFlag(pickCol(existing, 'is_active')) && !mapFlag(pickCol(existing, 'pend_activ') ?? 0)) {
+        await c('user_role_link')
+          .where({ id: mapString(pickCol(existing, 'id'), 'id') })
+          .update({ pend_activ: 1 });
+      }
+      const refreshed = await c('user_role_link').where({ user_id: cleanId, role_code: roleCode }).first();
+      return mapRoleRow(refreshed!);
+    }
+
+    const linkId = newUuid();
+    await c('user_role_link').insert({
+      id: linkId,
+      user_id: cleanId,
+      role_code: roleCode,
+      is_active: 0,
+      pend_activ: 1,
+      created_utc: this.nowUtc(),
+    });
+    const row = await c('user_role_link').where({ id: linkId }).first();
+    if (!row) throw new Error(`Inserted pending user_role_link ${linkId} not found`);
+    return mapRoleRow(row);
+  }
+
+  async activateRole(
+    userId: string,
+    roleCode: CanonicalRoleCode,
+    trx?: Knex.Transaction,
+  ): Promise<UserRoleLinkRecord> {
+    const cleanId = assertUuid36(userId, 'userId');
+    const c = this.conn(trx);
+    const existing = await c('user_role_link').where({ user_id: cleanId, role_code: roleCode }).first();
+    if (existing) {
+      await c('user_role_link')
+        .where({ id: mapString(pickCol(existing, 'id'), 'id') })
+        .update({ is_active: 1, pend_activ: 0 });
+      const refreshed = await c('user_role_link').where({ user_id: cleanId, role_code: roleCode }).first();
+      return mapRoleRow(refreshed!);
+    }
+    return this.grantRole(cleanId, roleCode, trx);
   }
 
   async setRoleActive(

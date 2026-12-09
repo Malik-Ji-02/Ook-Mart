@@ -9,7 +9,9 @@ export type SseEventType =
   | 'bill:submitted'
   | 'bill:updated'
   | 'bill:payment_pending'
-  | 'bill:paid';
+  | 'bill:paid'
+  | 'application.updated'
+  | 'driver.status';
 
 export interface SseClient {
   id: string;
@@ -121,6 +123,19 @@ export class SseHub {
     const line = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
     for (const client of this.clients.values()) {
       if (client.userId === userId) {
+        try {
+          client.res.write(line);
+        } catch {
+          // ignore broken pipe
+        }
+      }
+    }
+  }
+
+  emitApplicationUpdated(userId: string, payload: Record<string, unknown>): void {
+    const line = `event: application.updated\ndata: ${JSON.stringify(payload)}\n\n`;
+    for (const client of this.clients.values()) {
+      if (client.userId === userId || client.activeRole === 'admin') {
         try {
           client.res.write(line);
         } catch {

@@ -17,6 +17,8 @@ import { ShopkeeperDashboardPage } from '../roles/shopkeeper/pages/ShopkeeperDas
 import { ShopkeeperProfilePage } from '../roles/shopkeeper/pages/ShopkeeperProfilePage';
 import { WholesalerDashboardPage } from '../roles/wholesaler/pages/WholesalerDashboardPage';
 import { WholesalerProfilePage } from '../roles/wholesaler/pages/WholesalerProfilePage';
+import { OnboardingPortalPage } from '../roles/onboarding/pages/OnboardingPortalPage';
+import { AdminDashboardPage } from '../roles/admin/pages/AdminDashboardPage';
 import { useAppContext } from './AppContext';
 import { AuthGuard } from './AuthGuard';
 import { useI18n } from '../i18n/I18nContext';
@@ -52,6 +54,8 @@ export function MainRoleRoutes() {
   const wrapShopkeeper = (el: React.ReactNode) => <AuthGuard allowedRole="shopkeeper">{el}</AuthGuard>;
   const wrapDriver = (el: React.ReactNode) => <AuthGuard allowedRole="driver">{el}</AuthGuard>;
   const wrapWholesaler = (el: React.ReactNode) => <AuthGuard allowedRole="wholesaler">{el}</AuthGuard>;
+  const wrapAdmin = (el: React.ReactNode) => <AuthGuard allowedRole="admin">{el}</AuthGuard>;
+  const wrapAnyAuth = (el: React.ReactNode) => <AuthGuard allowedRole="any">{el}</AuthGuard>;
 
   return (
     <Routes>
@@ -215,6 +219,13 @@ export function MainRoleRoutes() {
       <Route path="/wholesaler/catalogue" element={wrapWholesaler(<WholesalerDashboardPage />)} />
       <Route path="/wholesaler/search" element={wrapWholesaler(<WholesalerDashboardPage />)} />
       <Route path="/wholesaler/account" element={wrapWholesaler(<WholesalerProfilePage />)} />
+
+      {/* Onboarding (available to any authenticated user) */}
+      <Route path="/onboarding" element={wrapAnyAuth(<OnboardingPortalPage />)} />
+
+      {/* Admin routes */}
+      <Route path="/admin/overview" element={wrapAdmin(<AdminDashboardPage />)} />
+      <Route path="/admin/*" element={wrapAdmin(<AdminDashboardPage />)} />
 
       {/* Catch-all fallback */}
       <Route path="*" element={<Navigate to="/customer/discover" replace />} />
