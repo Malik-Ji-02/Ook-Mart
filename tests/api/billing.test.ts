@@ -92,10 +92,16 @@ test('1. Preview matches persisted totals, ignores tampered client totals, and e
   assert.equal(bill.totalPaise, prevRes.json.data.preview.totalPaise);
   assert.ok(bill.totalPaise > 100);
 
-  // c2 cannot edit/read c1's bill; s2 cannot touch s1's bill; c1 cannot confirm payment
+  // c2 cannot edit/read c1's bill; c1 cannot view shop queue or touch s2; s2 cannot touch s1's bill; c1 cannot confirm payment; closed shop blocked
   assert.equal((await reqJson(`/api/me/bills/${bill.id}`, { token: c2.accessToken })).status, 403);
+  assert.equal((await reqJson('/api/shop/bills', { token: c1.accessToken })).status, 403);
   assert.equal((await reqJson(`/api/shop/bills/${bill.id}`, { token: s2.accessToken })).status, 403);
   assert.equal((await reqJson(`/api/shop/bills/${bill.id}/confirm-payment`, { method: 'POST', token: c1.accessToken })).status, 403);
+  const closedShopId = uuidV5('shop_store:retail-5');
+  assert.equal(
+    (await reqJson('/api/me/bills', { method: 'POST', token: c1.accessToken, body: { shopId: closedShopId, items: [{ invItemId: item.id, qty: 1 }] } })).status,
+    409,
+  );
 
   assert.equal((await reqJson(`/api/me/bills/${bill.id}/submit`, { method: 'POST', token: c1.accessToken })).status, 200);
   assert.equal((await reqJson(`/api/shop/bills/${bill.id}/verify`, { method: 'POST', token: s1.accessToken })).status, 200);
@@ -280,6 +286,11 @@ test('4. Customer-lookup minimal fields + audit + rate limit, addresses CRUD & b
   assert.equal(look.json.data.registered, true);
   assert.equal(look.json.data.phone, undefined);
   assert.equal(look.json.data.totalSpendPaise, undefined);
+  const lookupAudit = await db('audit_event')
+    .where({ action_code: 'shop.customer_lookup' })
+    .orderBy('created_utc', 'desc')
+    .first();
+  assert.ok(lookupAudit, 'Customer lookup must record an audit event');
 
   // Addresses CRUD
   const addrs1 = await reqJson('/api/me/addresses', { token: c1.accessToken });

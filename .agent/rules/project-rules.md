@@ -34,6 +34,9 @@ description: Authoritative engineering, database, security, payment, GST, ads, l
   - **No `onConflict` or Engine-Specific SQL**: Never call Knex `.onConflict()` or PostgreSQL-only SQL (`DISTINCT ON`, `ILIKE`, non-portable `RETURNING`, etc.) in shared migrations, repositories, or seeders; use transaction-scoped repository upsert helpers compatible with both PostgreSQL and Oracle.
   - Never filter, sort, group, or index `TEXT` columns (they map to Oracle `CLOB`).
   - No PostGIS or engine-specific geo/FTS: store `lat_dec`/`lng_dec` (`DECIMAL(9,6)`), filter via SQL bounding box, compute Haversine in app code.
+  - **One Transition Function Per State Machine**: Every stateful workflow (bills, onboarding applications, delivery dispatch jobs, wholesale orders) must route all status changes through a single server transition function with an explicit role permission table and audit logging.
+  - **Private Uploaded Documents**: Shop and driver onboarding documents must be stored outside public static directories, validated by magic bytes, accessible strictly to the owning applicant and admins via audited authenticated downloads, and must **never collect Aadhaar numbers or images**.
+  - **Driver Location Scoping & Purge**: Driver GPS coordinates are accepted and streamed only during active delivery states (`assigned` / `picked_up`) to the job's shopkeeper and customer, never exposed to admins, and purged after `DRIVER_PING_RETENTION_DAYS` (default 30).
   - Driver document expiry is derived at request time (`expires_utc > NOW_UTC`), not stored as a status.
 
 ## 4. Security, RBAC, Secrets & AI
