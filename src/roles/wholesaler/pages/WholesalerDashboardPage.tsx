@@ -9,6 +9,7 @@ import {
 } from '../../../data/wholesaleApi';
 import { useI18n } from '../../../i18n/I18nContext';
 import { Icon } from '../../../shared/Icon';
+import { RoleMapView } from '../../../shared/RoleMapView';
 import { SectionHeading } from '../../../shared/SectionHeading';
 
 export function WholesalerDashboardPage() {
@@ -230,6 +231,10 @@ export function WholesalerDashboardPage() {
             <span><strong>{formatPaise(item.unitPaise)}</strong></span>
           </div>
         ))}
+      </div>
+
+      <div style={{ marginTop: '20px' }}>
+        <RoleMapView height={260} />
       </div>
     </div>
   );

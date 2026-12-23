@@ -85,3 +85,9 @@
 2. Log in as **Customer** (`Ananya Testuser`) -> confirm zero wholesale shops appear in discovery, search, or direct links.
 3. Log in as **Wholesaler** (`Bharat Testuser`, `+919000000041`) -> `#/wholesaler/dashboard` -> toggle tax-inclusive setting or minimum order, then click **Accept & Issue Invoice**, **Mark Dispatched**, **Mark Delivered**, and **Mark Payment Received**.
 4. Switch back to **Shopkeeper -> Wholesalers** -> click **Add to My Stock** on the delivered B2B order -> confirm retail inventory quantity increases without overwriting retail prices and button transitions to **Synced to Inventory**.
+
+## WP-10: Smart Cart Optimizer, Forecasting & 5-Role Maps
+1. Log in as **Customer** (`Ananya`, `+919000000011`) -> open **AI Basket** (`#/customer/smart-cart`) -> enter `Pasteurized Full Cream Milk` and `Nonexistent Item`, select **Cheapest** / **Balanced** and `Pickup` or `Delivery` -> click **Optimize Multi-Shop Basket** -> confirm unmatched lines are listed separately (never guessed), quality caveat is shown, and **Create Carts** creates real draft bills on `#/customer/cart`.
+2. Open **Profile -> Grocery Planner** (`#/customer/lists`) -> edit and save monthly budget, add/check/delete items in a household list (persists on reload), and verify Pantry Replenishment Cycles show real cycles or `"Not enough paid bill history yet"`.
+3. Log in as **Shopkeeper** (`Ramesh`, `+919000000031`) -> open **Restock Suggestions (28-Day Sales)** -> click **1-Tap Wholesale Cart** to jump into **Wholesalers** prefilled with that SKU.
+4. Click **Live Role-Scoped Map** (`Customer`, `Shopkeeper`, `Driver`, `Wholesaler`, `Admin`) and verify `Admin -> Map Overview` displays shop pins and non-GPS driver directory summaries (`lat`/`lng` omitted).

@@ -17,9 +17,10 @@ interface Props {
   realtimeTick: number;
   notify: (msg: string) => void;
   onInventoryUpdated: () => void;
+  prefill?: { wsShopId: string; invItemId: string; qty: number } | null;
 }
 
-export function ShopkeeperWholesalePanel({ shopGstin, realtimeTick, notify, onInventoryUpdated }: Props) {
+export function ShopkeeperWholesalePanel({ shopGstin, realtimeTick, notify, onInventoryUpdated, prefill }: Props) {
   const { t, formatPaise } = useI18n();
   const [wholesalers, setWholesalers] = useState<ApprovedWholesalerDto[]>([]);
   const [selectedWsId, setSelectedWsId] = useState<string>('');
@@ -49,6 +50,15 @@ export function ShopkeeperWholesalePanel({ shopGstin, realtimeTick, notify, onIn
   useEffect(() => {
     void loadBase();
   }, [loadBase, realtimeTick]);
+
+  useEffect(() => {
+    if (!prefill) return;
+    setSelectedWsId(prefill.wsShopId);
+    setCartQty((prev) => ({
+      ...prev,
+      [prefill.invItemId]: Math.max(prev[prefill.invItemId] ?? 0, prefill.qty),
+    }));
+  }, [prefill]);
 
   useEffect(() => {
     if (!selectedWsId) return;

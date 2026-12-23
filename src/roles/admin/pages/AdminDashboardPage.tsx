@@ -13,6 +13,7 @@ import {
   type AuditEventDto,
 } from '../../../data/onboardingAdminApi';
 import { useI18n } from '../../../i18n/I18nContext';
+import { RoleMapView } from '../../../shared/RoleMapView';
 import { AdminApplicationDetailModal } from '../components/AdminApplicationDetailModal';
 import { AdminApplicationsPanel } from '../components/AdminApplicationsPanel';
 import {
@@ -21,7 +22,7 @@ import {
   AdminModerationPanel,
 } from '../components/AdminModerationAndAuditPanel';
 
-type AdminTab = 'overview' | 'directories' | 'moderation' | 'audit';
+type AdminTab = 'overview' | 'directories' | 'moderation' | 'audit' | 'map';
 
 export function AdminDashboardPage() {
   const { notify, logout } = useAppContext();
@@ -102,6 +103,7 @@ export function AdminDashboardPage() {
           ['directories', t('admin.tabDirectories')],
           ['moderation', t('admin.tabModeration')],
           ['audit', t('admin.tabAudit')],
+          ['map', t('map.adminTab')],
         ] as const).map(([key, label]) => (
           <button
             key={key}
@@ -150,6 +152,10 @@ export function AdminDashboardPage() {
           onActionFilterChange={setActionFilter}
           onSearch={() => { void loadAll(); }}
         />
+      )}
+
+      {tab === 'map' && (
+        <RoleMapView height={340} />
       )}
 
       {inspectTarget && (

@@ -19,6 +19,7 @@ import { createDeliveryRouter } from './routes/delivery.js';
 import { createDriverStatusRouter } from './routes/driverStatus.js';
 import { createEventsRouter } from './routes/events.js';
 import { createOnboardingRouter } from './routes/onboarding.js';
+import { createIntelligenceRouter } from './routes/intelligence.js';
 import { createWholesaleRouter } from './routes/wholesale.js';
 import { createPublicShopsRouter } from './routes/publicShops.js';
 import { createRoleScopeRouter } from './routes/roleScopes.js';
@@ -37,6 +38,10 @@ import { startDispatchSweeper } from './services/delivery/dispatchSweeper.js';
 import { LocationTrackingService } from './services/delivery/locationTrackingService.js';
 import { WholesaleBuyerService } from './services/wholesale/wholesaleBuyerService.js';
 import { WholesaleOwnerService } from './services/wholesale/wholesaleOwnerService.js';
+import { ForecastService } from './services/intelligence/forecastService.js';
+import { HouseholdListService } from './services/intelligence/householdListService.js';
+import { RoleMapService } from './services/intelligence/roleMapService.js';
+import { SmartCartService } from './services/intelligence/smartCartService.js';
 import { AdminActionService } from './services/onboarding/adminActionService.js';
 import { AdminService } from './services/onboarding/adminService.js';
 import { DriverStatusService, startDriverExpirySweeper } from './services/onboarding/driverStatusService.js';
@@ -203,6 +208,10 @@ export function createApp(options: CreateAppOptions = {}) {
     const locationTrackingService = new LocationTrackingService(knexDb, sseHub, rateLimiter, env);
     const wholesaleBuyerService = new WholesaleBuyerService(knexDb, sseHub);
     const wholesaleOwnerService = new WholesaleOwnerService(knexDb, sseHub);
+    const smartCartService = new SmartCartService(knexDb, billService, env);
+    const forecastService = new ForecastService(knexDb, env);
+    const householdListService = new HouseholdListService(knexDb);
+    const roleMapService = new RoleMapService(knexDb, env);
     if (options.enableReservationSweeper ?? isEntrypoint) {
       startReservationSweeper(knexDb, sseHub, Number(env.RESV_SWEEP_MS) || 30_000);
     }
@@ -218,6 +227,7 @@ export function createApp(options: CreateAppOptions = {}) {
     app.use('/api', createDriverStatusRouter(driverStatusService, authMw));
     app.use('/api', createDeliveryRouter(dispatchService, deliveryLifecycleService, deliveryQueryService, locationTrackingService, authMw));
     app.use('/api', createWholesaleRouter(knexDb, wholesaleBuyerService, wholesaleOwnerService, authMw));
+    app.use('/api', createIntelligenceRouter(smartCartService, forecastService, householdListService, roleMapService, authMw));
     app.use('/api', createAdminRouter(adminService, adminActionService, authMw));
     app.use('/api', createRoleScopeRouter(knexDb, authMw));
     app.use('/api', createShopOwnerRouter(shopService, authMw, sseHub, suggestionProvider));

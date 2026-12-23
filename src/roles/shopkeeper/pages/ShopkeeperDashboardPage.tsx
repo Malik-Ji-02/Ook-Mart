@@ -19,8 +19,10 @@ import { ShopkeeperDeliveryPanel } from '../components/ShopkeeperDeliveryPanel';
 import { ShopkeeperLiveControls } from '../components/ShopkeeperLiveControls';
 import { ShopkeeperPaymentModal } from '../components/ShopkeeperPaymentModal';
 import { ShopkeeperPosPanel } from '../components/ShopkeeperPosPanel';
+import { ShopkeeperRestockPanel } from '../components/ShopkeeperRestockPanel';
 import { ShopkeeperSalesLedger } from '../components/ShopkeeperSalesLedger';
 import { ShopkeeperWholesalePanel } from '../components/ShopkeeperWholesalePanel';
+import { RoleMapView } from '../../../shared/RoleMapView';
 import { PaymentSuccessReceiptModal } from '../../customer/components/PaymentSuccessReceiptModal';
 
 function isTodayIst(isoUtc: string | null): boolean {
@@ -32,7 +34,8 @@ function isTodayIst(isoUtc: string | null): boolean {
 export function ShopkeeperDashboardPage() {
   const { role, setModal, realtimeTick, isAuthenticated, notify } = useAppContext();
   const { t, formatPaise } = useI18n();
-  const [tab, setTab] = useState<'overview' | 'pos' | 'deliveries' | 'wholesale' | 'ledger' | 'controls'>('overview');
+  const [tab, setTab] = useState<'overview' | 'pos' | 'deliveries' | 'restock' | 'wholesale' | 'ledger' | 'map' | 'controls'>('overview');
+  const [wsPrefill, setWsPrefill] = useState<{ wsShopId: string; invItemId: string; qty: number } | null>(null);
   const [receiptBill, setReceiptBill] = useState<BillDocDto | null>(null);
   const [shop, setShop] = useState<{
     id: string;
@@ -132,10 +135,18 @@ export function ShopkeeperDashboardPage() {
           {t('nav.deliveries')}
         </button>
         {role === 'shopkeeper' && shop && !shop.isSusp && (
-          <button type="button" className={tab === 'wholesale' ? 'primary' : 'outline'} onClick={() => setTab('wholesale')}>
-            {t('ws.tabLabel')}
-          </button>
+          <>
+            <button type="button" className={tab === 'restock' ? 'primary' : 'outline'} onClick={() => setTab('restock')}>
+              {t('restock.title')}
+            </button>
+            <button type="button" className={tab === 'wholesale' ? 'primary' : 'outline'} onClick={() => setTab('wholesale')}>
+              {t('ws.tabLabel')}
+            </button>
+          </>
         )}
+        <button type="button" className={tab === 'map' ? 'primary' : 'outline'} onClick={() => setTab('map')}>
+          {t('map.sharedTitle')}
+        </button>
         <button type="button" className={tab === 'controls' ? 'primary' : 'outline'} onClick={() => setTab('controls')}>
           {t('pos.tabSettings')}
         </button>
@@ -224,15 +235,31 @@ export function ShopkeeperDashboardPage() {
         <ShopkeeperDeliveryPanel realtimeTick={realtimeTick} notify={notify} />
       )}
 
+      {tab === 'restock' && shop && (
+        <ShopkeeperRestockPanel
+          realtimeTick={realtimeTick}
+          onOneTapWholesale={(wsShopId, invItemId, qty) => {
+            setWsPrefill({ wsShopId, invItemId, qty });
+            setTab('wholesale');
+            notify('Added suggested reorder SKU to wholesale cart.');
+          }}
+        />
+      )}
+
       {tab === 'wholesale' && shop && (
         <ShopkeeperWholesalePanel
           shopGstin={shop.gstinCode}
           realtimeTick={realtimeTick}
           notify={notify}
+          prefill={wsPrefill}
           onInventoryUpdated={() => {
             void loadDashboard();
           }}
         />
+      )}
+
+      {tab === 'map' && (
+        <RoleMapView height={340} />
       )}
 
       {tab === 'ledger' && (

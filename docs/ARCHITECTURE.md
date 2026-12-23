@@ -29,6 +29,7 @@ src/
 │   └── types.ts                  # Typed translation keys & locale codes
 ├── data/
 │   ├── billingApi.ts             # Typed clients for `/api/bills/preview`, `/api/me/bills*`, `/api/me/addresses*`, `/api/shop/bills*`, `/api/shop/customer-lookup`
+│   ├── intelligenceApi.ts        # Typed clients for `/api/smart-cart/*`, `/api/shop/restock-suggestions`, `/api/me/pantry-forecast`, `/api/me/lists*`, `/api/map/data`
 │   ├── onboardingAdminApi.ts     # Typed clients for `/api/onboarding/*`, `/api/docs/:scope/:docId`, and `/api/admin/*`
 │   ├── customerMockData.ts       # Guest/unmigrated datasets pending WP-8/WP-10 (planner/lists/quality fallback; orders/bills migrated)
 │   ├── customerStore.ts          # Read-only 50-bill offline cache (`ook_offline_bills_cache_v1`, purged on logout) + loyalty/lists/guest QR

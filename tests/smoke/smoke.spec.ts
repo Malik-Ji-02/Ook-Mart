@@ -29,7 +29,7 @@ async function snap(page: Page, name: string) {
   await waitForStableUi(page);
   if (!name.includes('modal')) {
     await page.evaluate(async () => {
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     });
   }
@@ -210,7 +210,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     // Nav: AI Basket
     await page.locator('.mobile-bottom-nav button', { hasText: 'AI Basket' }).click();
     await expect(page).toHaveURL(/#\/customer\/smart-cart$/);
-    await expect(page.getByRole('heading', { name: /AI Smart Shopping Assistant/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Smart Cart Multi-Shop Optimizer/i })).toBeVisible();
     await snap(page, '15-customer-smart-ai');
 
     // Nav: Cart
@@ -997,6 +997,57 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await expect(page.getByRole('heading', { name: /थोक आपूर्ति एवं B2B व्यापार/i })).toBeVisible({ timeout: 10000 });
     const wsHiOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(wsHiOverflow).toBeLessThanOrEqual(2);
+    await page.goto('/#/landing');
+    await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
+
+  test('31. WP-10 Smart Cart Optimizer, Household Lists, Shopkeeper Restock 1-Tap & RoleMapView + Hindi', async ({ page }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+
+    // 1. Customer Smart Cart optimize -> unmatched visible -> Create Carts
+    await page.goto('/#/landing');
+    await page.locator('.landing-role-chips button', { hasText: 'Customer' }).click();
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+
+    await page.getByTestId('toggle-customer-map').click();
+    await expect(page.getByTestId('role-map-view')).toBeVisible({ timeout: 10000 });
+
+    await page.locator('.mobile-bottom-nav button', { hasText: 'AI Basket' }).click();
+    await expect(page.getByTestId('smart-cart-optimizer')).toBeVisible({ timeout: 10000 });
+    await page.getByTestId('smart-fulfill-select').selectOption('pickup');
+    await page.getByTestId('smart-cart-input').fill('Pasteurized Full Cream Milk\nUnmatched Mars Pickle');
+    await page.getByTestId('smart-optimize-btn').click();
+    await expect(page.getByTestId('smart-cart-results')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('smart-unmatched-box')).toContainText('Unmatched Mars Pickle');
+    await page.getByTestId('smart-create-carts-btn').click();
+    await expect(page).toHaveURL(/#\/customer\/cart$/);
+
+    // 2. Customer Household Planner server-backed list item add
+    await page.goto('/#/customer/lists');
+    await expect(page.getByTestId('household-planner-view')).toBeVisible({ timeout: 10000 });
+    await page.getByTestId('planner-add-item-input').fill('1kg Moong Dal');
+    await page.getByTestId('planner-add-item-btn').click();
+    await expect(page.getByText(/1kg Moong Dal/i)).toBeVisible({ timeout: 10000 });
+
+    // 3. Shopkeeper Restock Suggestions + Role Map
+    await switchRoleViaAccount(page, 'Shopkeeper');
+    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+    await page.getByRole('button', { name: /Restock Suggestions/i }).click();
+    await expect(page.getByTestId('shopkeeper-restock-panel')).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: /Live Role-Scoped Map/i }).click();
+    await expect(page.getByTestId('role-map-view')).toBeVisible({ timeout: 10000 });
+
+    // 4. Hindi viewport check on Smart Cart page
+    await page.goto('/#/landing');
+    await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
+    await page.locator('.landing-role-chips button', { hasText: /Customer|ग्राहक/i }).click();
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+    await page.goto('/#/customer/smart-cart');
+    await expect(page.getByTestId('smart-cart-optimizer')).toBeVisible({ timeout: 10000 });
+    const smartHiOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(smartHiOverflow).toBeLessThanOrEqual(2);
     await page.goto('/#/landing');
     await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
 

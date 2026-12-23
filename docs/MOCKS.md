@@ -40,8 +40,7 @@ Tracked across `src/`, `server/`, `scripts/`, and `docs/`, grouped by target wor
 ### WP-9 (Wholesalers & B2B Restocking — Completed in WP-9)
 - Replaced mock metrics, B2B restock tables, and static profiles in [WholesalerDashboardPage.tsx](../src/roles/wholesaler/pages/WholesalerDashboardPage.tsx) and [WholesalerProfilePage.tsx](../src/roles/wholesaler/pages/WholesalerProfilePage.tsx) with live `/api/wholesale/me/*`, `ws_order`, and `shop_inventory` queries, and wired `ShopkeeperWholesalePanel.tsx` for approved retail shops.
 
-### WP-10 (Smart Cart AI & Demand Forecasting)
-- [CustomerDiscoverPage.tsx:54](../src/roles/customer/pages/CustomerDiscoverPage.tsx#L54) — `{/* MOCK: replaced in WP-10 (real pantry depletion alert from forecasting API) */}`
-- [SmartAiBasket.tsx:38](../src/roles/customer/pages/SmartAiBasket.tsx#L38) — `// MOCK: replaced in WP-10 (server-side city Smart Cart optimizer)`
-- [HouseholdPlannerView.tsx:14](../src/roles/customer/pages/HouseholdPlannerView.tsx#L14) — `// MOCK: replaced in WP-10 (server-side monthly budget & forecasts)`
-- [customerMockData.ts:205,234,282](../src/data/customerMockData.ts) — `// MOCK: replaced in WP-10` (household lists, pantry depletion forecasting, customer preferences)
+### WP-10 (Smart Cart AI, Demand Forecasting & Multi-Role Maps — Completed in WP-10)
+- Replaced [CustomerDiscoverPage.tsx](../src/roles/customer/pages/CustomerDiscoverPage.tsx), [SmartAiBasket.tsx](../src/roles/customer/pages/SmartAiBasket.tsx), and [HouseholdPlannerView.tsx](../src/roles/customer/pages/HouseholdPlannerView.tsx) with live `/api/smart-cart/*`, `/api/me/pantry-forecast`, `/api/me/lists*`, and `<RoleMapView />`.
+- Added [ShopkeeperRestockPanel.tsx](../src/roles/shopkeeper/components/ShopkeeperRestockPanel.tsx) (`28d` velocity + `1-tap` wholesale prefill) and `<RoleMapView />` across all 5 roles.
+- [customerMockData.ts:205,234,282](../src/data/customerMockData.ts) — `// MOCK: replaced in WP-10` static arrays remain unreferenced by Smart Cart / Household Planner (pending final dead-code cleanup in **WP-12**).

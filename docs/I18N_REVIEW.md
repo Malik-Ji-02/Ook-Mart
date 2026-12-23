@@ -24,6 +24,9 @@
 - **Phase C Wholesale Portal (`WP-9`)**:
   - `ShopkeeperWholesalePanel`, `WholesalerDashboardPage`, `WholesalerProfilePage`
   - *(20 `ws.*` EN/HI keys added in `en.json` / `hi.json`, marked needs native-speaker review)*
+- **Phase C Smart Cart, Forecasting & Maps (`WP-10`)**:
+  - `SmartAiBasket`, `HouseholdPlannerView`, `CustomerDiscoverPage`, `ShopkeeperRestockPanel`, `RoleMapView`, `AdminDashboardPage` map tab
+  - *(22 `smart.*` / `planner.*` / `restock.*` / `map.*` EN/HI keys added in `en.json` / `hi.json`, marked needs native-speaker review)*
 - Add Product Modal (`AddProductModal` — form, barcode/unit/stock, candidate confirm & HSN/GST tax steps)
 
 ## 2. Still Un-Migrated Screens (Tracked for Upcoming Feature Work Packages)

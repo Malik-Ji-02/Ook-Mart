@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { RouteBottomSheet } from '../components/RouteBottomSheet';
 import { renderLeafletRoutes } from '../components/renderLeafletRoutes';
 import { MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from '../../../shared/mapTileConfig';
+import { RoleMapView } from '../../../shared/RoleMapView';
 import { DeliveryRouteItem, panipatDeliveries } from '../data/mockDeliveries';
 
 interface DriverRoutePageProps {
@@ -41,6 +42,7 @@ export function DriverRoutePage({
   const [trafficEnabled, setTrafficEnabled] = useState<boolean>(true);
   const [audioNavEnabled, setAudioNavEnabled] = useState<boolean>(true);
   const [sheetCollapsed, setSheetCollapsed] = useState<boolean>(false);
+  const [showServerMap, setShowServerMap] = useState<boolean>(false);
 
   const inspectedDelivery = panipatDeliveries.find((d) => d.id === selectedInspectId) || panipatDeliveries[0];
   const activeDelivery = panipatDeliveries.find((d) => d.id === activeDeliveryId);
@@ -151,6 +153,14 @@ export function DriverRoutePage({
 
           <div className="hud-controls-group">
             <button
+              type="button"
+              className={`hud-icon-btn ${showServerMap ? 'active' : ''}`}
+              title="Toggle server role map"
+              onClick={() => setShowServerMap((v) => !v)}
+            >
+              🗺️
+            </button>
+            <button
               className={`hud-icon-btn ${audioNavEnabled ? 'active' : ''}`}
               title="Voice navigation chime"
               onClick={() => {
@@ -229,7 +239,13 @@ export function DriverRoutePage({
         </div>
       </header>
 
-      <div className="delivery-map-canvas" ref={mapContainerRef} />
+      {showServerMap ? (
+        <div style={{ padding: '72px 14px 16px' }}>
+          <RoleMapView lat={riderCoords.lat} lng={riderCoords.lng} height={360} />
+        </div>
+      ) : (
+        <div className="delivery-map-canvas" ref={mapContainerRef} />
+      )}
 
       <div className="map-floating-fab-stack">
         <button className="map-fab-btn recenter" onClick={handleRecenterRider} title="My Location">

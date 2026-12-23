@@ -170,3 +170,17 @@
 ### D-9.1: B2B Exclusive vs Inclusive Pricing, Mandatory Buyer GSTIN & Row-Locked Order/Invoice Sequences
 - **Decision**: Wholesale stores default to tax-exclusive pricing (`shop_store.ws_price_incl_tax = 0`) with an owner setting toggle to mark catalogue prices GST-inclusive (`price_incl_tax = 1`). `computeWholesaleOrder()` calculates half-up GST added on top when `priceInclTax=false` (or back-calculated when `true`), splits `CGST+SGST` (odd 1 paisa to SGST) vs `IGST` from `ws_state` vs `pos_state_code`, and requires a valid 15-character `buyerGstin` whenever B2B GST applies (all B2B GST/invoice rules remain marked `"CA review required"` in `docs/PLAN.md`). `ws_seq_ctr` uses `SELECT ... FOR UPDATE` inside transactions for gapless FY `order_no` and `inv_no` assignment (no `ON CONFLICT`), while stock decrement on `accept` uses a single atomic conditional `UPDATE ... WHERE (stock_qty - resv_qty) >= qty`. Delivery & offline B2B payment settlement occur outside the app in v1.
 - **Why**: Prevents race overselling on shared bulk SKUs, keeps sequences gapless across concurrent B2B orders, and enforces retail-to-wholesale RBAC isolation (`403` for customers/drivers and `404` on `/api/public/shops/:wsId`).
+
+---
+
+## WP-10: Smart Cart Optimizer, Forecasting & 5-Role Maps Decisions
+
+### D-10.1: Conservative Smart Cart Line Matching & GST `hsn_conf` Filtering
+- **Decision**:
+  1. **Conservative threshold (`0.65`) + Stocked Tie-Breaker**: Parse raw shopping lines with `parseRawShoppingToken` and match via `computeCatalogSimilarity` (`>= 0.65`) across `global_catalog`, adding a `+0.01` tie-breaker only when `cat_item_id` is stocked in an open retail store; unmatched lines stay in `unmatchedQueries` and are never guessed.
+  2. **`gst` shop `hsn_conf=1` pre-filter**: When loading `shop_inventory` for Smart Cart optimization, exclude items at `bill_cat='gst'` stores where `hsn_conf=0` so `"Create Carts"` (`BillService.createCustomerDraft`) never produces an unbillable GST draft.
+- **Why**: Prevents silent wrong-product substitutions and keeps `"Create Carts"` strictly consistent with `moneyEngine` GST rules.
+
+### D-10.2: Rule-Based Forecasts & Non-GPS Admin Map Overview
+- **Decision**: Extend `HeuristicSuggestionProvider` (`ISuggestionProvider`) for `28d` moving-average shop restock (`>=3` paid bills required, `+3d`/`low_thresh` safety stock, `1-tap` B2B prefill) and customer pantry cycles (`>=2` separate purchase dates), and expose `<RoleMapView />` across all 5 roles while stripping `lat`/`lng` (`null`) from `driver_summary` markers on `admin`.
+- **Why**: Provides honest `"not enough data"` states instead of fabricated predictions and enforces driver live-location privacy on `admin`.

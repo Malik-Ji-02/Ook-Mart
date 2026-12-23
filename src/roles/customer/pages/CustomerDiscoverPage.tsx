@@ -1,9 +1,12 @@
+import { useEffect, useState } from 'react';
 import { useAppContext } from '../../../app/AppContext';
+import { fetchCustomerPantryForecastApi, type CustomerPantryForecastDto } from '../../../data/intelligenceApi';
 import { useI18n } from '../../../i18n/I18nContext';
 import { Icon } from '../../../shared/Icon';
 import { categories, photo } from '../../../shared/media';
 import { SectionHeading } from '../../../shared/SectionHeading';
 import { ProductCardsGrid } from '../../../shared/ProductCardsGrid';
+import { RoleMapView } from '../../../shared/RoleMapView';
 import { ShopCardsGrid } from '../components/ShopCardsGrid';
 
 export function CustomerDiscoverPage() {
@@ -23,7 +26,18 @@ export function CustomerDiscoverPage() {
     setShopFilter,
     products,
     setSearch,
+    isAuthenticated,
+    userLocation,
   } = useAppContext();
+  const [pantry, setPantry] = useState<CustomerPantryForecastDto | null>(null);
+  const [showMap, setShowMap] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    fetchCustomerPantryForecastApi().then(setPantry).catch(() => {});
+  }, [isAuthenticated]);
+
+  const urgentItem = pantry?.items.find((it) => it.status === 'reorder_soon') || pantry?.items[0] || null;
 
   return (
     <>
@@ -51,7 +65,6 @@ export function CustomerDiscoverPage() {
 
       {page === 'Discover' && (
         <>
-          {/* MOCK: replaced in WP-10 (real pantry depletion alert from forecasting API) */}
           <div
             style={{
               background: '#ffffff',
@@ -71,10 +84,14 @@ export function CustomerDiscoverPage() {
               <span style={{ fontSize: '20px' }}>⏳</span>
               <div>
                 <div style={{ fontSize: '12px', fontWeight: 700, color: '#1c4a2e' }}>
-                  {t('discover.pantryAlertTitle')}
+                  {urgentItem
+                    ? `${urgentItem.itemName} · ${urgentItem.daysRemaining !== null ? `${urgentItem.daysRemaining}d left` : `${urgentItem.purchaseCount}× bought`}`
+                    : t('discover.pantryAlertTitle')}
                 </div>
                 <div style={{ fontSize: '10.5px', color: '#76856c' }}>
-                  {t('discover.pantryAlertSub')}
+                  {urgentItem && urgentItem.bestShopName
+                    ? `${urgentItem.bestShopName}${urgentItem.bestSellPaise ? ` · ${formatRupees(Math.round(urgentItem.bestSellPaise / 100))}` : ''}`
+                    : t('discover.pantryAlertSub')}
                 </div>
               </div>
             </div>
@@ -83,12 +100,15 @@ export function CustomerDiscoverPage() {
                 className="primary"
                 style={{ padding: '6px 12px', fontSize: '10.5px' }}
                 onClick={() => {
-                  add('Vita Full Cream Milk');
+                  const itemName = urgentItem?.itemName || 'Vita Full Cream Milk';
+                  add(itemName);
                   notify(t('discover.toastAddedMilk'));
                   go('Cart');
                 }}
               >
-                {t('discover.reorderBtn', { price: formatRupees(33) })}
+                {urgentItem?.bestSellPaise
+                  ? `Re-order (${formatRupees(Math.round(urgentItem.bestSellPaise / 100))})`
+                  : t('discover.reorderBtn', { price: formatRupees(33) })}
               </button>
               <button className="outline" style={{ padding: '6px 12px', fontSize: '10.5px' }} onClick={() => setModal('Customer QR')}>
                 {t('discover.qrPassBtn')}
@@ -215,6 +235,22 @@ export function CustomerDiscoverPage() {
             {page === 'Discover' ? t('discover.showingTwoOf', { count: shops.length }) : t('discover.shopsNearYou', { count: shops.length })}
           </span>
         </div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '10px' }}>
+          <button
+            type="button"
+            className="text-button"
+            data-testid="toggle-customer-map"
+            style={{ fontSize: '11.5px' }}
+            onClick={() => setShowMap((v) => !v)}
+          >
+            {showMap ? 'Hide Map' : t('map.sharedTitle')}
+          </button>
+        </div>
+        {showMap && (
+          <div style={{ marginBottom: '16px' }}>
+            <RoleMapView lat={userLocation?.lat} lng={userLocation?.lng} height={240} />
+          </div>
+        )}
         <ShopCardsGrid limit={page === 'Discover' ? 2 : undefined} />
         {page === 'Discover' && (
           <div className="show-more-row">
