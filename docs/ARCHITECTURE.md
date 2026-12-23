@@ -77,17 +77,14 @@ server/
 │   ├── onboarding.ts             # `/api/onboarding/*`, magic-byte `/api/onboarding/docs/upload`, owner/admin `/api/docs/:scope/:docId`
 │   ├── roleScopes.ts             # Route RBAC middleware (`requireAuth`, `requireRoles`, `requireShopOwner`)
 │   ├── routeInspector.ts         # Startup/test route authorization & wholesale-leak inspection helper
-│   ├── publicShops.ts            # `/api/public/config`, `/api/public/shops`, `/api/public/shops/:id`, `/api/public/search` (excludes wholesale)
-│   ├── shopOwner.ts              # `/api/shop/me`, `/api/shop/inventory*`, `/api/shop/tiers`, `/api/shop/customers/:id/tier*`, `/api/shop/tier-suggestions`
-│   ├── customerTiers.ts          # `/api/me/tiers`
-│   ├── events.ts                 # `/api/events/stream` SSE endpoint (shop/customer scoped bills, stock, tiers)
-│   └── catalog.ts                # `/api/catalog/*` (match, attach, new-product + enrich job poll, inventory tax confirm, report inaccuracy) + `/api/public/catalog/*`
+│   ├── routes/                   # Express routers (`addresses`, `admin`, `auth`, `bills`, `catalog`, `customerTiers`, `delivery`, `driverStatus`, `events`, `onboarding`, `publicShops`, `shopOwner`, `wholesale`)
 ├── services/
 │   ├── authService.ts / otpService.ts / otpProvider.ts / tokenService.ts / rateLimiter.ts  # Auth, OTP, JWT/refresh rotation, rate limiting
 │   ├── shopService.ts / sseHub.ts / suggestionProvider.ts                                  # PG shop discovery, SSE hub, advisory tier suggestions
 │   ├── billing/                  # `moneyEngine.ts`, `stateMachine.ts`, `paymentProvider.ts`, `stockReservation.ts`, `billPersistence.ts`, `billService.ts`, `billPaymentService.ts`, `addressService.ts`
 │   ├── delivery/                 # `deliveryStateMachine.ts`, `deliveryPin.ts`, `etaEstimator.ts`, `deliveryJobCreator.ts`, `dispatchService.ts`, `deliveryLifecycleService.ts`, `deliveryQueryService.ts`, `dispatchSweeper.ts`, `locationTrackingService.ts`
 │   ├── onboarding/               # `validators.ts`, `fileStorage.ts`, `onboardingStateMachine.ts`, `onboardingHelpers.ts`, `onboardingDocService.ts`, `onboardingService.ts`, `driverStatusService.ts`, `adminService.ts`, `adminActionService.ts`, `adminModerationService.ts`
+│   ├── wholesale/                # `wholesaleMoneyEngine.ts`, `wholesaleStateMachine.ts`, `wholesaleSeq.ts`, `wholesaleOrderMapper.ts`, `wholesaleStockHelper.ts`, `wholesaleBuyerService.ts`, `wholesaleOwnerService.ts`
 │   └── catalogNormalizer.ts / catalogMatcher.ts / enrichWorker.ts                          # Normalizer, barcode/normalized/token matcher, Mock/LiveGemini enrichment worker
 └── repositories/                 # Domain interfaces + BaseRepo, UserRepo, ShopRepo
 
@@ -96,12 +93,12 @@ scripts/
 └── seed/                         # Deterministic UUIDv5 seed modules
 
 tests/
-├── api/                          # Auth/RBAC (`auth.test.ts`), Shops/Tiers/SSE (`shops.test.ts`), Catalog/Enricher (`catalog.test.ts`), Billing (`billing.test.ts`), Onboarding/Admin (`onboardingAdmin.test.ts`), Delivery/Dispatch (`deliveryDispatch.test.ts`), Live Tracking (`liveTracking.test.ts`)
-├── billing/                      # Integer money/GST property tests (`moneyEngine.test.ts`) & GST/local/WP-11 receipt tests (`receipt.test.ts`)
+├── api/                          # Auth/RBAC (`auth.test.ts`), Shops/Tiers/SSE (`shops.test.ts`), Catalog/Enricher (`catalog.test.ts`), Billing (`billing.test.ts`), Onboarding/Admin (`onboardingAdmin.test.ts`), Delivery/Dispatch (`deliveryDispatch.test.ts`), Live Tracking (`liveTracking.test.ts`), Wholesale (`wholesale.test.ts`)
+├── billing/                      # Integer money/GST property tests (`moneyEngine.test.ts`), GST/local/WP-11 receipt tests (`receipt.test.ts`) & B2B wholesale GST (`wholesaleMoney.test.ts`)
 ├── catalog/                      # 40+ Indian FMCG normalization & variant distinction tests (`normalizer.test.ts`)
-├── db/                           # Schema lint + 12 migrations + TZ/constraint checks (`db.test.ts`), WP-2 seed invariants (`seed.test.ts`)
+├── db/                           # Schema lint + 13 migrations + TZ/constraint checks (`db.test.ts`), WP-2 seed invariants (`seed.test.ts`)
 ├── i18n/                         # EN/HI parity, placeholder consistency, formatters (`i18n.test.ts`)
-└── smoke/                        # Isolated Playwright E2E + deterministic visual baselines (17 tests, 25 zero-mask snapshots)
+└── smoke/                        # Isolated Playwright E2E + deterministic visual baselines (18 tests, 25 zero-mask snapshots)
 ```
 
 ---

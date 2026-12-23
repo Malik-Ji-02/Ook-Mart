@@ -15,7 +15,8 @@ export type SseEventType =
   | 'delivery:offer'
   | 'delivery:updated'
   | 'delivery:failed'
-  | 'delivery:location';
+  | 'delivery:location'
+  | 'wholesale:updated';
 
 export interface SseClient {
   id: string;

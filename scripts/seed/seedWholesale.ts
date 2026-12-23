@@ -38,14 +38,55 @@ export async function seedWholesaleOrders(trx: Knex.Transaction, ctx: SeedEntiti
     );
 
     const ts = seedTimestamp(wp.offsetMin);
+    const isIntra = !ws.stateCode || ws.stateCode === buyer.stateCode;
+    const cgstPaise = isIntra ? Math.floor(calc.gstPaise / 2) : 0;
+    const sgstPaise = isIntra ? calc.gstPaise - cgstPaise : 0;
+    const igstPaise = isIntra ? 0 : calc.gstPaise;
+    const invoiced = wp.state === 'accepted' || wp.state === 'dispatched' || wp.state === 'delivered';
+    const invNo = invoiced ? `WSI2627/${String(i + 1).padStart(6, '0')}` : null;
+    const invKey = invNo ? `${ws.id}_${invNo}` : null;
+
     const wsoId = await upsertByWhere(
       trx, 'ws_order', { order_no: orderNo }, uuidV5(`ws_order:${wp.key}`),
       {
-        order_no: orderNo, buyer_shop_id: buyer.id, ws_shop_id: ws.id, ws_state: wp.state,
-        subtotal_paise: calc.subtotalPaise, gst_paise: calc.gstPaise, total_paise: calc.totalPaise,
-        created_utc: ts, updated_utc: ts,
+        order_no: orderNo,
+        order_no_key: `${ws.id}_${orderNo}`,
+        buyer_shop_id: buyer.id,
+        ws_shop_id: ws.id,
+        ws_state: wp.state,
+        buyer_gstin: buyer.gstin,
+        pos_state_code: buyer.stateCode,
+        taxable_paise: calc.subtotalPaise,
+        cgst_paise: cgstPaise,
+        sgst_paise: sgstPaise,
+        igst_paise: igstPaise,
+        subtotal_paise: calc.subtotalPaise,
+        gst_paise: calc.gstPaise,
+        total_paise: calc.totalPaise,
+        inv_no: invNo,
+        inv_no_key: invKey,
+        pay_terms: 'Net 7 days / offline transfer',
+        pay_state: wp.state === 'delivered' ? 'paid' : 'unpaid',
+        paid_utc: wp.state === 'delivered' ? seedTimestamp(wp.offsetMin + 20) : null,
+        stock_added: 0,
+        created_utc: ts,
+        updated_utc: ts,
       },
-      { ws_state: wp.state, subtotal_paise: calc.subtotalPaise, gst_paise: calc.gstPaise, total_paise: calc.totalPaise },
+      {
+        order_no_key: `${ws.id}_${orderNo}`,
+        buyer_gstin: buyer.gstin,
+        pos_state_code: buyer.stateCode,
+        taxable_paise: calc.subtotalPaise,
+        cgst_paise: cgstPaise,
+        sgst_paise: sgstPaise,
+        igst_paise: igstPaise,
+        ws_state: wp.state,
+        inv_no: invNo,
+        inv_no_key: invKey,
+        subtotal_paise: calc.subtotalPaise,
+        gst_paise: calc.gstPaise,
+        total_paise: calc.totalPaise,
+      },
     );
 
     for (let idx = 0; idx < calc.lines.length; idx++) {

@@ -1,25 +1,49 @@
+import { useCallback, useEffect, useState } from 'react';
 import { useAppContext } from '../../../app/AppContext';
+import { fetchWholesalerDashboardApi, type WholesalerDashboardDto } from '../../../data/wholesaleApi';
+import { useI18n } from '../../../i18n/I18nContext';
 import { Icon } from '../../../shared/Icon';
 
 export function WholesalerProfilePage() {
-  const { authName, go, setModal, logout } = useAppContext();
+  const { authName, go, setModal, logout, isAuthenticated, realtimeTick } = useAppContext();
+  const { locale, setLocale, formatPaise, t } = useI18n();
+  const [data, setData] = useState<WholesalerDashboardDto | null>(null);
 
-  // MOCK: replaced in WP-9 (wholesale merchant profile stats & GSTIN loaded from server)
+  const load = useCallback(async () => {
+    if (!isAuthenticated) return;
+    try {
+      setData(await fetchWholesalerDashboardApi());
+    } catch {
+      // keep existing summary
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    void load();
+  }, [load, realtimeTick]);
+
+  const initials = (authName || 'Bharat Testuser')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('');
+
   return (
     <section className="merchant-profile">
       <div className="mp-hero-card">
         <div className="mp-hero-top">
-          <span className="mp-avatar">BA</span>
+          <span className="mp-avatar">{initials}</span>
           <div className="mp-identity">
             <div className="mp-title-row">
-              <h1>{authName || 'Bharat Aggarwal'}</h1>
+              <h1>{authName || 'Bharat Testuser'}</h1>
               <span className="mp-verified-badge"><Icon name="shield" size={12} /> Business Verified</span>
             </div>
             <p className="mp-sub">
-              <span>📦 Bharat Wholesale Traders</span>
+              <span>📦 {data?.shop.storeName || 'Bharat Wholesale Traders'}</span>
             </p>
             <div className="mp-hub-tag">
-              <Icon name="pin" size={12} /> GT Road, Panipat · GST: 06BBBBB1111B1Z2
+              <Icon name="pin" size={12} /> {data?.shop.addrLine || 'Panipat'} · GST: {data?.shop.gstinCode || 'Verified'}
             </div>
           </div>
         </div>
@@ -27,20 +51,20 @@ export function WholesalerProfilePage() {
 
       <div className="dp-scorecard">
         <div className="dp-score-item">
-          <div className="dp-score-val">₹1,84,000</div>
-          <div className="dp-score-lbl">Today's Sales</div>
+          <div className="dp-score-val">{formatPaise(data?.metrics.revenuePaise ?? 0)}</div>
+          <div className="dp-score-lbl">{t('ws.metricRevenue')}</div>
         </div>
         <div className="dp-score-item">
-          <div className="dp-score-val">42</div>
-          <div className="dp-score-lbl">Active Orders</div>
+          <div className="dp-score-val">{data?.metrics.pendingCount ?? 0}</div>
+          <div className="dp-score-lbl">{t('ws.metricOpenOrders')}</div>
         </div>
         <div className="dp-score-item">
-          <div className="dp-score-val">86</div>
-          <div className="dp-score-lbl">Products</div>
+          <div className="dp-score-val">{data?.metrics.totalSkus ?? 0}</div>
+          <div className="dp-score-lbl">{t('ws.metricSkus')}</div>
         </div>
         <div className="dp-score-item">
-          <div className="dp-score-val gold"><span>★</span> 4.8</div>
-          <div className="dp-score-lbl">Rating</div>
+          <div className="dp-score-val">{data?.metrics.lowStockCount ?? 0}</div>
+          <div className="dp-score-lbl">{t('ws.metricLowStock')}</div>
         </div>
       </div>
 
@@ -48,8 +72,8 @@ export function WholesalerProfilePage() {
         <button type="button" onClick={() => go('Discover')}>
           <Icon name="chart" size={17} />
           <div>
-            <strong>Store Dashboard & Orders</strong>
-            <small>Manage inventory, orders and store revenue</small>
+            <strong>Store Dashboard &amp; Orders</strong>
+            <small>Manage inventory, B2B invoices &amp; bulk pricing</small>
           </div>
           <Icon name="chevron" size={16} />
         </button>
@@ -57,8 +81,17 @@ export function WholesalerProfilePage() {
         <button type="button" onClick={() => setModal('Add product')}>
           <Icon name="plus" size={17} />
           <div>
-            <strong>Add New Product to Catalogue</strong>
-            <small>Upload items, update prices & stock</small>
+            <strong>Add New Bulk SKU to Catalogue</strong>
+            <small>Add bulk packs, update wholesale rate &amp; stock</small>
+          </div>
+          <Icon name="chevron" size={16} />
+        </button>
+
+        <button type="button" onClick={() => setLocale(locale === 'en' ? 'hi' : 'en')}>
+          <Icon name="shield" size={17} />
+          <div>
+            <strong>{t('lang.label')}: {locale === 'hi' ? t('lang.hindi') : t('lang.english')}</strong>
+            <small>{t('lang.toggleAria')}</small>
           </div>
           <Icon name="chevron" size={16} />
         </button>
@@ -67,16 +100,7 @@ export function WholesalerProfilePage() {
           <Icon name="shop" size={17} />
           <div>
             <strong>Switch Business Role / Account</strong>
-            <small>Customer, Shopkeeper, Delivery Partner</small>
-          </div>
-          <Icon name="chevron" size={16} />
-        </button>
-
-        <button type="button" onClick={() => go('Landing')}>
-          <Icon name="home" size={17} />
-          <div>
-            <strong>Welcome & Login Portal</strong>
-            <small>Return to front gateway</small>
+            <small>Customer, Shopkeeper, Delivery Partner, Wholesaler</small>
           </div>
           <Icon name="chevron" size={16} />
         </button>
@@ -96,8 +120,6 @@ export function WholesalerProfilePage() {
           <Icon name="chevron" size={16} />
         </button>
       </div>
-
-      <p className="account-demo">Ook Mart Merchant Portal · Panipat v2.4</p>
     </section>
   );
 }

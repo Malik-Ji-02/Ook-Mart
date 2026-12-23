@@ -79,3 +79,9 @@
 1. Accept a prepaid delivery job as **Delivery Partner** (`Vikas`, `+919000000051` or **Karan**, `+919000000056`).
 2. Observe the yellow foreground-tracking banner (`Active delivery tracking: keep the app open & screen awake...`) on `#/driver/dispatch` while an active `assigned`/`picked_up` job exists; confirm browser/device wake lock engages automatically and releases once the delivery is marked completed.
 3. As **Customer**, open `#/customer/orders` for that active delivery -> confirm `<CustomerTrackingMap />` displays Shop (`🏪`), Drop (`📍`), live Driver pin (`🛵`), trail polyline, last updated IST timestamp, and tile attribution cleanly.
+
+## WP-9: B2B Wholesale Portal & Stock Replenishment
+1. As an **Approved Shopkeeper** (`Ramesh Testuser`, `+919000000031`), open **Dashboard -> Wholesalers** tab -> browse approved wholesale hubs (`Bharat Wholesale Traders`), verify bulk prices and GST mode (`excl.` vs `incl.`), add `>=₹2,500` of bulk items using `+` / `+10`, check prefilled GSTIN, and click **Submit B2B Order**.
+2. Log in as **Customer** (`Ananya Testuser`) -> confirm zero wholesale shops appear in discovery, search, or direct links.
+3. Log in as **Wholesaler** (`Bharat Testuser`, `+919000000041`) -> `#/wholesaler/dashboard` -> toggle tax-inclusive setting or minimum order, then click **Accept & Issue Invoice**, **Mark Dispatched**, **Mark Delivered**, and **Mark Payment Received**.
+4. Switch back to **Shopkeeper -> Wholesalers** -> click **Add to My Stock** on the delivered B2B order -> confirm retail inventory quantity increases without overwriting retail prices and button transitions to **Synced to Inventory**.

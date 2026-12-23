@@ -29,7 +29,7 @@ Tracked across `src/`, `server/`, `scripts/`, and `docs/`, grouped by target wor
 
 ---
 
-## Remaining Work Packages (`WP-8` .. `WP-10`)
+## Remaining Work Packages (`WP-10`)
 
 ### WP-8a / WP-8b (Driver Onboarding, Dispatch & Delivery Ledger — Completed in WP-8a/WP-8b)
 - Replaced driver profile/docs & Aadhaar mock strings in [DriverWalletAndDocs.tsx](../src/roles/driver/components/DriverWalletAndDocs.tsx), [DriverProfilePage.tsx](../src/roles/driver/pages/DriverProfilePage.tsx), [DriverDispatchPage.tsx](../src/roles/driver/pages/DriverDispatchPage.tsx), and [DriverEarningsPage.tsx](../src/roles/driver/pages/DriverEarningsPage.tsx) with live `/api/driver/dispatch`, `/api/driver/status`, and `driver_ledger` endpoints (`mockEarnings.ts` is no longer imported by `DriverEarningsPage`).
@@ -37,9 +37,8 @@ Tracked across `src/`, `server/`, `scripts/`, and `docs/`, grouped by target wor
 ### WP-8c (Driver Foreground GPS & Customer Live Tracking Map)
 - [mockDeliveries.ts:22](../src/roles/driver/data/mockDeliveries.ts#L22) — retained only for `DriverRoutePage` Leaflet sample path until **WP-8c** / **WP-10** live map integration.
 
-### WP-9 (Wholesalers & B2B Restocking)
-- [WholesalerDashboardPage.tsx:9,17](../src/roles/wholesaler/pages/WholesalerDashboardPage.tsx) — `// MOCK: replaced in WP-9 (B2B wholesale metrics and restock requests from backend)`
-- [WholesalerProfilePage.tsx:7](../src/roles/wholesaler/pages/WholesalerProfilePage.tsx#L7) — `// MOCK: replaced in WP-9 (wholesale merchant profile stats & GSTIN loaded from server)`
+### WP-9 (Wholesalers & B2B Restocking — Completed in WP-9)
+- Replaced mock metrics, B2B restock tables, and static profiles in [WholesalerDashboardPage.tsx](../src/roles/wholesaler/pages/WholesalerDashboardPage.tsx) and [WholesalerProfilePage.tsx](../src/roles/wholesaler/pages/WholesalerProfilePage.tsx) with live `/api/wholesale/me/*`, `ws_order`, and `shop_inventory` queries, and wired `ShopkeeperWholesalePanel.tsx` for approved retail shops.
 
 ### WP-10 (Smart Cart AI & Demand Forecasting)
 - [CustomerDiscoverPage.tsx:54](../src/roles/customer/pages/CustomerDiscoverPage.tsx#L54) — `{/* MOCK: replaced in WP-10 (real pantry depletion alert from forecasting API) */}`

@@ -21,12 +21,14 @@
 - **Phase C Delivery & Dispatch (`WP-8b` + `WP-8c`)**:
   - `ShopkeeperDeliveryPanel`, `DriverDispatchPage`, `DriverEarningsPage`, `DriverWalletAndDocs`, `OrderHistoryView` tracking box, `CustomerTrackingMap`
   - *(28 `delivery.*` + 4 `tracking.*` EN/HI keys added in `en.json` / `hi.json`, marked needs native-speaker review)*
+- **Phase C Wholesale Portal (`WP-9`)**:
+  - `ShopkeeperWholesalePanel`, `WholesalerDashboardPage`, `WholesalerProfilePage`
+  - *(20 `ws.*` EN/HI keys added in `en.json` / `hi.json`, marked needs native-speaker review)*
 - Add Product Modal (`AddProductModal` — form, barcode/unit/stock, candidate confirm & HSN/GST tax steps)
 
 ## 2. Still Un-Migrated Screens (Tracked for Upcoming Feature Work Packages)
-- Customer remaining discovery/planner views (`CustomerLoyaltyView`, `HouseholdPlannerView`, `SmartAiBasket`, `ExploreSearch`, `ProductQualityModal`, Distance/Location/Shop-info modals) -> WP-8 / WP-10
-- Delivery Driver views (`DriverDispatchPage`, `DriverRoutePage`, `DriverEarningsPage`, `DriverProfilePage`) -> WP-8a/8b/8c
-- Wholesaler views (`WholesalerDashboardPage`, `WholesalerProfilePage`) -> WP-9
+- Customer remaining discovery/planner views (`CustomerLoyaltyView`, `HouseholdPlannerView`, `SmartAiBasket`, `ExploreSearch`, `ProductQualityModal`, Distance/Location/Shop-info modals) -> WP-10
+- Remaining secondary Driver route-map controls (`DriverRoutePage`, `RouteBottomSheet`) -> WP-10 / Post-v1
 
 ## 3. Hindi Translation Inventory (536 keys total in `en.json` / `hi.json` — All Pending Native Review)
 

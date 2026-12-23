@@ -6,6 +6,7 @@ export interface SseHandlers {
   onTierUpdated?: (payload: { shopId: string; custUserId: string; tierCode: string; isManualOvrd: boolean; ovrdReason?: string | null }) => void;
   onBillEvent?: (eventName: 'bill:submitted' | 'bill:updated' | 'bill:payment_pending' | 'bill:paid', payload: { billId?: string; shopId?: string; custUserId?: string; billState?: string }) => void;
   onDeliveryEvent?: (eventName: 'delivery:offer' | 'delivery:updated' | 'delivery:failed' | 'delivery:location', payload: { jobId?: string; billId?: string; shopId?: string; driverUserId?: string; state?: string; latestLat?: number; latestLng?: number }) => void;
+  onWholesaleUpdated?: (payload: { orderId?: string; wsState?: string }) => void;
   onPollTick?: () => void;
 }
 
@@ -80,6 +81,8 @@ export function subscribeRealtimeEvents(handlers: SseHandlers): () => void {
               eventName === 'delivery:location'
             ) {
               handlers.onDeliveryEvent?.(eventName, payload);
+            } else if (eventName === 'wholesale:updated') {
+              handlers.onWholesaleUpdated?.(payload);
             }
           } catch {
             // ignore malformed event payload

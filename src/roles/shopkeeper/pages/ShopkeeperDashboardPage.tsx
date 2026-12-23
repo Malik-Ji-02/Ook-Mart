@@ -20,6 +20,7 @@ import { ShopkeeperLiveControls } from '../components/ShopkeeperLiveControls';
 import { ShopkeeperPaymentModal } from '../components/ShopkeeperPaymentModal';
 import { ShopkeeperPosPanel } from '../components/ShopkeeperPosPanel';
 import { ShopkeeperSalesLedger } from '../components/ShopkeeperSalesLedger';
+import { ShopkeeperWholesalePanel } from '../components/ShopkeeperWholesalePanel';
 import { PaymentSuccessReceiptModal } from '../../customer/components/PaymentSuccessReceiptModal';
 
 function isTodayIst(isoUtc: string | null): boolean {
@@ -31,12 +32,14 @@ function isTodayIst(isoUtc: string | null): boolean {
 export function ShopkeeperDashboardPage() {
   const { role, setModal, realtimeTick, isAuthenticated, notify } = useAppContext();
   const { t, formatPaise } = useI18n();
-  const [tab, setTab] = useState<'overview' | 'pos' | 'deliveries' | 'ledger' | 'controls'>('overview');
+  const [tab, setTab] = useState<'overview' | 'pos' | 'deliveries' | 'wholesale' | 'ledger' | 'controls'>('overview');
   const [receiptBill, setReceiptBill] = useState<BillDocDto | null>(null);
   const [shop, setShop] = useState<{
     id: string;
     storeName: string;
     billCat: 'local' | 'gst';
+    gstinCode?: string | null;
+    isSusp?: boolean;
     minDelivFeePaise: number;
     minOrderPaise: number;
     upiVpa?: string | null;
@@ -128,6 +131,11 @@ export function ShopkeeperDashboardPage() {
         <button type="button" className={tab === 'deliveries' ? 'primary' : 'outline'} onClick={() => setTab('deliveries')}>
           {t('nav.deliveries')}
         </button>
+        {role === 'shopkeeper' && shop && !shop.isSusp && (
+          <button type="button" className={tab === 'wholesale' ? 'primary' : 'outline'} onClick={() => setTab('wholesale')}>
+            {t('ws.tabLabel')}
+          </button>
+        )}
         <button type="button" className={tab === 'controls' ? 'primary' : 'outline'} onClick={() => setTab('controls')}>
           {t('pos.tabSettings')}
         </button>
@@ -214,6 +222,17 @@ export function ShopkeeperDashboardPage() {
 
       {tab === 'deliveries' && (
         <ShopkeeperDeliveryPanel realtimeTick={realtimeTick} notify={notify} />
+      )}
+
+      {tab === 'wholesale' && shop && (
+        <ShopkeeperWholesalePanel
+          shopGstin={shop.gstinCode}
+          realtimeTick={realtimeTick}
+          notify={notify}
+          onInventoryUpdated={() => {
+            void loadDashboard();
+          }}
+        />
       )}
 
       {tab === 'ledger' && (
