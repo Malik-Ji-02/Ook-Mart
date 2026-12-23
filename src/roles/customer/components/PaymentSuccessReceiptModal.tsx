@@ -1,3 +1,5 @@
+import { AdSlot } from '../../../components/ads/AdSlot';
+import { getAdsConfig, type AllowedAdPlacement } from '../../../config/ads';
 import type { BillDocDto } from '../../../data/billingApi';
 import { useI18n } from '../../../i18n/I18nContext';
 
@@ -198,9 +200,19 @@ export function PaymentSuccessReceiptModal({
           )}
         </div>
 
-        {/* WP-11 AdSlot placeholder container (>=24px below receipt & action bar; intentionally empty until WP-11). */}
+        {/* WP-11 AdSlot placements (>=24px below receipt & action bar; renders null on web). */}
         {showAdPlaceholder && (
-          <section data-ad-slot-placeholder="wp-11" aria-hidden="true" style={{ marginTop: '24px' }} />
+          <section data-ad-slot-placeholder="wp-11" aria-hidden="true" style={{ marginTop: '24px' }}>
+            {Array.from({ length: getAdsConfig().paymentSuccessSlotCount }, (_, idx) => (
+              <AdSlot
+                key={idx}
+                placement={`payment_success_${idx + 1}` as AllowedAdPlacement}
+                role="customer"
+                routePath="/customer/orders"
+                insideReceiptModal
+              />
+            ))}
+          </section>
         )}
       </div>
     </div>

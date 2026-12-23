@@ -184,3 +184,11 @@
 ### D-10.2: Rule-Based Forecasts & Non-GPS Admin Map Overview
 - **Decision**: Extend `HeuristicSuggestionProvider` (`ISuggestionProvider`) for `28d` moving-average shop restock (`>=3` paid bills required, `+3d`/`low_thresh` safety stock, `1-tap` B2B prefill) and customer pantry cycles (`>=2` separate purchase dates), and expose `<RoleMapView />` across all 5 roles while stripping `lat`/`lng` (`null`) from `driver_summary` markers on `admin`.
 - **Why**: Provides honest `"not enough data"` states instead of fabricated predictions and enforces driver live-location privacy on `admin`.
+
+---
+
+## WP-11: Google AdMob Native-Only Architecture & Consent Decisions
+
+### D-11.1: `@capacitor-community/admob@8.5.1` Compatibility & `NullAdProvider` Until AdMob Credentials Exist
+- **Decision**: Verified via `npm view @capacitor-community/admob@8.5.1 dependencies` that `8.5.1` supports `@capacitor/core: "^8.0.0"` (matching our installed `@capacitor/core@^8.6.0`), whereas `9.x` (`9.1.2`) requires `@capacitor/core >= 9.0.0`. Because live AdMob rendering requires external AdMob App IDs and Ad Unit IDs (secret/external signup), built the complete `IAdProvider` + `NullAdProvider`, strict placement allowlist (`home_banner` and `payment_success_1..N` default `3`), env kill switches (`VITE_ADMOB_ENABLED`, `VITE_ADMOB_KILL_*`), DPDP/UMP `<ConsentModal />`, and `<AdSlot />` wrapper now, and marked **WP-11** `"partial: native SDK pending"` in `docs/PLAN.md`.
+- **Why**: Keeps web builds 100% ad-free (`null`), prevents ads on non-customer roles or QR/POS/checkout routes, and lets native AdMob drop in without refactoring components once App/Unit IDs are configured.

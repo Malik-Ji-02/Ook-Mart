@@ -1053,4 +1053,25 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });
+
+  test('32. WP-11 AdSlot renders nothing on web & DPDP/UMP Ad Consent modal persists preference', async ({ page }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+
+    await page.goto('/#/landing');
+    await page.locator('.landing-role-chips button', { hasText: 'Customer' }).click();
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+
+    // Web builds must render 0 AdSlot elements
+    await expect(page.getByTestId('ad-slot-home_banner')).toHaveCount(0);
+
+    // Preferences -> Ad Privacy & Consent modal saves non_personalized
+    await page.goto('/#/customer/account');
+    await page.getByRole('button', { name: /Preferences/i }).click();
+    await page.getByTestId('open-ad-consent-btn').click();
+    await expect(page.getByTestId('ad-consent-modal')).toBeVisible({ timeout: 5000 });
+    await page.getByRole('button', { name: /Non-Personalized Ads Only/i }).click();
+    await expect(page.getByTestId('open-ad-consent-btn')).toContainText('non_personalized');
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
 });

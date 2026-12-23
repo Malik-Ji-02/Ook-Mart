@@ -5,6 +5,7 @@ import { useI18n } from '../../../i18n/I18nContext';
 import { Icon } from '../../../shared/Icon';
 import { categories, photo } from '../../../shared/media';
 import { SectionHeading } from '../../../shared/SectionHeading';
+import { AdSlot } from '../../../components/ads/AdSlot';
 import { ProductCardsGrid } from '../../../shared/ProductCardsGrid';
 import { RoleMapView } from '../../../shared/RoleMapView';
 import { ShopCardsGrid } from '../components/ShopCardsGrid';
@@ -28,6 +29,7 @@ export function CustomerDiscoverPage() {
     setSearch,
     isAuthenticated,
     userLocation,
+    role,
   } = useAppContext();
   const [pantry, setPantry] = useState<CustomerPantryForecastDto | null>(null);
   const [showMap, setShowMap] = useState(false);
@@ -317,6 +319,7 @@ export function CustomerDiscoverPage() {
               </button>
             </div>
           </section>
+          <AdSlot placement="home_banner" role={role} routePath="/customer/discover" />
         </>
       )}
     </>

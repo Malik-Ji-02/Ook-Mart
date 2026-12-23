@@ -27,6 +27,10 @@ src/
 │   ├── format.ts                 # Intl formatters for INR (paise -> ₹) and `Asia/Kolkata` dates/times
 │   ├── en.json / hi.json         # 536 EN/HI translation keys across shared shell, auth, customer, shopkeeper, POS, cart, payments & receipts
 │   └── types.ts                  # Typed translation keys & locale codes
+├── config/
+│   └── ads.ts                    # WP-11 AdMob allowlist (`home_banner`, `payment_success_1..N`), kill switches, `IAdProvider` + `NullAdProvider`
+├── components/
+│   └── ads/                      # WP-11 `<AdSlot />`, `adConsent.ts`, `<ConsentModal />` (native-only; renders `null` on web)
 ├── data/
 │   ├── billingApi.ts             # Typed clients for `/api/bills/preview`, `/api/me/bills*`, `/api/me/addresses*`, `/api/shop/bills*`, `/api/shop/customer-lookup`
 │   ├── intelligenceApi.ts        # Typed clients for `/api/smart-cart/*`, `/api/shop/restock-suggestions`, `/api/me/pantry-forecast`, `/api/me/lists*`, `/api/map/data`
@@ -45,7 +49,11 @@ src/
 │   │   └── pages/                # ShopkeeperDashboardPage, ShopkeeperProfilePage
 │   ├── driver/
 │   │   ├── components/           # DriverWalletAndDocs, EarningsDaywiseSection, EarningsMonthlySection, EarningsIcon, RouteBottomSheet, renderLeafletRoutes
-│   │   ├── data/                 # mockDeliveries, mockEarnings (pending WP-8b/8c)
+│   │   ├── config/
+│   └── ads.ts                    # WP-11 AdMob allowlist (`home_banner`, `payment_success_1..N`), kill switches, `IAdProvider` + `NullAdProvider`
+├── components/
+│   └── ads/                      # WP-11 `<AdSlot />`, `adConsent.ts`, `<ConsentModal />` (native-only; renders `null` on web)
+├── data/                 # mockDeliveries, mockEarnings (pending WP-8b/8c)
 │   │   └── pages/                # DriverDispatchPage, DriverRoutePage, DriverEarningsPage, DriverProfilePage
 │   ├── wholesaler/
 │   │   └── pages/                # WholesalerDashboardPage, WholesalerProfilePage

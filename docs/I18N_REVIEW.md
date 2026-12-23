@@ -27,6 +27,9 @@
 - **Phase C Smart Cart, Forecasting & Maps (`WP-10`)**:
   - `SmartAiBasket`, `HouseholdPlannerView`, `CustomerDiscoverPage`, `ShopkeeperRestockPanel`, `RoleMapView`, `AdminDashboardPage` map tab
   - *(22 `smart.*` / `planner.*` / `restock.*` / `map.*` EN/HI keys added in `en.json` / `hi.json`, marked needs native-speaker review)*
+- **Phase C Native AdMob & DPDP/UMP Consent (`WP-11`)**:
+  - `AdSlot`, `ConsentModal`, `CustomerProfileView` consent button
+  - *(7 `ads.*` EN/HI keys added in `en.json` / `hi.json`, marked needs native-speaker review)*
 - Add Product Modal (`AddProductModal` — form, barcode/unit/stock, candidate confirm & HSN/GST tax steps)
 
 ## 2. Still Un-Migrated Screens (Tracked for Upcoming Feature Work Packages)

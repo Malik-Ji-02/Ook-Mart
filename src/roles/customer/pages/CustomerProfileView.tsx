@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useAppContext } from '../../../app/AppContext';
 import { useI18n } from '../../../i18n/I18nContext';
 import type { LocaleCode } from '../../../i18n/types';
+import { getAdConsentStatus, type AdConsentStatus } from '../../../components/ads/adConsent';
+import { ConsentModal } from '../../../components/ads/ConsentModal';
 import { customerStore } from '../../../data/customerStore';
 import CustomerLoyaltyView from './CustomerLoyaltyView';
 import DigitalBillsView from './DigitalBillsView';
@@ -32,6 +34,8 @@ export default function CustomerProfileView({
   const [activeTab, setActiveTab] = useState<ProfileTab>('Loyalty');
   const [loyalty] = useState(() => customerStore.getLoyalty());
   const [prefs, setPrefs] = useState(() => customerStore.getPreferences());
+  const [adConsent, setAdConsent] = useState<AdConsentStatus>(() => getAdConsentStatus());
+  const [consentOpen, setConsentOpen] = useState(false);
 
   const handleSaveBudget = (newBudget: number) => {
     const updated = { ...prefs, monthlyBudget: newBudget };
@@ -240,7 +244,7 @@ export default function CustomerProfileView({
               Allow splitting basket across multiple shops when net savings exceed delivery fees
             </label>
 
-            <div style={{ borderTop: '1px solid #e1e7d8', paddingTop: '14px', marginTop: '6px' }}>
+            <div style={{ borderTop: '1px solid #e1e7d8', paddingTop: '14px', marginTop: '6px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="primary"
@@ -249,10 +253,29 @@ export default function CustomerProfileView({
               >
                 🤝 {t('onboarding.partnerModalBtn')}
               </button>
+              <button
+                type="button"
+                className="outline"
+                data-testid="open-ad-consent-btn"
+                style={{ padding: '9px 14px', fontSize: '12px' }}
+                onClick={() => setConsentOpen(true)}
+              >
+                {t('ads.manageConsentBtn')} ({adConsent})
+              </button>
             </div>
           </div>
         </div>
       )}
+
+      <ConsentModal
+        open={consentOpen}
+        currentStatus={adConsent}
+        onClose={() => setConsentOpen(false)}
+        onSaved={(next) => {
+          setAdConsent(next);
+          notify(`Ad privacy preference saved (${next}).`);
+        }}
+      />
 
       {activeTab === 'Support' && (
         <div

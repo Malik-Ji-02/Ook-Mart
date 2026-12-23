@@ -723,5 +723,12 @@
   "restock.thinData": "पर्याप्त डेटा नहीं (28 दिनों में >= 3 बिल आवश्यक)",
   "restock.oneTapWsBtn": "थोक कार्ट में जोड़ें",
   "map.sharedTitle": "लाइव भूमिका-आधारित मानचित्र",
-  "map.adminTab": "मानचित्र अवलोकन"
+  "map.adminTab": "मानचित्र अवलोकन",
+  "ads.label": "विज्ञापन",
+  "ads.consentTitle": "विज्ञापन गोपनीयता और सहमति (DPDP / UMP)",
+  "ads.consentBody": "Ook Mart केवल नेटिव मोबाइल ऐप में होम और रसीद के नीचे विज्ञापन दिखा सकता है। अपनी पसंद चुनें।",
+  "ads.consentAllowPersonalized": "व्यक्तिगत विज्ञापन अनुमति दें",
+  "ads.consentAllowNonPersonalized": "केवल सामान्य विज्ञापन",
+  "ads.consentDecline": "विज्ञापन अस्वीकार करें",
+  "ads.manageConsentBtn": "विज्ञापन गोपनीयता व सहमति"
 }

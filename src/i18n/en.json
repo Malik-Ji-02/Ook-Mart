@@ -723,5 +723,12 @@
   "restock.thinData": "Not enough data (need >= 3 paid bills in 28d)",
   "restock.oneTapWsBtn": "1-Tap Wholesale Cart",
   "map.sharedTitle": "Live Role-Scoped Map",
-  "map.adminTab": "Map Overview"
+  "map.adminTab": "Map Overview",
+  "ads.label": "Advertisement",
+  "ads.consentTitle": "Ad Privacy & Consent (DPDP / UMP)",
+  "ads.consentBody": "Ook Mart may show native mobile ads only on Home and below receipts. Choose your preference below (required only on native Android/iOS builds).",
+  "ads.consentAllowPersonalized": "Allow Personalized Ads",
+  "ads.consentAllowNonPersonalized": "Non-Personalized Ads Only",
+  "ads.consentDecline": "Decline Ads",
+  "ads.manageConsentBtn": "Ad Privacy & Consent"
 }
