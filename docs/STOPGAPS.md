@@ -4,7 +4,7 @@ Temporary stopgap code and prototype shortcuts preserved during incremental extr
 
 | Location | Symbol / Pattern | Description / Reason | Removed & Replaced In |
 | :--- | :--- | :--- | :--- |
-| [server/db.ts](../server/db.ts), [server/index.ts](../server/index.ts) | Legacy SQLite `/api/orders` routes | Kept isolated behind dev-only `LEGACY_API_ENABLED` flag (returns `404` in production); unused by any frontend route after `WP-7c`/`WP-7d`. | **WP-12 / Final cleanup** |
+| [server/db.ts](../server/db.ts), [server/index.ts](../server/index.ts) | Legacy SQLite `/api/orders` routes | Kept isolated behind dev-only `LEGACY_API_ENABLED` flag (returns `404` in production); unused by any frontend route after `WP-7c`/`WP-7d`. Scheduled for optional removal once baseline parity archive is retired. | **Post-v1 / Optional cleanup** |
 | [panipatSeedData.ts](../src/data/panipatSeedData.ts), [media.ts](../src/shared/media.ts), [index.html](../index.html), [DriverRoutePage.tsx](../src/roles/driver/pages/DriverRoutePage.tsx), [ShopMap.tsx](../src/shared/ShopMap.tsx) | Third-party runtime hosts (`images.unsplash.com`, `fonts.googleapis.com`, `a/b/c/d.basemaps.cartocdn.com`, `www.openstreetmap.org`) | Prototype loads external stock photos, fonts, CARTO Voyager tiles, and OSM embed iframes at runtime. | **WP-7..WP-8 / Pre-Launch** (self-hosted media/fonts + verified/contracted map tiles; see `LAUNCH_CHECKLIST.md` §9). |
 
 ## Resolved Stopgaps

@@ -91,3 +91,7 @@
 2. Open **Profile -> Grocery Planner** (`#/customer/lists`) -> edit and save monthly budget, add/check/delete items in a household list (persists on reload), and verify Pantry Replenishment Cycles show real cycles or `"Not enough paid bill history yet"`.
 3. Log in as **Shopkeeper** (`Ramesh`, `+919000000031`) -> open **Restock Suggestions (28-Day Sales)** -> click **1-Tap Wholesale Cart** to jump into **Wholesalers** prefilled with that SKU.
 4. Click **Live Role-Scoped Map** (`Customer`, `Shopkeeper`, `Driver`, `Wholesaler`, `Admin`) and verify `Admin -> Map Overview` displays shop pins and non-GPS driver directory summaries (`lat`/`lng` omitted).
+
+## WP-11 & WP-12: Native Ads Consent & Offline Read-Only Verification
+1. Open **Customer -> Profile -> Preferences -> Ad Privacy & Consent**, choose **Non-Personalized Ads Only**, and verify the preference persists on reload while zero `<AdSlot>` banners render on web.
+2. View **Digital Bills** while logged in (syncs up to 50 paid bills into `ook_offline_bills_cache_v1`), then click **Log Out** and verify `ook_offline_bills_cache_v1` is cleared completely.
