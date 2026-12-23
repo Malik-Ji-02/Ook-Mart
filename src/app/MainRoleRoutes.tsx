@@ -1,27 +1,29 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { CustomerDiscoverPage } from '../roles/customer/pages/CustomerDiscoverPage';
 import { CustomerFavouritesPage } from '../roles/customer/pages/CustomerFavouritesPage';
-import CustomerLoyaltyView from '../roles/customer/pages/CustomerLoyaltyView';
-import CustomerProfileView from '../roles/customer/pages/CustomerProfileView';
 import { CustomerShopDetailPage } from '../roles/customer/pages/CustomerShopDetailPage';
 import ExploreSearch from '../roles/customer/pages/ExploreSearch';
-import HouseholdPlannerView from '../roles/customer/pages/HouseholdPlannerView';
 import MultiShopCart from '../roles/customer/pages/MultiShopCart';
-import OrderHistoryView from '../roles/customer/pages/OrderHistoryView';
-import SmartAiBasket from '../roles/customer/pages/SmartAiBasket';
-import { DriverDispatchPage } from '../roles/driver/pages/DriverDispatchPage';
-import { DriverEarningsPage } from '../roles/driver/pages/DriverEarningsPage';
-import { DriverProfilePage } from '../roles/driver/pages/DriverProfilePage';
-import { DriverRoutePage } from '../roles/driver/pages/DriverRoutePage';
-import { ShopkeeperDashboardPage } from '../roles/shopkeeper/pages/ShopkeeperDashboardPage';
-import { ShopkeeperProfilePage } from '../roles/shopkeeper/pages/ShopkeeperProfilePage';
-import { WholesalerDashboardPage } from '../roles/wholesaler/pages/WholesalerDashboardPage';
-import { WholesalerProfilePage } from '../roles/wholesaler/pages/WholesalerProfilePage';
-import { OnboardingPortalPage } from '../roles/onboarding/pages/OnboardingPortalPage';
-import { AdminDashboardPage } from '../roles/admin/pages/AdminDashboardPage';
 import { useAppContext } from './AppContext';
 import { AuthGuard } from './AuthGuard';
 import { useI18n } from '../i18n/I18nContext';
+
+const CustomerLoyaltyView = lazy(() => import('../roles/customer/pages/CustomerLoyaltyView'));
+const CustomerProfileView = lazy(() => import('../roles/customer/pages/CustomerProfileView'));
+const HouseholdPlannerView = lazy(() => import('../roles/customer/pages/HouseholdPlannerView'));
+const OrderHistoryView = lazy(() => import('../roles/customer/pages/OrderHistoryView'));
+const SmartAiBasket = lazy(() => import('../roles/customer/pages/SmartAiBasket'));
+const DriverDispatchPage = lazy(() => import('../roles/driver/pages/DriverDispatchPage').then((m) => ({ default: m.DriverDispatchPage })));
+const DriverEarningsPage = lazy(() => import('../roles/driver/pages/DriverEarningsPage').then((m) => ({ default: m.DriverEarningsPage })));
+const DriverProfilePage = lazy(() => import('../roles/driver/pages/DriverProfilePage').then((m) => ({ default: m.DriverProfilePage })));
+const DriverRoutePage = lazy(() => import('../roles/driver/pages/DriverRoutePage').then((m) => ({ default: m.DriverRoutePage })));
+const ShopkeeperDashboardPage = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperDashboardPage').then((m) => ({ default: m.ShopkeeperDashboardPage })));
+const ShopkeeperProfilePage = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperProfilePage').then((m) => ({ default: m.ShopkeeperProfilePage })));
+const WholesalerDashboardPage = lazy(() => import('../roles/wholesaler/pages/WholesalerDashboardPage').then((m) => ({ default: m.WholesalerDashboardPage })));
+const WholesalerProfilePage = lazy(() => import('../roles/wholesaler/pages/WholesalerProfilePage').then((m) => ({ default: m.WholesalerProfilePage })));
+const OnboardingPortalPage = lazy(() => import('../roles/onboarding/pages/OnboardingPortalPage').then((m) => ({ default: m.OnboardingPortalPage })));
+const AdminDashboardPage = lazy(() => import('../roles/admin/pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })));
 
 export function MainRoleRoutes() {
   const { t } = useI18n();
@@ -58,7 +60,8 @@ export function MainRoleRoutes() {
   const wrapAnyAuth = (el: React.ReactNode) => <AuthGuard allowedRole="any">{el}</AuthGuard>;
 
   return (
-    <Routes>
+    <Suspense fallback={<div style={{ padding: '20px', color: '#4d6149', fontSize: '13px' }}>Loading…</div>}>
+      <Routes>
       {/* Public customer storefront routes (allow guest browsing) */}
       <Route path="/customer/discover" element={<CustomerDiscoverPage />} />
       <Route path="/customer/nearby" element={<CustomerDiscoverPage />} />
@@ -229,6 +232,7 @@ export function MainRoleRoutes() {
 
       {/* Catch-all fallback */}
       <Route path="*" element={<Navigate to="/customer/discover" replace />} />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 }

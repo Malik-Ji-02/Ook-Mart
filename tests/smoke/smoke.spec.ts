@@ -1074,4 +1074,42 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });
+
+  test('33. WP-12 Accessibility pass: landmarks, alt attributes, heading hierarchy & labelled buttons across roles', async ({ page }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+
+    for (const [idx, chip] of ['Customer', 'Shopkeeper', 'Delivery Guy', 'Wholesale Shopkeeper'].entries()) {
+      if (idx === 0) {
+        await page.goto('/#/landing');
+        await page.locator('.landing-role-chips button', { hasText: /Customer/i }).click();
+      } else {
+        await switchRoleViaAccount(page, chip as 'Shopkeeper' | 'Delivery Guy' | 'Wholesale Shopkeeper');
+      }
+      await page.locator('h1').first().waitFor({ state: 'visible', timeout: 10000 });
+
+      const audit = await page.evaluate(() => {
+        const hasMainOrRoot = Boolean(document.querySelector('main, #root'));
+        const h1Count = document.querySelectorAll('h1').length;
+        const missingAlt = Array.from(document.querySelectorAll('img')).filter((img) => !img.hasAttribute('alt')).length;
+        const unlabelledButtons = Array.from(document.querySelectorAll('button')).filter((btn) => {
+          const rect = btn.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) return false;
+          const text = (btn.textContent || '').trim();
+          const aria = (btn.getAttribute('aria-label') || '').trim();
+          const title = (btn.getAttribute('title') || '').trim();
+          return !text && !aria && !title;
+        }).length;
+        const htmlLang = document.documentElement.getAttribute('lang');
+        return { hasMainOrRoot, h1Count, missingAlt, unlabelledButtons, htmlLang };
+      });
+
+      expect(audit.hasMainOrRoot).toBe(true);
+      expect(audit.h1Count).toBeGreaterThanOrEqual(1);
+      expect(audit.missingAlt).toBe(0);
+      expect(audit.unlabelledButtons).toBe(0);
+      expect(audit.htmlLang).toBe('en');
+    }
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
 });

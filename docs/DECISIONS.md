@@ -192,3 +192,15 @@
 ### D-11.1: `@capacitor-community/admob@8.5.1` Compatibility & `NullAdProvider` Until AdMob Credentials Exist
 - **Decision**: Verified via `npm view @capacitor-community/admob@8.5.1 dependencies` that `8.5.1` supports `@capacitor/core: "^8.0.0"` (matching our installed `@capacitor/core@^8.6.0`), whereas `9.x` (`9.1.2`) requires `@capacitor/core >= 9.0.0`. Because live AdMob rendering requires external AdMob App IDs and Ad Unit IDs (secret/external signup), built the complete `IAdProvider` + `NullAdProvider`, strict placement allowlist (`home_banner` and `payment_success_1..N` default `3`), env kill switches (`VITE_ADMOB_ENABLED`, `VITE_ADMOB_KILL_*`), DPDP/UMP `<ConsentModal />`, and `<AdSlot />` wrapper now, and marked **WP-11** `"partial: native SDK pending"` in `docs/PLAN.md`.
 - **Why**: Keeps web builds 100% ad-free (`null`), prevents ads on non-customer roles or QR/POS/checkout routes, and lets native AdMob drop in without refactoring components once App/Unit IDs are configured.
+
+---
+
+## WP-12: Security Hardening, Legacy SQLite Removal & Route Code Splitting Decisions
+
+### D-12.1: Complete Legacy SQLite Removal, `helmet` CSP & Production Error Sanitization
+- **Decision**: Uninstalled `better-sqlite3` and deleted `server/{db,apiMiddleware,qualityEnrichment}.js`, `server/types.d.ts`, `tests/fixtures/wemart.test.sqlite`, and `SQLITE_PATH` test scaffolding; added `helmet` with strict CSP, `server/services/logger.ts` (structured JSON w/ PII redaction), `server/services/errorReporter.ts` (`IErrorReporter`), production `500` sanitization in `handleRouteError`, and `scripts/check-raw-sql.ts`.
+- **Why**: Eliminates unmaintained SQLite surface completely, guarantees zero PII or stack leaks in production logs/responses, and runs 100% of Playwright smoke tests against PostgreSQL `ookmart_test`.
+
+### D-12.2: Route-Level `React.lazy` Code Splitting
+- **Decision**: Lazy-loaded 15 secondary/role-specific pages in `src/app/MainRoleRoutes.tsx` behind `<Suspense>`.
+- **Why**: Reduced initial `index` JS chunk by 33% (`1,425.56 kB` -> `957.35 kB` / `269.85 kB` gzip) while preserving full route parity.

@@ -10,12 +10,11 @@ dist-server/
 build/
 expo-app/dist/
 
-# Local databases
+# Local databases & backups
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
-server/wemart.sqlite*
-!tests/fixtures/wemart.test.sqlite
+backups/
 
 # Expo
 .expo/

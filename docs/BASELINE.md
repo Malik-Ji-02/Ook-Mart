@@ -94,3 +94,11 @@ Tested against both standalone API (`http://127.0.0.1:8444`) and Vite `/api` pro
 - **Self-consistency (Current R1 vs R2)**: **25/25 identical (`0` diff px)**
 - **Cross-version equivalence (`eb7f793` vs Current at 0 pixel tolerance)**: **25/25 identical (`0` diff px)**, **`0` `"other"` differences**.
 - `WP-0b` modular extraction + React Router migration preserves **exact pixel equivalence** across all 25 baseline screens.
+
+## 4. Phase B (`WP-7d`) & Phase C (`WP-10`) Baseline Transitions
+- **`WP-7d` (`docs/screens/wp-7d/21-customer-planner.{before,after}.png`)**:
+  - Top profile header changed `"Ananya Sharma"` -> `"Ananya Testuser"` (**data**: seeded synthetic customer name).
+  - Bottom floating cart bar changed `"₹31"` -> `"₹103"` (**data**: live seeded PostgreSQL SKU price replacing static ₹31 fallback).
+  - Classification: **`"data"` only (`0` `"other"` differences)**.
+- **`WP-10` (`docs/screens/wp-10/{10-customer-home,15-customer-smart-ai,16-customer-cart,21-customer-planner,30-shopkeeper-dashboard}.{before,after}.png`)**:
+  - `10-customer-home`, `15-customer-smart-ai`, `21-customer-planner`, `30-shopkeeper-dashboard`: **`"data"` / `"feature-ui"`** updates (`SmartAiBasket`, live pantry forecast, restock & role-map tabs); `16-customer-cart`: **`"scroll-offset"`** (`window.scrollTo(..., { behavior: 'instant' })` aligned scroll to true `y=0`); **`0` `"other"` differences**.

@@ -1,23 +1,8 @@
 import 'dotenv/config';
-import fs from 'fs';
-import os from 'os';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { defineConfig } from '@playwright/test';
 
 process.env.NO_PROXY = [process.env.NO_PROXY, 'localhost', '127.0.0.1'].filter(Boolean).join(',');
 process.env.no_proxy = [process.env.no_proxy, 'localhost', '127.0.0.1'].filter(Boolean).join(',');
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Prepare isolated SQLite copy outside repo and server/ BEFORE webServer launches
-if (!process.env.SQLITE_PATH) {
-  const fixturePath = path.resolve(__dirname, 'tests/fixtures/wemart.test.sqlite');
-  const tmpDbPath = path.join(os.tmpdir(), `ookmart-pw-${Date.now()}-${process.pid}.sqlite`);
-  fs.copyFileSync(fixturePath, tmpDbPath);
-  process.env.SQLITE_PATH = tmpDbPath;
-}
 
 export default defineConfig({
   testDir: './tests/smoke',
@@ -62,9 +47,7 @@ export default defineConfig({
       DATABASE_URL: process.env.TEST_DATABASE_URL || process.env.DATABASE_URL || '',
       ALLOW_DEV_SEED: 'true',
       ALLOW_DEV_AUTH: 'true',
-      LEGACY_API_ENABLED: 'true',
       GLOBAL_RATE_LIMIT_MAX: '2000',
-      SQLITE_PATH: process.env.SQLITE_PATH || '',
     },
   },
 });

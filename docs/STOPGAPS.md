@@ -4,13 +4,13 @@ Temporary stopgap code and prototype shortcuts preserved during incremental extr
 
 | Location | Symbol / Pattern | Description / Reason | Removed & Replaced In |
 | :--- | :--- | :--- | :--- |
-| [server/db.ts](../server/db.ts), [server/index.ts](../server/index.ts) | Legacy SQLite `/api/orders` routes | Kept isolated behind dev-only `LEGACY_API_ENABLED` flag (returns `404` in production); unused by any frontend route after `WP-7c`/`WP-7d`. Scheduled for optional removal once baseline parity archive is retired. | **Post-v1 / Optional cleanup** |
-| [panipatSeedData.ts](../src/data/panipatSeedData.ts), [media.ts](../src/shared/media.ts), [index.html](../index.html), [DriverRoutePage.tsx](../src/roles/driver/pages/DriverRoutePage.tsx), [ShopMap.tsx](../src/shared/ShopMap.tsx) | Third-party runtime hosts (`images.unsplash.com`, `fonts.googleapis.com`, `a/b/c/d.basemaps.cartocdn.com`, `www.openstreetmap.org`) | Prototype loads external stock photos, fonts, CARTO Voyager tiles, and OSM embed iframes at runtime. | **WP-7..WP-8 / Pre-Launch** (self-hosted media/fonts + verified/contracted map tiles; see `LAUNCH_CHECKLIST.md` §9). |
+| [panipatSeedData.ts](../src/data/panipatSeedData.ts), [media.ts](../src/shared/media.ts), [index.html](../index.html), [DriverRoutePage.tsx](../src/roles/driver/pages/DriverRoutePage.tsx), [ShopMap.tsx](../src/shared/ShopMap.tsx) | Third-party runtime hosts (`images.unsplash.com`, `fonts.googleapis.com`, `a/b/c/d.basemaps.cartocdn.com`, `www.openstreetmap.org`) | Prototype loads external stock photos, fonts, CARTO Voyager tiles, and OSM embed iframes at runtime. | **Pre-Launch** (self-hosted media/fonts + contracted map tiles; see `LAUNCH_CHECKLIST.md` §9). |
 
 ## Resolved Stopgaps
 
 | Pattern | Resolved In | Summary |
 | :--- | :--- | :--- |
+| Legacy SQLite `server/db.js`, `apiMiddleware.js`, `qualityEnrichment.js`, `better-sqlite3`, and `wemart.test.sqlite` | **WP-12** | Removed completely; API, health check, and Playwright smoke harness run 100% on PostgreSQL. |
 | Display role strings (`"Customer"`, `"Shopkeeper"`, `"Delivery Guy"`, `"Wholesale Shopkeeper"`) used as state/route keys | **WP-3** | Replaced across `AppContext`, `AuthGuard`, `routes.ts`, headers, nav, profiles, modals, and `AuthPage` with canonical RBAC role codes (`customer`, `shopkeeper`, `driver`, `wholesaler`, `admin`). |
 | Unauthenticated client `localStorage` customer QR token | **WP-3** | Replaced for authenticated customers with `/api/me/qr-token` and `/api/me/qr-token/rotate` backed by `cust_qr_token` (lazy issuance & rotation). |
 | `Product.shop_id?: number \| string` stopgap (`panipatSeedData.ts`, `MultiShopCart.tsx`) | **WP-5** | Replaced with typed `shopId?: string` mapped to PostgreSQL `shop_store.id`. |

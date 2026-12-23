@@ -1,106 +1,38 @@
-# WeMart (ApnaMarket) — Hyperlocal Neighbourhood Grocery Platform
+# Ook Mart
 
-A modern, full-stack hyperlocal grocery platform built for local commerce in **Panipat, Haryana**. Includes live GPS distance calculation, SQLite database persistence, and mobile apps for **Expo Go** and **Capacitor (Android & iOS)**.
+Multi-role hyperlocal Indian grocery & wholesale commerce platform (**Customer**, **Shopkeeper**, **Delivery Partner**, **Wholesaler**, and **Admin**) built with React 19, TypeScript, Vite, Capacitor 8, Node/Express, Knex, and PostgreSQL (with Oracle Autonomous Database portability rules).
 
----
+## Quick Start (Development)
+1. **Configure `.env`**: Copy `.env.example` to `.env` and ensure PostgreSQL (`DATABASE_URL`, `TEST_DATABASE_URL`) and dev secrets (`JWT_SECRET`, `OTP_HMAC_SECRET`) are set.
+2. **Migrate & Seed**:
+   ```bash
+   npm run db:migrate
+   npm run db:seed
+   npm run db:seed:verify
+   ```
+3. **Run Dev Servers** (Web on `http://localhost:8443`, API on `http://127.0.0.1:8444`):
+   ```bash
+   npm run dev
+   ```
 
-## 🌟 Key Features
+## Verification & Operations Scripts
+- `npm run typecheck` — Frontend + Server TypeScript strict checks (`tsc --noEmit`)
+- `npm run build` — Code-split Vite production bundle + compiled server (`dist/`, `dist-server/`)
+- `npm run test:db` — Migration `up -> down -> up`, Oracle-portability schema lint, DB constraints, `TZ` parity
+- `npm run test:seed` — Production startup guard & idempotent seeding invariants
+- `npm run test:billing` — Retail & B2B wholesale GST/rounding vectors, receipt templates, WP-11 `<AdSlot />` guards
+- `npm run test:catalog` — Indian FMCG product normalization & fuzzy/barcode matching tests
+- `npm run test:i18n` — English/Hindi key parity, INR/IST formatters, zero raw-key assertion
+- `npm run test:api` — Auth/RBAC, billing concurrency, catalog, dispatch, live tracking, onboarding/admin, wholesale, intelligence & security hardening tests
+- `npm run test:smoke` — Playwright E2E + visual baseline + accessibility suite against isolated `ookmart_test` PostgreSQL
+- `npm run test:load:billing` — 200-concurrent bill + payment throughput & gapless invoice verification
+- `npm run db:explain` — `EXPLAIN (ANALYZE, BUFFERS)` on the 5 hottest queries
+- `npm run db:backup` / `npm run db:restore` — PostgreSQL backup & restore drill tooling
+- `npm run check:secrets` & `npm run check:sql` — Secret leak scanner & unsafe raw-SQL scanner
 
-- **Hyperlocal Panipat Directory**: 5 authentic neighborhood grocery shops in Panipat (Model Town, GT Road, Sector 11-12, Insar Bazar Old City, Eldeco Estate One) with store owners, operating hours, landmarks, and direct store call buttons.
-- **Accurate Live GPS Distance & ETA**:
-  - Real-time Haversine & road network distance calculation.
-  - Multi-modal travel estimates (2-Wheeler, Car/Auto, Walking).
-  - Itemized tiered delivery fee calculation based on road distance.
-  - Interactive distance simulator slider (0.5 km to 15.0 km).
-  - 8 Panipat sector presets (Model Town, Sanjay Chowk, Sector 11-12 HUDA, Insar Bazar, Eldeco Estate, Railway Junction, Sector 18, Sector 25).
-- **SQLite Database Persistence**:
-  - Live orders, shop inventory, and custom locations saved to `server/wemart.sqlite`.
-  - REST API endpoints for shops, products, and order management.
-- **Cross-Platform Mobile Support**:
-  - **Expo Go App (`expo-app/`)**: Full mobile experience with native `expo-location` GPS tracking and direct touch permission banner.
-  - **Capacitor Native Apps (`android/` & `ios/`)**: Native Android Studio & Xcode projects with `@capacitor/geolocation` and `@capacitor/haptics`.
-  - **Responsive Web App**: Desktop sidebar & mobile navigation with high-fidelity UI.
-
----
-
-## 🏗️ Tech Stack
-
-- **Frontend**: React 18, TypeScript, Vite 8, Vanilla CSS Design System (`src/index.css`, `src/mobile.css`).
-- **Mobile Native**:
-  - Capacitor 8 (`@capacitor/geolocation`, `@capacitor/app`, `@capacitor/haptics`, `@capacitor/status-bar`).
-  - Expo 55 (`expo-location`, `react-native-webview`).
-- **Backend & Database**: Express middleware, SQLite 3 (`better-sqlite3`).
-
----
-
-## 🚀 Getting Started
-
-### 1. Install Dependencies
-
-```bash
-# Install root web and Capacitor dependencies
-npm install
-
-# Install Expo mobile shell dependencies
-cd expo-app && npm install && cd ..
-```
-
-### 2. Start Local Development
-
-```bash
-# Start Vite dev server & SQLite API on port 8443
-npm run dev
-```
-
-The web app is accessible at:
-- Local: `http://localhost:8443/`
-- Local Network: `http://<your-lan-ip>:8443/`
-
-### 3. Run Mobile App with Expo Go
-
-```bash
-cd expo-app
-npx expo start --lan
-```
-
-Scan the displayed QR code with the **Expo Go** app on your Android or iOS device.
-
-### 4. Build Native Android & iOS Apps (Capacitor)
-
-```bash
-# Build web bundle and sync native platforms
-npm run build
-npx cap sync
-
-# Open in Android Studio
-npx cap open android
-
-# Open in Xcode (macOS)
-npx cap open ios
-```
-
----
-
-## 📍 Configured Panipat Stores
-
-1. **Verma Kirana & General Store**
-   - *Owner*: Ramesh Verma · *Timing*: 7:30 AM – 10:00 PM
-   - *Location*: Near Shivaji Stadium Gate 1, Model Town, Panipat (132103)
-2. **Garg Supermarket & Daily Needs**
-   - *Owner*: Sunil Garg · *Timing*: 8:00 AM – 10:30 PM
-   - *Location*: GT Road, Opp. Sanjay Chowk Flyover, Panipat (132103)
-3. **Kisan Fresh Mandi Store**
-   - *Owner*: Baljeet Singh Mann · *Timing*: 6:30 AM – 9:30 PM
-   - *Location*: Sector 11-12, HUDA Commercial Complex, Panipat (132103)
-4. **Aggarwal Departmental Store**
-   - *Owner*: Mahesh Aggarwal · *Timing*: 8:00 AM – 9:30 PM
-   - *Location*: Insar Bazar Clock Tower, Old City, Panipat (132103)
-5. **Puri Grocers & Gourmet**
-   - *Owner*: Devender Puri · *Timing*: 8:30 AM – 10:00 PM
-   - *Location*: Eldeco Estate One, Sector 40, GT Karnal Road (132108)
-
----
-
-## 📄 License
-
-MIT License. Designed and developed by **Parvinder Malik** (@Malik-Ji-02).
+## Documentation Index
+- [PLAN.md](./docs/PLAN.md) & [PROGRESS.md](./docs/PROGRESS.md) — Roadmap & per-package status
+- [ARCHITECTURE.md](./docs/ARCHITECTURE.md) & [DECISIONS.md](./docs/DECISIONS.md) — System design & architecture decisions
+- [PHASE_C_AUDIT.md](./docs/PHASE_C_AUDIT.md) & [TEST_TRACE.md](./docs/TEST_TRACE.md) — Requirement-to-test traceability
+- [DEPLOYMENT.md](./docs/DEPLOYMENT.md), [RUNBOOK.md](./docs/RUNBOOK.md), [LAUNCH_CHECKLIST.md](./docs/LAUNCH_CHECKLIST.md), [OWNER_TODO.md](./docs/OWNER_TODO.md), [LICENSES.md](./docs/LICENSES.md)
+- [MANUAL_TEST.md](./docs/MANUAL_TEST.md) & [TEST_ACCOUNTS.md](./docs/TEST_ACCOUNTS.md)

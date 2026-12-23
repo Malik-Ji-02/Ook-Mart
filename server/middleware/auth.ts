@@ -4,6 +4,9 @@ import type { CanonicalRoleCode, ShopStoreRecord } from '../repositories/interfa
 import { ShopRepo } from '../repositories/ShopRepo.js';
 import { AuthError, extractBearerToken } from '../services/authService.js';
 import { resolveJwtSecret, verifyAccessJwt } from '../services/tokenService.js';
+import { ConsoleErrorReporter, type IErrorReporter } from '../services/errorReporter.js';
+
+const defaultErrorReporter: IErrorReporter = new ConsoleErrorReporter();
 
 export interface AuthContext {
   userId: string;
@@ -28,12 +31,14 @@ export function sendApiError(res: Response, status: number, code: string, messag
   });
 }
 
-export function handleRouteError(res: Response, err: unknown): void {
+export function handleRouteError(res: Response, err: unknown, reporter: IErrorReporter = defaultErrorReporter): void {
   if (err instanceof AuthError) {
     sendApiError(res, err.status, err.code, err.message, err.retryAfterSec);
     return;
   }
-  const msg = err instanceof Error ? err.message : 'Internal server error';
+  reporter.captureException(err, { statusCode: 500 });
+  const isProd = (process.env.NODE_ENV || 'development').trim().toLowerCase() === 'production';
+  const msg = isProd ? 'Internal server error.' : (err instanceof Error ? err.message : 'Internal server error');
   sendApiError(res, 500, 'INTERNAL_ERROR', msg);
 }
 

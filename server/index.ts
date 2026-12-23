@@ -1,14 +1,15 @@
 import 'dotenv/config';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import type { Knex } from 'knex';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { databaseMiddleware } from './apiMiddleware.js';
 import { assertProdSafeStartup, validateEnvFlags } from './config/envGuard.js';
-import { db as sqliteDb, initDb as initSqliteDb } from './db.js';
 import { getDb } from './db/knex.js';
 import { createAuthMiddleware, sendApiError } from './middleware/auth.js';
+import { ConsoleErrorReporter, type IErrorReporter } from './services/errorReporter.js';
+import { logStructured } from './services/logger.js';
 import { createAdminRouter } from './routes/admin.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createAddressesRouter } from './routes/addresses.js';
@@ -69,6 +70,7 @@ export interface CreateAppOptions {
   enableEnrichPolling?: boolean;
   enableReservationSweeper?: boolean;
   enableDriverExpirySweeper?: boolean;
+  errorReporter?: IErrorReporter;
   env?: NodeJS.ProcessEnv;
 }
 
@@ -93,13 +95,6 @@ export function getAllowedOrigins(env: NodeJS.ProcessEnv = process.env): string[
   return ['http://localhost:8443', 'http://127.0.0.1:8443', 'http://localhost:28443', 'http://127.0.0.1:28443'];
 }
 
-export function isLegacyApiEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  const explicit = (env.LEGACY_API_ENABLED || '').trim().toLowerCase();
-  if (explicit === 'true') return true;
-  if (explicit === 'false') return false;
-  return (env.NODE_ENV || 'development').trim().toLowerCase() !== 'production';
-}
-
 /** Build the standalone Express API application with allowlisted CORS, auth/RBAC, rate limits, and /api/health. */
 export function createApp(options: CreateAppOptions = {}) {
   const env = options.env ?? process.env;
@@ -110,8 +105,25 @@ export function createApp(options: CreateAppOptions = {}) {
   const allowedOrigins = getAllowedOrigins(env);
   const rlConfig = readRateLimitConfig(env);
   const rateLimiter = options.rateLimiter ?? new InMemoryRateLimiter();
+  const errorReporter = options.errorReporter ?? new ConsoleErrorReporter();
 
   app.disable('x-powered-by');
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+          imgSrc: ["'self'", 'data:', 'blob:', 'https://images.unsplash.com', 'https://*.basemaps.cartocdn.com'],
+          connectSrc: ["'self'", ...allowedOrigins],
+          frameAncestors: ["'none'"],
+        },
+      },
+      crossOriginEmbedderPolicy: false,
+    }),
+  );
   const jsonParser = express.json({ limit: rlConfig.jsonBodyLimit });
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (req.path === '/api/onboarding/docs/upload') {
@@ -151,26 +163,25 @@ export function createApp(options: CreateAppOptions = {}) {
 
   app.get('/api/health', async (_req: Request, res: Response) => {
     try {
-      if (knexDb) {
-        await knexDb.raw('SELECT 1 AS ok');
-      } else {
-        initSqliteDb();
-        sqliteDb.prepare('SELECT 1 AS ok').get();
+      if (!knexDb) {
+        throw new Error('PostgreSQL / Oracle database connection not configured.');
       }
+      await knexDb.raw('SELECT 1 AS ok');
       res.status(200).json({
         ok: true,
         status: 'healthy',
         service: 'ook-mart-api',
         env: currentEnv,
-        db: knexDb ? 'knex' : 'sqlite',
+        db: 'knex',
         timestamp: new Date().toISOString(),
       });
     } catch (err) {
+      errorReporter.captureException(err, { route: '/api/health', method: 'GET', statusCode: 503 });
       res.status(503).json({
         ok: false,
         status: 'unhealthy',
         service: 'ook-mart-api',
-        error: err instanceof Error ? err.message : 'Database check failed',
+        error: currentEnv === 'production' ? 'Database check failed.' : (err instanceof Error ? err.message : 'Database check failed'),
       });
     }
   });
@@ -237,18 +248,11 @@ export function createApp(options: CreateAppOptions = {}) {
     app.use('/api', createEventsRouter(knexDb, authMw, sseHub));
   }
 
-  // Legacy SQLite endpoints stay disabled in production unless LEGACY_API_ENABLED=true
-  if (isLegacyApiEnabled(env)) {
-    app.use((req: Request, res: Response, next: NextFunction) => {
-      databaseMiddleware(req, res, next);
-    });
-  } else {
-    app.use('/api', (_req: Request, res: Response) => {
-      sendApiError(res, 404, 'NOT_FOUND', 'Endpoint not found.');
-    });
-  }
+  app.use('/api', (_req: Request, res: Response) => {
+    sendApiError(res, 404, 'NOT_FOUND', 'Endpoint not found.');
+  });
 
-  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+  app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof Error && err.message.startsWith('Origin not allowed by CORS')) {
       sendApiError(res, 403, 'CORS_FORBIDDEN', err.message);
       return;
@@ -262,7 +266,12 @@ export function createApp(options: CreateAppOptions = {}) {
       sendApiError(res, 400, 'INVALID_JSON', 'Malformed JSON request body.');
       return;
     }
-    next(err);
+    errorReporter.captureException(err, { route: req.path, method: req.method, statusCode: 500 });
+    const msg =
+      currentEnv === 'production'
+        ? 'Internal server error.'
+        : (err instanceof Error ? err.message : 'Internal server error.');
+    sendApiError(res, 500, 'INTERNAL_ERROR', msg);
   });
 
   return app;
@@ -276,7 +285,7 @@ async function main() {
   await assertProdSafeStartup(process.env);
   const app = createApp();
   app.listen(API_PORT, '0.0.0.0', () => {
-    console.log(`[ook-mart-api] listening on http://127.0.0.1:${API_PORT} (${NODE_ENV})`);
+    logStructured('info', 'server_started', { port: API_PORT, env: NODE_ENV });
   });
 }
 
