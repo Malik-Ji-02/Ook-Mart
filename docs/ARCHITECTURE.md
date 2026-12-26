@@ -144,3 +144,6 @@ tests/
 | `/shopkeeper/*` | Business Dashboard, Live Controls, Live Inventory, Tiers, Store Profile | `<AuthGuard allowedRole="shopkeeper">` |
 | `/driver/*` | Dispatch, Live Leaflet Route Map, Earnings, Profile | `<AuthGuard allowedRole="driver">` |
 | `/wholesaler/*` | B2B Wholesaler Dashboard & Account | `<AuthGuard allowedRole="wholesaler">` |
+| `/admin/*` | Dedicated Admin Web Console (`admin/index.html`, excluded from `build:native`) | Admin JWT (`requireAdmin`) |
+| `/shopkeeper/orders`, `/shopkeeper/orders/:billId`, `/shopkeeper/orders/history`, `/shopkeeper/create-bill`, `/shopkeeper/catalogue` | Split Shopkeeper POS, 5-state Order Queue, Bill History CSV, 3-step Wizard & Products/Services Catalogue | `<AuthGuard allowedRole="shopkeeper">` |
+| `/customer/services` | Neighbourhood Services directory (20 EN+HI categories) & booking requests | `<AuthGuard allowedRole="customer">` |
