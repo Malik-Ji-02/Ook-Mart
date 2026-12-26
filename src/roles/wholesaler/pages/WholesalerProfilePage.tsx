@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAppContext } from '../../../app/AppContext';
 import { fetchWholesalerDashboardApi, type WholesalerDashboardDto } from '../../../data/wholesaleApi';
 import { useI18n } from '../../../i18n/I18nContext';
+import { AccountSecurityPanel } from '../../../shared/AccountSecurityPanel';
 import { Icon } from '../../../shared/Icon';
 
 export function WholesalerProfilePage() {
@@ -96,15 +97,6 @@ export function WholesalerProfilePage() {
           <Icon name="chevron" size={16} />
         </button>
 
-        <button type="button" onClick={() => setModal('Switch account')}>
-          <Icon name="shop" size={17} />
-          <div>
-            <strong>Switch Business Role / Account</strong>
-            <small>Customer, Shopkeeper, Delivery Partner, Wholesaler</small>
-          </div>
-          <Icon name="chevron" size={16} />
-        </button>
-
         <button
           type="button"
           className="dp-logout-btn"
@@ -120,6 +112,8 @@ export function WholesalerProfilePage() {
           <Icon name="chevron" size={16} />
         </button>
       </div>
+
+      <AccountSecurityPanel />
     </section>
   );
 }

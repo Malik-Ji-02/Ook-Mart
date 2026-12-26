@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAppContext } from '../../../app/AppContext';
 import { fetchDriverDispatchApi, setDriverOnlineApi, type DriverFeedDto } from '../../../data/deliveryApi';
+import { AccountSecurityPanel } from '../../../shared/AccountSecurityPanel';
 import { Icon } from '../../../shared/Icon';
 import { DriverWalletAndDocs } from '../components/DriverWalletAndDocs';
 
@@ -153,24 +154,6 @@ export function DriverProfilePage() {
           <span className="dp-sos-pill">SOS Call</span>
         </a>
 
-        <button type="button" onClick={() => setModal('Switch account')}>
-          <Icon name="profile" size={17} />
-          <div>
-            <strong>Switch Business Role / Account</strong>
-            <small>Change between Customer, Shopkeeper, Delivery</small>
-          </div>
-          <Icon name="chevron" size={16} />
-        </button>
-
-        <button type="button" onClick={() => go('Landing')}>
-          <Icon name="home" size={17} />
-          <div>
-            <strong>Welcome & Login Portal</strong>
-            <small>Return to front gateway</small>
-          </div>
-          <Icon name="chevron" size={16} />
-        </button>
-
         <button
           type="button"
           className="dp-logout-btn"
@@ -186,6 +169,8 @@ export function DriverProfilePage() {
           <Icon name="chevron" size={16} />
         </button>
       </div>
+
+      <AccountSecurityPanel />
 
       <p className="account-demo">Ook Mart Delivery Fleet Partner App · Panipat v2.4</p>
     </section>

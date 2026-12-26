@@ -260,7 +260,6 @@ export function DriverDispatchPage() {
                     </button>
                   </>
                 )}
-                <button className="outline" onClick={() => setModal('Switch account')}>Switch role</button>
               </div>
             </div>
           );

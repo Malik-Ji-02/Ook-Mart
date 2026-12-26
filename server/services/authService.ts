@@ -14,6 +14,7 @@ import { ShopRepo } from '../repositories/ShopRepo.js';
 import { UserRepo } from '../repositories/UserRepo.js';
 import type { IOtpProvider } from './otpProvider.js';
 import { AuthError, normalizeIndianPhone, OtpService } from './otpService.js';
+import { PasswordAuthService } from './passwordAuthService.js';
 import type { IRateLimiter, RateLimitConfig } from './rateLimiter.js';
 import {
   generateCustomerQrToken,
@@ -40,6 +41,7 @@ export class AuthService {
   private readonly users: UserRepo;
   private readonly shops: ShopRepo;
   private readonly otpService: OtpService;
+  private readonly passwordAuth: PasswordAuthService;
 
   constructor(
     private readonly db: Knex,
@@ -51,6 +53,13 @@ export class AuthService {
     this.users = new UserRepo(db);
     this.shops = new ShopRepo(db);
     this.otpService = new OtpService(db, otpProvider, rateLimiter, rateConfig, env);
+    this.passwordAuth = new PasswordAuthService(
+      db,
+      this.otpService,
+      rateLimiter,
+      env,
+      (userId, trx) => this.ensureCustomerQrRow(userId, trx),
+    );
   }
 
   private accessTtlSec(): number {
@@ -62,36 +71,37 @@ export class AuthService {
     return 30 * 24 * 60 * 60 * 1000;
   }
 
-  requestOtp(rawPhone: unknown, clientIp: string) {
-    return this.otpService.requestOtp(rawPhone, clientIp);
+  requestOtp(rawPhone: unknown, clientIp: string, purpose: unknown = 'signup') {
+    return this.otpService.requestOtp(rawPhone, clientIp, purpose);
   }
 
-  async verifyOtp(params: {
-    phone: unknown;
-    code: unknown;
-    challengeId?: unknown;
-    fullName?: unknown;
-  }): Promise<AuthSessionResult> {
-    const verified = await this.otpService.verifyChallengeAndResolveUser(params);
-    return withTransaction(this.db, async (trx) => {
-      if (verified.roles.includes('customer')) {
-        await this.ensureCustomerQrRow(verified.user.id, trx);
-      }
-      // Link any prior unlinked walk-in bills matching the verified phone to this user account
-      await trx('bill_doc')
-        .where({ cust_phone: verified.user.phoneE164 })
-        .whereNull('cust_user_id')
-        .update({ cust_user_id: verified.user.id });
+  verifyOtpForProof(params: { phone: unknown; code: unknown; challengeId?: unknown; purpose?: unknown }) {
+    return this.otpService.verifyChallengeForProof(params);
+  }
 
-      const session = await this.issueSessionTokens(
-        verified.user,
-        verified.activeRole,
-        verified.roles,
-        newUuid(),
-        trx,
-      );
-      return { ...session, needsName: verified.needsName };
-    });
+  signupWithPassword(params: { phone: unknown; name: unknown; password: unknown; proofToken: unknown }): Promise<AuthSessionResult> {
+    return this.passwordAuth.signupWithProof(params, (u, r, roles, fid, trx) => this.issueSessionTokens(u, r, roles, fid, trx));
+  }
+
+  loginWithPassword(params: { phone: unknown; password: unknown; clientIp: string }): Promise<AuthSessionResult> {
+    return this.passwordAuth.loginWithPassword(params, (u, r, roles, fid, trx) => this.issueSessionTokens(u, r, roles, fid, trx));
+  }
+
+  resetPasswordWithProof(params: { phone: unknown; newPassword: unknown; proofToken: unknown }) {
+    return this.passwordAuth.resetPasswordWithProof(params);
+  }
+
+  changePassword(params: {
+    userId: string;
+    currentPassword: unknown;
+    newPassword: unknown;
+    currentRefreshToken?: string;
+  }) {
+    return this.passwordAuth.changePassword(params);
+  }
+
+  verifyReauth(userId: string, rawPassword: unknown) {
+    return this.passwordAuth.verifyReauth(userId, rawPassword);
   }
 
   async refreshSession(rawRefreshToken: string, preferredRole?: CanonicalRoleCode): Promise<AuthSessionResult> {
@@ -253,35 +263,6 @@ export class AuthService {
         });
       }
       return { tokenCode: nextCode, rotatedUtc: now.toISOString() };
-    });
-  }
-
-  async devLogin(role: CanonicalRoleCode, phone?: string): Promise<AuthSessionResult> {
-    const defaultPhoneByRole: Record<CanonicalRoleCode, string> = {
-      customer: '+919000000011',
-      shopkeeper: '+919000000031',
-      wholesaler: '+919000000041',
-      driver: '+919000000051',
-      admin: '+919000000001',
-    };
-    return withTransaction(this.db, async (trx) => {
-      const targetPhone = phone ? normalizeIndianPhone(phone) : defaultPhoneByRole[role];
-      const query = trx('app_user as u')
-        .join('user_role_link as r', 'u.id', 'r.user_id')
-        .select('u.id')
-        .where('r.role_code', role)
-        .andWhere('r.is_active', 1)
-        .andWhere('u.is_active', 1)
-        .andWhere('u.phone_e164', targetPhone);
-      const match = await query.first();
-      if (!match) {
-        throw new AuthError(404, 'DEV_ACCOUNT_NOT_FOUND', `No seeded dev user found for role "${role}".`);
-      }
-      const uid = mapString(pickCol(match, 'id'), 'id');
-      const user = await this.users.findById(uid, trx);
-      if (!user) throw new AuthError(404, 'DEV_ACCOUNT_NOT_FOUND', 'Seeded dev user missing.');
-      const roles = (await this.users.listRoles(uid, trx)).filter((r) => r.isActive).map((r) => r.roleCode);
-      return this.issueSessionTokens(user, role, roles, newUuid(), trx);
     });
   }
 

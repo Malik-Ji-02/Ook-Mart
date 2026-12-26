@@ -9,7 +9,6 @@ import {
   type Shop,
 } from '../data/shopDatabase';
 import {
-  devLoginApi,
   getAccessToken,
   logoutApi,
   switchRoleApi,
@@ -54,7 +53,7 @@ function useAppState() {
   const [realtimeTick, setRealtimeTick] = useState(0);
   const [ordered, setOrdered] = useState(false);
 
-  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'signup' | 'reset'>('login');
   const [authRole, setAuthRole] = useState<CanonicalRole>('customer');
   const [authPhone, setAuthPhone] = useState('');
   const [authName, setAuthName] = useState('Ananya Testuser');
@@ -105,18 +104,6 @@ function useAppState() {
     setNeedsName(Boolean(session.needsName));
     if (redirectPage && !session.needsName) {
       go(redirectPage, session.activeRole);
-    }
-  }
-
-  async function loginWithRole(rKey: CanonicalRole, _customName?: string, landingPage: string = 'Discover') {
-    try {
-      triggerHaptic('success');
-      const session = await devLoginApi(rKey);
-      applyAuthSession(session, landingPage);
-      const greetName = session.user.fullName;
-      notify(t('auth.signedInToast', { name: greetName, role: t(`role.${rKey}` as const) }));
-    } catch (err) {
-      notify(err instanceof Error ? err.message : t('auth.quickLoginUnavailable'));
     }
   }
 
@@ -256,7 +243,6 @@ function useAppState() {
     add,
     go,
     applyAuthSession,
-    loginWithRole,
     switchHeldRole,
     logout,
     ...gps,

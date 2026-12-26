@@ -10,6 +10,7 @@ import { createKnex } from '../../server/db/knex.js';
 import { createApp } from '../../server/index.js';
 import { DevOtpProvider } from '../../server/services/otpProvider.js';
 import { InMemoryRateLimiter } from '../../server/services/rateLimiter.js';
+import { loginSeededUser, TEST_SEED_PASSWORD_SECRET } from './testAuthHelper.js';
 
 const TEST_URL = process.env.TEST_DATABASE_URL;
 assert.ok(TEST_URL, 'TEST_DATABASE_URL must be configured');
@@ -23,6 +24,7 @@ const testEnv: NodeJS.ProcessEnv = {
   NODE_ENV: 'development',
   ALLOW_DEV_AUTH: 'true',
   ALLOW_DEV_SEED: 'true',
+  SEED_PASSWORD_SECRET: TEST_SEED_PASSWORD_SECRET,
   JWT_SECRET: 'test-suite-jwt-secret-key-at-least-32-chars-01',
   OTP_HMAC_SECRET: 'test-suite-otp-secret-key-at-least-32-chars-02',
   GLOBAL_RATE_LIMIT_MAX: '5000',
@@ -61,9 +63,9 @@ after(async () => {
 });
 
 test('1. Wholesale endpoints block anon (401), customer, driver & unapproved shopkeeper (403)', async () => {
-  const cust = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000011' } })).json.data;
-  const drv = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'driver', phone: '+919000000051' } })).json.data;
-  const s1 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000031' } })).json.data;
+  const cust = await loginSeededUser(baseUrl, db, '+919000000011', 'customer');
+  const drv = await loginSeededUser(baseUrl, db, '+919000000051', 'driver');
+  const s1 = await loginSeededUser(baseUrl, db, '+919000000031', 'shopkeeper');
   const ws1Id = uuidV5('shop_store:wholesale-1');
 
   const routes: Array<[string, string]> = [
@@ -88,9 +90,9 @@ test('1. Wholesale endpoints block anon (401), customer, driver & unapproved sho
 });
 
 test('2. Concurrent accept for last wholesale stock yields 1 x 200 and 1 x 409; concurrent seqs are gapless', async () => {
-  const s1 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000031' } })).json.data;
-  const s2 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000032' } })).json.data;
-  const ws1 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'wholesaler', phone: '+919000000041' } })).json.data;
+  const s1 = await loginSeededUser(baseUrl, db, '+919000000031', 'shopkeeper');
+  const s2 = await loginSeededUser(baseUrl, db, '+919000000032', 'shopkeeper');
+  const ws1 = await loginSeededUser(baseUrl, db, '+919000000041', 'wholesaler');
   const ws1Id = uuidV5('shop_store:wholesale-1');
 
   const catRes = await reqJson(`/api/wholesale/shops/${ws1Id}/catalogue`, { token: s1.accessToken });
@@ -137,8 +139,8 @@ test('2. Concurrent accept for last wholesale stock yields 1 x 200 and 1 x 409; 
 });
 
 test('3. Add-to-my-stock on delivered order increments retail stock without changing prices and is idempotent', async () => {
-  const s1 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000031' } })).json.data;
-  const ws1 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'wholesaler', phone: '+919000000041' } })).json.data;
+  const s1 = await loginSeededUser(baseUrl, db, '+919000000031', 'shopkeeper');
+  const ws1 = await loginSeededUser(baseUrl, db, '+919000000041', 'wholesaler');
   const ws1Id = uuidV5('shop_store:wholesale-1');
   const s1Id = uuidV5('shop_store:retail-1');
 

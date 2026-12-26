@@ -28,6 +28,7 @@ import {
   validateVehicleReg,
 } from '../../server/services/onboarding/validators.js';
 import { InMemoryRateLimiter } from '../../server/services/rateLimiter.js';
+import { loginSeededUser, TEST_SEED_PASSWORD_SECRET } from './testAuthHelper.js';
 
 const TEST_URL = process.env.TEST_DATABASE_URL;
 assert.ok(TEST_URL, 'TEST_DATABASE_URL must be configured');
@@ -42,6 +43,7 @@ const testEnv: NodeJS.ProcessEnv = {
   NODE_ENV: 'development',
   ALLOW_DEV_AUTH: 'true',
   ALLOW_DEV_SEED: 'true',
+  SEED_PASSWORD_SECRET: TEST_SEED_PASSWORD_SECRET,
   JWT_SECRET: 'test-suite-jwt-secret-key-at-least-32-chars-01',
   OTP_HMAC_SECRET: 'test-suite-otp-secret-key-at-least-32-chars-02',
   GLOBAL_RATE_LIMIT_MAX: '500',
@@ -62,9 +64,8 @@ async function apiReq(pathname: string, opts: { method?: string; token?: string;
 }
 
 async function loginPhone(role: string, phone: string): Promise<string> {
-  const res = await apiReq('/api/dev/login', { method: 'POST', body: { role, phone } });
-  assert.equal(res.status, 200, `Login failed for ${role} ${phone}`);
-  return (res.body as { data: { accessToken: string } }).data.accessToken;
+  const res = await loginSeededUser(baseUrl, db, phone, role);
+  return res.accessToken;
 }
 
 before(async () => {

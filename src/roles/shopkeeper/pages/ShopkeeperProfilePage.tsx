@@ -4,6 +4,7 @@ import { useAppContext } from '../../../app/AppContext';
 import { listShopBillsApi } from '../../../data/billingApi';
 import { fetchShopInventoryApi, fetchShopMeApi } from '../../../data/shopDatabase';
 import { useI18n } from '../../../i18n/I18nContext';
+import { AccountSecurityPanel } from '../../../shared/AccountSecurityPanel';
 import { Icon } from '../../../shared/Icon';
 
 export function ShopkeeperProfilePage() {
@@ -101,24 +102,6 @@ export function ShopkeeperProfilePage() {
           <Icon name="chevron" size={16} />
         </button>
 
-        <button type="button" onClick={() => setModal('Switch account')}>
-          <Icon name="shop" size={17} />
-          <div>
-            <strong>{t('shopProfile.menuSwitchTitle')}</strong>
-            <small>{t('shopProfile.menuSwitchSub')}</small>
-          </div>
-          <Icon name="chevron" size={16} />
-        </button>
-
-        <button type="button" onClick={() => go('Landing')}>
-          <Icon name="home" size={17} />
-          <div>
-            <strong>{t('shopProfile.menuHomeTitle')}</strong>
-            <small>{t('shopProfile.menuHomeSub')}</small>
-          </div>
-          <Icon name="chevron" size={16} />
-        </button>
-
         <button
           type="button"
           className="dp-lang-btn"
@@ -151,6 +134,8 @@ export function ShopkeeperProfilePage() {
           <Icon name="chevron" size={16} />
         </button>
       </div>
+
+      <AccountSecurityPanel />
 
       <p className="account-demo">{t('shopProfile.footerTag')}</p>
     </section>

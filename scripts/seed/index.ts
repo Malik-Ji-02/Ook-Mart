@@ -1,6 +1,7 @@
 import type { Knex } from 'knex';
 import { withTransaction } from '../../server/db/knex.js';
 import { seedBillsAndDeliveries } from './seedBillsAndDeliveries.js';
+import { seedCredentialsAndWriteFile } from './seedCredentials.js';
 import { seedDriversAndCatalog } from './seedDriversAndCatalog.js';
 import { seedUsersAndShops } from './seedShops.js';
 import { readSeedGeoCenter, type SeedEntitiesContext } from './seedTypes.js';
@@ -27,6 +28,7 @@ export async function seedAll(
     const fullCtx: SeedEntitiesContext = { ...shopsCtx, ...invCtx };
     await seedBillsAndDeliveries(trx, fullCtx);
     await seedWholesaleOrders(trx, fullCtx);
+    await seedCredentialsAndWriteFile(trx, env);
     return fullCtx;
   });
 }

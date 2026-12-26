@@ -1,54 +1,72 @@
 import { useState } from 'react';
 import { useAppContext } from '../app/AppContext';
 import {
+  loginWithPasswordApi,
   requestOtpApi,
-  updateMeApi,
+  resetPasswordApi,
+  signupWithPasswordApi,
   verifyOtpApi,
-  type AuthSessionPayload,
-  type CanonicalRole,
 } from '../app/authClient';
 import { useI18n } from '../i18n/I18nContext';
 import { Icon } from './Icon';
 
-type AuthStep = 'phone' | 'otp' | 'name';
+type OtpStage = 'phone' | 'otp' | 'complete' | 'already_registered';
 
-const ROLE_DESC_KEYS: Record<
-  CanonicalRole,
-  { emoji: string; titleKey: 'role.customer' | 'role.shopkeeper' | 'role.driver' | 'role.wholesaler' | 'role.admin'; descKey: 'auth.roleDescCustomer' | 'auth.roleDescShopkeeper' | 'auth.roleDescDriver' | 'auth.roleDescWholesaler' | 'auth.roleDescAdmin' }
-> = {
-  customer: { emoji: '🛒', titleKey: 'role.customer', descKey: 'auth.roleDescCustomer' },
-  shopkeeper: { emoji: '🏪', titleKey: 'role.shopkeeper', descKey: 'auth.roleDescShopkeeper' },
-  driver: { emoji: '🛵', titleKey: 'role.driver', descKey: 'auth.roleDescDriver' },
-  wholesaler: { emoji: '📦', titleKey: 'role.wholesaler', descKey: 'auth.roleDescWholesaler' },
-  admin: { emoji: '🛡️', titleKey: 'role.admin', descKey: 'auth.roleDescAdmin' },
-};
+function getStrengthHint(pw: string): 'weak' | 'fair' | 'strong' {
+  if (pw.length < 8) return 'weak';
+  let variety = 0;
+  if (/[a-z]/.test(pw)) variety++;
+  if (/[A-Z]/.test(pw)) variety++;
+  if (/\d/.test(pw)) variety++;
+  if (/[^A-Za-z0-9]/.test(pw)) variety++;
+  return pw.length >= 12 && variety >= 3 ? 'strong' : pw.length >= 10 || variety >= 2 ? 'fair' : 'weak';
+}
 
 export function AuthPage() {
-  const {
-    go,
-    authMode,
-    setAuthMode,
-    authRole,
-    setAuthRole,
-    authPhone,
-    setAuthPhone,
-    authName,
-    setAuthName,
-    applyAuthSession,
-    loginWithRole,
-    notify,
-  } = useAppContext();
+  const { go, authMode, setAuthMode, authPhone, setAuthPhone, applyAuthSession, notify } = useAppContext();
   const { locale, toggleLocale, t } = useI18n();
 
-  const [step, setStep] = useState<AuthStep>('phone');
+  const [otpStage, setOtpStage] = useState<OtpStage>('phone');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [fullName, setFullName] = useState('');
   const [challengeId, setChallengeId] = useState('');
   const [otpCode, setOtpCode] = useState('');
-  const [pendingSession, setPendingSession] = useState<AuthSessionPayload | null>(null);
+  const [proofToken, setProofToken] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
   const digits = authPhone.replace(/\D/g, '').slice(-10);
-  const roleMeta = ROLE_DESC_KEYS[authRole] ?? ROLE_DESC_KEYS.customer;
+  const strength = getStrengthHint(password);
+
+  function switchMode(next: 'login' | 'signup' | 'reset') {
+    setAuthMode(next);
+    setOtpStage('phone');
+    setPassword('');
+    setConfirmPassword('');
+    setOtpCode('');
+    setProofToken('');
+    setErrorMsg('');
+  }
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMsg('');
+    if (digits.length !== 10 || !password) {
+      setErrorMsg(t('auth.errInvalidPhone'));
+      return;
+    }
+    setBusy(true);
+    try {
+      const session = await loginWithPasswordApi({ phone: digits, password });
+      applyAuthSession(session, 'Discover');
+      notify(t('auth.toastWelcomeBack', { name: session.user.fullName }));
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('auth.errLoginFailed'));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleRequestOtp(e: React.FormEvent) {
     e.preventDefault();
@@ -59,9 +77,10 @@ export function AuthPage() {
     }
     setBusy(true);
     try {
-      const challenge = await requestOtpApi(digits);
+      const purpose = authMode === 'reset' ? 'reset' : 'signup';
+      const challenge = await requestOtpApi(digits, purpose);
       setChallengeId(challenge.challengeId);
-      setStep('otp');
+      setOtpStage('otp');
       notify(t('auth.toastOtpSent'));
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t('auth.errSendOtp'));
@@ -79,20 +98,18 @@ export function AuthPage() {
     }
     setBusy(true);
     try {
-      const session = await verifyOtpApi({
+      const purpose = authMode === 'reset' ? 'reset' : 'signup';
+      const res = await verifyOtpApi({
         phone: digits,
         code: otpCode.trim(),
         challengeId: challengeId || undefined,
+        purpose,
       });
-      if (session.needsName) {
-        applyAuthSession(session);
-        setPendingSession(session);
-        setAuthName('');
-        setStep('name');
-        notify(t('auth.toastVerifiedNeedName'));
-      } else {
-        applyAuthSession(session, 'Discover');
-        notify(t('auth.toastWelcomeBack', { name: session.user.fullName }));
+      if (res.alreadyRegistered) {
+        setOtpStage('already_registered');
+      } else if (res.proofToken) {
+        setProofToken(res.proofToken);
+        setOtpStage('complete');
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t('auth.errVerifyOtp'));
@@ -101,43 +118,53 @@ export function AuthPage() {
     }
   }
 
-  async function handleSaveName(e: React.FormEvent) {
+  async function handleCompleteSignupOrReset(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg('');
-    const trimmed = authName.trim();
-    if (trimmed.length < 2) {
-      setErrorMsg(t('auth.errShortName'));
+    if (password.length < 8) {
+      setErrorMsg(t('auth.errShortPassword'));
+      return;
+    }
+    if (password !== confirmPassword) {
+      setErrorMsg(t('auth.errPasswordMismatch'));
       return;
     }
     setBusy(true);
     try {
-      const res = await updateMeApi({ fullName: trimmed });
-      if (pendingSession) {
-        applyAuthSession({ ...pendingSession, needsName: false, user: res.user }, 'Discover');
+      if (authMode === 'signup') {
+        if (fullName.trim().length < 2) {
+          setErrorMsg(t('auth.errShortName'));
+          setBusy(false);
+          return;
+        }
+        const session = await signupWithPasswordApi({
+          phone: digits,
+          name: fullName.trim(),
+          password,
+          proofToken,
+        });
+        applyAuthSession(session, 'Discover');
+        notify(t('auth.toastAccountReady', { name: session.user.fullName }));
       } else {
-        go('Discover', authRole);
+        await resetPasswordApi({ phone: digits, newPassword: password, proofToken });
+        notify(t('auth.toastPasswordReset'));
+        switchMode('login');
       }
-      notify(t('auth.toastAccountReady', { name: res.user.fullName }));
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : t('auth.errSaveName'));
+      setErrorMsg(err instanceof Error ? err.message : t('auth.errVerifyOtp'));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="auth-page">
+    <div className="auth-page" data-testid="auth-page">
       <div className="auth-top-bar">
-        <button className="auth-back-btn" onClick={() => go('Landing')}>
+        <button type="button" className="auth-back-btn" onClick={() => go('Landing')}>
           <Icon name="chevron" size={14} style={{ transform: 'rotate(180deg)' }} /> {t('common.backHome')}
         </button>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button
-            type="button"
-            className="auth-back-btn"
-            aria-label={t('lang.toggleAria')}
-            onClick={() => toggleLocale()}
-          >
+          <button type="button" className="auth-back-btn" aria-label={t('lang.toggleAria')} onClick={() => toggleLocale()}>
             {locale === 'en' ? 'हिन्दी' : 'EN'}
           </button>
           <div className="auth-brand-pill">
@@ -149,53 +176,16 @@ export function AuthPage() {
 
       <div className="auth-card">
         <div className="auth-mode-switch">
-          <button
-            type="button"
-            className={`auth-mode-tab ${authMode === 'login' ? 'active' : ''}`}
-            onClick={() => { setAuthMode('login'); setErrorMsg(''); }}
-          >
+          <button type="button" className={`auth-mode-tab ${authMode === 'login' ? 'active' : ''}`} onClick={() => switchMode('login')}>
             <Icon name="profile" size={15} /> {t('auth.loginTab')}
           </button>
-          <button
-            type="button"
-            className={`auth-mode-tab ${authMode === 'signup' ? 'active' : ''}`}
-            onClick={() => { setAuthMode('signup'); setErrorMsg(''); }}
-          >
+          <button type="button" className={`auth-mode-tab ${authMode === 'signup' ? 'active' : ''}`} onClick={() => switchMode('signup')}>
             <Icon name="plus" size={15} /> {t('auth.signupTab')}
           </button>
         </div>
 
-        {step === 'phone' && (
-          <form className="auth-form" onSubmit={(e) => { void handleRequestOtp(e); }}>
-            <div className="auth-field">
-              <label htmlFor="auth-role-select">
-                <strong>{t('auth.selectRoleTitle')}</strong>
-                <small>{authMode === 'login' ? t('auth.selectRoleLoginSub') : t('auth.selectRoleSignupSub')}</small>
-              </label>
-              <div className="auth-select-wrapper">
-                <select
-                  id="auth-role-select"
-                  value={authRole}
-                  onChange={(e) => setAuthRole(e.target.value as CanonicalRole)}
-                  className="auth-role-dropdown"
-                >
-                  <option value="customer">🛒 {t('role.customer')}</option>
-                  <option value="shopkeeper">🏪 {t('role.shopkeeper')}</option>
-                  <option value="driver">🛵 {t('role.driver')}</option>
-                  <option value="wholesaler">📦 {t('role.wholesaler')}</option>
-                </select>
-                <Icon name="down" size={16} />
-              </div>
-            </div>
-
-            <div className="auth-role-info-card">
-              <span className="role-info-emoji">{roleMeta.emoji}</span>
-              <div className="role-info-text">
-                <strong>{t('auth.roleBadge', { role: t(roleMeta.titleKey).toUpperCase() })}</strong>
-                <p>{t(roleMeta.descKey)}</p>
-              </div>
-            </div>
-
+        {authMode === 'login' && (
+          <form className="auth-form" onSubmit={(e) => { void handleLogin(e); }}>
             <div className="auth-field">
               <label htmlFor="auth-phone-input"><strong>{t('auth.mobileLabel')}</strong></label>
               <div className="auth-input-wrapper">
@@ -213,8 +203,57 @@ export function AuthPage() {
               </div>
             </div>
 
+            <div className="auth-field">
+              <label htmlFor="auth-password-input"><strong>{t('auth.passwordLabel')}</strong></label>
+              <input
+                id="auth-password-input"
+                type="password"
+                className="auth-input"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                required
+              />
+            </div>
+
             {errorMsg && <p className="muted" role="alert" style={{ color: '#b42318' }}>{errorMsg}</p>}
 
+            <button type="submit" className="auth-submit-btn" data-testid="auth-login-submit" disabled={busy}>
+              <span>{busy ? t('auth.loggingInBtn') : t('auth.loginTab')}</span>
+              <Icon name="arrow" size={16} />
+            </button>
+
+            <button type="button" className="auth-forgot-link" data-testid="auth-forgot-link" onClick={() => switchMode('reset')}>
+              {t('auth.forgotPasswordLink')}
+            </button>
+            <p className="muted" style={{ fontSize: '11px', margin: '4px 0 0', textAlign: 'center' }}>
+              {t('auth.legacyHint')}
+            </p>
+          </form>
+        )}
+
+        {authMode !== 'login' && otpStage === 'phone' && (
+          <form className="auth-form" onSubmit={(e) => { void handleRequestOtp(e); }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: '15px', color: '#174026' }}>
+              {authMode === 'reset' ? t('auth.resetTitle') : t('auth.signupTab')}
+            </h3>
+            <div className="auth-field">
+              <label htmlFor="auth-phone-input"><strong>{t('auth.mobileLabel')}</strong></label>
+              <div className="auth-input-wrapper">
+                <span className="auth-input-prefix">+91</span>
+                <input
+                  id="auth-phone-input"
+                  type="tel"
+                  className="auth-input with-prefix"
+                  value={authPhone}
+                  onChange={(e) => setAuthPhone(e.target.value)}
+                  placeholder="98123 45678"
+                  maxLength={14}
+                  required
+                />
+              </div>
+            </div>
+            {errorMsg && <p className="muted" role="alert" style={{ color: '#b42318' }}>{errorMsg}</p>}
             <button type="submit" className="auth-submit-btn" disabled={busy}>
               <span>{busy ? t('auth.sendingOtpBtn') : t('auth.sendOtpBtn')}</span>
               <Icon name="arrow" size={16} />
@@ -222,7 +261,7 @@ export function AuthPage() {
           </form>
         )}
 
-        {step === 'otp' && (
+        {authMode !== 'login' && otpStage === 'otp' && (
           <form className="auth-form" onSubmit={(e) => { void handleVerifyOtp(e); }}>
             <div className="auth-field">
               <label htmlFor="auth-otp-input">
@@ -241,71 +280,78 @@ export function AuthPage() {
                 required
               />
             </div>
-
             {errorMsg && <p className="muted" role="alert" style={{ color: '#b42318' }}>{errorMsg}</p>}
-
             <button type="submit" className="auth-submit-btn" disabled={busy}>
               <span>{busy ? t('auth.verifyingBtn') : t('auth.verifyOtpBtn')}</span>
               <Icon name="arrow" size={16} />
             </button>
-            <button type="button" className="auth-forgot-link" onClick={() => { setStep('phone'); setOtpCode(''); setErrorMsg(''); }}>
+            <button type="button" className="auth-forgot-link" onClick={() => { setOtpStage('phone'); setOtpCode(''); setErrorMsg(''); }}>
               {t('auth.changePhone')}
             </button>
           </form>
         )}
 
-        {step === 'name' && (
-          <form className="auth-form" onSubmit={(e) => { void handleSaveName(e); }}>
+        {authMode !== 'login' && otpStage === 'already_registered' && (
+          <div className="auth-form">
+            <p style={{ fontSize: '13px', color: '#174026', margin: 0 }}>{t('auth.alreadyRegisteredMsg')}</p>
+            <button type="button" className="auth-submit-btn" onClick={() => switchMode('login')}>
+              <span>{t('auth.loginTab')}</span>
+            </button>
+            <button type="button" className="auth-forgot-link" onClick={() => switchMode('reset')}>
+              {t('auth.forgotPasswordLink')}
+            </button>
+          </div>
+        )}
+
+        {authMode !== 'login' && otpStage === 'complete' && (
+          <form className="auth-form" onSubmit={(e) => { void handleCompleteSignupOrReset(e); }}>
+            {authMode === 'signup' && (
+              <div className="auth-field">
+                <label htmlFor="auth-name-input"><strong>{t('auth.completeProfileLabel')}</strong></label>
+                <input
+                  id="auth-name-input"
+                  type="text"
+                  className="auth-input"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="e.g. Ananya Sharma"
+                  required
+                />
+              </div>
+            )}
             <div className="auth-field">
-              <label htmlFor="auth-name-input">
-                <strong>{t('auth.completeProfileLabel')}</strong>
-                <small>{t('auth.completeProfileSub')}</small>
+              <label htmlFor="auth-newpw-input">
+                <strong>{authMode === 'reset' ? t('auth.newPasswordLabel') : t('auth.passwordLabel')}</strong>
+                <small>{t(`auth.strength_${strength}` as const)}</small>
               </label>
               <input
-                id="auth-name-input"
-                type="text"
+                id="auth-newpw-input"
+                type="password"
                 className="auth-input"
-                value={authName}
-                onChange={(e) => setAuthName(e.target.value)}
-                placeholder="e.g. Ananya Sharma"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 8 characters"
                 required
               />
             </div>
-
+            <div className="auth-field">
+              <label htmlFor="auth-confirmpw-input"><strong>{t('auth.confirmPasswordLabel')}</strong></label>
+              <input
+                id="auth-confirmpw-input"
+                type="password"
+                className="auth-input"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter password"
+                required
+              />
+            </div>
             {errorMsg && <p className="muted" role="alert" style={{ color: '#b42318' }}>{errorMsg}</p>}
-
             <button type="submit" className="auth-submit-btn" disabled={busy}>
-              <span>{busy ? t('auth.savingBtn') : t('auth.saveNameBtn')}</span>
+              <span>{busy ? t('auth.savingBtn') : authMode === 'reset' ? t('auth.resetSubmitBtn') : t('auth.createAccountBtn')}</span>
               <Icon name="arrow" size={16} />
             </button>
           </form>
-        )}
-
-        {import.meta.env.DEV && (
-          <>
-            <div className="auth-divider">
-              <span>{t('auth.demoDivider')}</span>
-            </div>
-
-            <div className="auth-demo-grid">
-              <button type="button" className="auth-demo-btn" onClick={() => { void loginWithRole('customer'); }}>
-                <strong>🛒 {t('role.customer')}</strong>
-                <small>Ananya Testuser</small>
-              </button>
-              <button type="button" className="auth-demo-btn" onClick={() => { void loginWithRole('shopkeeper'); }}>
-                <strong>🏪 {t('role.shopkeeper')}</strong>
-                <small>Ramesh Testuser</small>
-              </button>
-              <button type="button" className="auth-demo-btn" onClick={() => { void loginWithRole('driver'); }}>
-                <strong>🛵 {t('role.driver')}</strong>
-                <small>Vikas Driver Testuser</small>
-              </button>
-              <button type="button" className="auth-demo-btn" onClick={() => { void loginWithRole('wholesaler'); }}>
-                <strong>📦 {t('role.wholesaler')}</strong>
-                <small>Bharat Testuser</small>
-              </button>
-            </div>
-          </>
         )}
       </div>
     </div>

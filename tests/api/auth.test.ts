@@ -12,6 +12,7 @@ import { UserRepo } from '../../server/repositories/UserRepo.js';
 import { inspectExpressRoutes } from '../../server/routes/routeInspector.js';
 import { DevOtpProvider, ProductionOtpProvider } from '../../server/services/otpProvider.js';
 import { InMemoryRateLimiter } from '../../server/services/rateLimiter.js';
+import { loginSeededUser, TEST_SEED_PASSWORD_SECRET } from './testAuthHelper.js';
 
 const TEST_URL = process.env.TEST_DATABASE_URL;
 assert.ok(TEST_URL, 'TEST_DATABASE_URL must be configured for tests/api/auth.test.ts');
@@ -27,6 +28,7 @@ const testEnv: NodeJS.ProcessEnv = {
   ALLOW_DEV_SEED: 'true',
   JWT_SECRET: 'test-suite-jwt-secret-key-at-least-32-chars-01',
   OTP_HMAC_SECRET: 'test-suite-otp-secret-key-at-least-32-chars-02',
+  SEED_PASSWORD_SECRET: TEST_SEED_PASSWORD_SECRET,
   OTP_COOLDOWN_SEC: '60',
   OTP_DAILY_MAX: '5',
   OTP_IP_DAILY_MAX: '50',
@@ -96,9 +98,11 @@ test('1. Route auth coverage: every route outside explicit allowlist requires re
     'GET /api/public/catalog/:catItemId',
     'POST /api/auth/otp/request',
     'POST /api/auth/otp/verify',
+    'POST /api/auth/signup',
+    'POST /api/auth/login',
+    'POST /api/auth/reset-password',
     'POST /api/auth/refresh',
     'POST /api/auth/logout',
-    'POST /api/dev/login',
   ]);
   assert.ok(routes.length >= 12, `Expected registered routes, got ${routes.length}`);
   for (const r of routes) {
@@ -116,10 +120,8 @@ test('2. Unauthenticated callers get 401 and role boundaries enforce 403 + shop 
     assert.equal(res.json?.success, false);
   }
 
-  const custLogin = await apiReq('/api/dev/login', { method: 'POST', body: { role: 'customer' } });
-  assert.equal(custLogin.status, 200);
-  const custToken = custLogin.json.data.accessToken as string;
-  assert.equal(custLogin.json.data.refreshToken, undefined, 'Web login must keep refresh token out of JSON body');
+  const custLogin = await loginSeededUser(baseUrl, db, '+919000000011', 'customer');
+  const custToken = custLogin.accessToken;
   assert.ok(custLogin.setCookie?.includes('ook_refresh='), 'Web login must set HttpOnly refresh cookie');
 
   // Customer blocked from shopkeeper, driver, wholesale, admin
@@ -129,10 +131,10 @@ test('2. Unauthenticated callers get 401 and role boundaries enforce 403 + shop 
   assert.equal((await apiReq('/api/admin/overview', { token: custToken })).status, 403);
 
   // Shopkeeper1 can access own shop, blocked from shopkeeper2's shop
-  const s1Login = await apiReq('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000031' } });
-  const s2Login = await apiReq('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000032' } });
-  const s1Token = s1Login.json.data.accessToken as string;
-  const s2Token = s2Login.json.data.accessToken as string;
+  const s1Login = await loginSeededUser(baseUrl, db, '+919000000031', 'shopkeeper');
+  const s2Login = await loginSeededUser(baseUrl, db, '+919000000032', 'shopkeeper');
+  const s1Token = s1Login.accessToken;
+  const s2Token = s2Login.accessToken;
 
   const s1Shop = await apiReq('/api/shop/me', { token: s1Token });
   const s2Shop = await apiReq('/api/shop/me', { token: s2Token });
@@ -184,28 +186,40 @@ test('3. OTP cooldown, daily cap, attempt limits, and new customer signup work c
   assert.equal(capped.status, 429);
   assert.equal(capped.json.error.code, 'RATE_LIMITED');
 
-  // Verify OTP creates customer with needsName: true when name omitted, then PATCH /api/me updates name
+  // Verify OTP issues a signup proof token (does NOT log in), then POST /api/auth/signup creates customer
   const verify = await apiReq('/api/auth/otp/verify', {
     method: 'POST',
-    body: { phone: p2, code: '123456' },
+    body: { phone: p2, code: '123456', purpose: 'signup' },
   });
   assert.equal(verify.status, 200);
-  assert.equal(verify.json.data.needsName, true);
-  assert.equal(verify.json.data.activeRole, 'customer');
-  const token = verify.json.data.accessToken as string;
+  assert.equal(verify.json.data.verified, true);
+  assert.equal(verify.json.data.alreadyRegistered, false);
+  const proofToken = verify.json.data.proofToken as string;
+  assert.ok(proofToken);
 
-  const renamed = await apiReq('/api/me', { method: 'PATCH', token, body: { fullName: 'Fresh OTP Customer' } });
+  const signup = await apiReq('/api/auth/signup', {
+    method: 'POST',
+    body: { phone: p2, name: 'Fresh OTP Customer', password: 'StrongSignupPass!92', proofToken },
+  });
+  assert.equal(signup.status, 201);
+  assert.equal(signup.json.data.activeRole, 'customer');
+  assert.equal(signup.json.data.user.fullName, 'Fresh OTP Customer');
+  const token = signup.json.data.accessToken as string;
+
+  const renamed = await apiReq('/api/me', { method: 'PATCH', token, body: { fullName: 'Fresh OTP Customer Updated' } });
   assert.equal(renamed.status, 200);
-  assert.equal(renamed.json.data.user.fullName, 'Fresh OTP Customer');
+  assert.equal(renamed.json.data.user.fullName, 'Fresh OTP Customer Updated');
 });
 
 test('4. Refresh token rotation revokes entire family on reuse and logout revokes family', async () => {
   await rateLimiter.reset();
   // Use X-Ook-Client: native to assert raw token rotation cleanly + cookie compatibility
-  const login = await apiReq('/api/dev/login', {
+  const { deriveSeedPassword } = await import('../../server/services/passwordService.js');
+  const u11 = await db('app_user').where({ phone_e164: '+919000000011' }).first();
+  const login = await apiReq('/api/auth/login', {
     method: 'POST',
     headers: { 'X-Ook-Client': 'native' },
-    body: { role: 'customer', phone: '+919000000011' },
+    body: { phone: '+919000000011', password: deriveSeedPassword(String(u11.id), TEST_SEED_PASSWORD_SECRET) },
   });
   assert.equal(login.status, 200);
   const rt1 = login.json.data.refreshToken as string;
@@ -237,10 +251,11 @@ test('4. Refresh token rotation revokes entire family on reuse and logout revoke
   assert.equal(afterRevoke.status, 401);
 
   // Logout revokes the entire session family cleanly
-  const login2 = await apiReq('/api/dev/login', {
+  const u12 = await db('app_user').where({ phone_e164: '+919000000012' }).first();
+  const login2 = await apiReq('/api/auth/login', {
     method: 'POST',
     headers: { 'X-Ook-Client': 'native' },
-    body: { role: 'customer', phone: '+919000000012' },
+    body: { phone: '+919000000012', password: deriveSeedPassword(String(u12.id), TEST_SEED_PASSWORD_SECRET) },
   });
   const rtLogout = login2.json.data.refreshToken as string;
   const logoutRes = await apiReq('/api/auth/logout', {
@@ -257,11 +272,8 @@ test('4. Refresh token rotation revokes entire family on reuse and logout revoke
 });
 
 test('5. Switch-role checks held roles, QR token issues lazily & rotates with >=128-bit randomness', async () => {
-  const s1Login = await apiReq('/api/dev/login', {
-    method: 'POST',
-    body: { role: 'shopkeeper', phone: '+919000000031' },
-  });
-  const t1 = s1Login.json.data.accessToken as string;
+  const s1Login = await loginSeededUser(baseUrl, db, '+919000000031', 'shopkeeper');
+  const t1 = s1Login.accessToken;
 
   // Shopkeeper1 also holds 'customer', does not hold 'driver'
   const toCust = await apiReq('/api/auth/switch-role', { method: 'POST', token: t1, body: { role: 'customer' } });
@@ -283,10 +295,21 @@ test('5. Switch-role checks held roles, QR token issues lazily & rotates with >=
   await db('cust_qr_token').where({ user_id: noQrUser.id }).delete();
 
   await rateLimiter.reset();
-  const reqQr = await apiReq('/api/auth/otp/request', { method: 'POST', body: { phone: noQrUser.phoneE164 } });
+  const lazyPhone = noQrUser.phoneE164;
+  const reqQr = await apiReq('/api/auth/otp/request', { method: 'POST', body: { phone: lazyPhone, purpose: 'reset' } });
   assert.equal(reqQr.status, 200);
-  const verQr = await apiReq('/api/auth/otp/verify', { method: 'POST', body: { phone: noQrUser.phoneE164, code: '123456' } });
-  const lazyTok = verQr.json.data.accessToken as string;
+  const verQr = await apiReq('/api/auth/otp/verify', { method: 'POST', body: { phone: lazyPhone, code: '123456', purpose: 'reset' } });
+  assert.equal(verQr.status, 200);
+  const resetQr = await apiReq('/api/auth/reset-password', {
+    method: 'POST',
+    body: { phone: lazyPhone, newPassword: 'LazyQrUserPass!99', proofToken: verQr.json.data.proofToken },
+  });
+  assert.equal(resetQr.status, 200);
+  const loginQr = await apiReq('/api/auth/login', {
+    method: 'POST',
+    body: { phone: lazyPhone, password: 'LazyQrUserPass!99' },
+  });
+  const lazyTok = loginQr.json.data.accessToken as string;
 
   const qr1 = await apiReq('/api/me/qr-token', { token: lazyTok });
   assert.equal(qr1.status, 200);
@@ -313,10 +336,12 @@ test('6. Expired JWT fails 401, ProductionOtpProvider blocks seed phones, and de
   await new Promise<void>((resolve) => shortSrv.listen(0, '127.0.0.1', () => resolve()));
   try {
     const shortUrl = `http://127.0.0.1:${(shortSrv.address() as AddressInfo).port}`;
-    const loginRes = await fetch(`${shortUrl}/api/dev/login`, {
+    const u11Short = await db('app_user').where({ phone_e164: '+919000000011' }).first();
+    const { deriveSeedPassword } = await import('../../server/services/passwordService.js');
+    const loginRes = await fetch(`${shortUrl}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ role: 'customer' }),
+      body: JSON.stringify({ phone: '+919000000011', password: deriveSeedPassword(String(u11Short.id), TEST_SEED_PASSWORD_SECRET) }),
     });
     const loginJson = (await loginRes.json()) as { data: { accessToken: string } };
     await new Promise((r) => setTimeout(r, 1200));

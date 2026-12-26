@@ -120,10 +120,23 @@ export async function apiJson<T>(url: string, init: RequestInit = {}, allowRetry
   return body.data as T;
 }
 
-export async function requestOtpApi(phone: string): Promise<{ challengeId: string; expiresInSec: number }> {
+export type OtpPurpose = 'signup' | 'reset';
+
+export interface OtpVerifyProofResponse {
+  verified: true;
+  purpose: OtpPurpose;
+  alreadyRegistered: boolean;
+  proofToken: string | null;
+  expiresInSec: number;
+}
+
+export async function requestOtpApi(
+  phone: string,
+  purpose: OtpPurpose = 'signup',
+): Promise<{ challengeId: string; expiresInSec: number; purpose: OtpPurpose }> {
   return apiJson('/api/auth/otp/request', {
     method: 'POST',
-    body: JSON.stringify({ phone }),
+    body: JSON.stringify({ phone, purpose }),
   }, false);
 }
 
@@ -131,9 +144,21 @@ export async function verifyOtpApi(params: {
   phone: string;
   code: string;
   challengeId?: string;
-  fullName?: string;
+  purpose?: OtpPurpose;
+}): Promise<OtpVerifyProofResponse> {
+  return apiJson<OtpVerifyProofResponse>('/api/auth/otp/verify', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  }, false);
+}
+
+export async function signupWithPasswordApi(params: {
+  phone: string;
+  name: string;
+  password: string;
+  proofToken: string;
 }): Promise<AuthSessionPayload> {
-  const data = await apiJson<AuthSessionPayload>('/api/auth/otp/verify', {
+  const data = await apiJson<AuthSessionPayload>('/api/auth/signup', {
     method: 'POST',
     body: JSON.stringify(params),
   }, false);
@@ -141,6 +166,49 @@ export async function verifyOtpApi(params: {
   setSessionHint(true);
   setNativeRefreshToken(data.refreshToken);
   return data;
+}
+
+export async function loginWithPasswordApi(params: {
+  phone: string;
+  password: string;
+}): Promise<AuthSessionPayload> {
+  const data = await apiJson<AuthSessionPayload>('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  }, false);
+  inMemoryAccessToken = data.accessToken;
+  setSessionHint(true);
+  setNativeRefreshToken(data.refreshToken);
+  return data;
+}
+
+export async function resetPasswordApi(params: {
+  phone: string;
+  newPassword: string;
+  proofToken: string;
+}): Promise<{ reset: boolean }> {
+  return apiJson('/api/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  }, false);
+}
+
+export async function changePasswordApi(params: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<{ changed: boolean }> {
+  const nativeRt = getNativeRefreshToken();
+  return apiJson('/api/auth/change-password', {
+    method: 'POST',
+    body: JSON.stringify({ ...params, ...(nativeRt ? { refreshToken: nativeRt } : {}) }),
+  });
+}
+
+export async function reauthApi(password: string): Promise<{ reauthUntilUtc: string }> {
+  return apiJson('/api/auth/reauth', {
+    method: 'POST',
+    body: JSON.stringify({ password }),
+  });
 }
 
 export async function updateMeApi(patch: { fullName?: string; emailAddr?: string | null; cityCode?: string | null }): Promise<{ user: AuthUser }> {
@@ -213,17 +281,6 @@ export async function switchRoleApi(role: CanonicalRole): Promise<{
     body: JSON.stringify({ role }),
   });
   inMemoryAccessToken = data.accessToken;
-  return data;
-}
-
-export async function devLoginApi(role: CanonicalRole, phone?: string): Promise<AuthSessionPayload> {
-  const data = await apiJson<AuthSessionPayload>('/api/dev/login', {
-    method: 'POST',
-    body: JSON.stringify({ role, phone }),
-  }, false);
-  inMemoryAccessToken = data.accessToken;
-  setSessionHint(true);
-  setNativeRefreshToken(data.refreshToken);
   return data;
 }
 

@@ -33,6 +33,9 @@ export function validateEnvFlags(env: NodeJS.ProcessEnv = process.env): void {
   if ((env.ALLOW_DEV_SEED || '').trim().toLowerCase() === 'true') {
     violations.push('ALLOW_DEV_SEED=true is forbidden when NODE_ENV=production');
   }
+  if ((env.SEED_PASSWORD_SECRET || '').trim()) {
+    violations.push('SEED_PASSWORD_SECRET must NOT be set when NODE_ENV=production');
+  }
   if ((env.MOCK_PAYMENT_PROVIDER || '').trim().toLowerCase() === 'true') {
     violations.push('MOCK_PAYMENT_PROVIDER=true is forbidden when NODE_ENV=production');
   }
@@ -126,5 +129,8 @@ export function assertSeedAllowed(
   }
   if ((env.ALLOW_DEV_SEED || '').trim().toLowerCase() !== 'true') {
     throw new Error('Refusing database seed/reset unless ALLOW_DEV_SEED=true is set in environment.');
+  }
+  if (!(env.SEED_PASSWORD_SECRET || '').trim()) {
+    throw new Error('Refusing database seed unless SEED_PASSWORD_SECRET is configured in .env.');
   }
 }

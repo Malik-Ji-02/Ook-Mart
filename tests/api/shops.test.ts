@@ -10,6 +10,7 @@ import { createKnex } from '../../server/db/knex.js';
 import { createApp } from '../../server/index.js';
 import { DevOtpProvider } from '../../server/services/otpProvider.js';
 import { InMemoryRateLimiter } from '../../server/services/rateLimiter.js';
+import { loginSeededUser, TEST_SEED_PASSWORD_SECRET } from './testAuthHelper.js';
 
 const TEST_URL = process.env.TEST_DATABASE_URL;
 assert.ok(TEST_URL, 'TEST_DATABASE_URL must be configured');
@@ -23,6 +24,7 @@ const testEnv: NodeJS.ProcessEnv = {
   NODE_ENV: 'development',
   ALLOW_DEV_AUTH: 'true',
   ALLOW_DEV_SEED: 'true',
+  SEED_PASSWORD_SECRET: TEST_SEED_PASSWORD_SECRET,
   JWT_SECRET: 'test-suite-jwt-secret-key-at-least-32-chars-01',
   OTP_HMAC_SECRET: 'test-suite-otp-secret-key-at-least-32-chars-02',
   GLOBAL_RATE_LIMIT_MAX: '500',
@@ -94,18 +96,15 @@ test('1. Public shop & search routes never leak wholesale stores and expose veri
   assert.equal(legProdRes.status, 200);
   assert.ok(!legProdRes.json.products.some((i: { shopId: string }) => i.shopId === wsShopId), 'Wholesale SKU leaked into /api/products');
 
-  const custLogin = await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000011' } });
-  const meTiersRes = await reqJson('/api/me/tiers', { token: custLogin.json.data.accessToken });
+  const custLogin = await loginSeededUser(baseUrl, db, '+919000000011', 'customer');
+  const meTiersRes = await reqJson('/api/me/tiers', { token: custLogin.accessToken });
   assert.equal(meTiersRes.status, 200);
   assert.ok(!meTiersRes.json.data.tiers.some((t: { shopId: string }) => t.shopId === wsShopId), 'Wholesale store leaked into /api/me/tiers');
 });
 
 test('2. Shopkeeper status toggle, inventory update & manual stock audit log reflect immediately', async () => {
-  const login = await reqJson('/api/dev/login', {
-    method: 'POST',
-    body: { role: 'shopkeeper', phone: '+919000000031' },
-  });
-  const token = login.json.data.accessToken;
+  const login = await loginSeededUser(baseUrl, db, '+919000000031', 'shopkeeper');
+  const token = login.accessToken;
   const myShopId = uuidV5('shop_store:retail-1');
 
   const patchStatus = await reqJson('/api/shop/me', {
@@ -140,13 +139,10 @@ test('2. Shopkeeper status toggle, inventory update & manual stock audit log ref
   assert.ok(audit, 'Expected audit_event for manual stock adjustment');
 
   // Cannot adjust another shop's inventory item
-  const shop2Login = await reqJson('/api/dev/login', {
-    method: 'POST',
-    body: { role: 'shopkeeper', phone: '+919000000032' },
-  });
+  const shop2Login = await loginSeededUser(baseUrl, db, '+919000000032', 'shopkeeper');
   const forbidden = await reqJson(`/api/shop/inventory/${firstItem.id}`, {
     method: 'PATCH',
-    token: shop2Login.json.data.accessToken,
+    token: shop2Login.accessToken,
     body: { stockQty: 10 },
   });
   assert.equal(forbidden.status, 403);
@@ -156,11 +152,8 @@ test('2. Shopkeeper status toggle, inventory update & manual stock audit log ref
 });
 
 test('3. Tier config validation, manual tier override audit log, advisory suggestions, and /api/me/tiers', async () => {
-  const shopLogin = await reqJson('/api/dev/login', {
-    method: 'POST',
-    body: { role: 'shopkeeper', phone: '+919000000031' },
-  });
-  const shopToken = shopLogin.json.data.accessToken;
+  const shopLogin = await loginSeededUser(baseUrl, db, '+919000000031', 'shopkeeper');
+  const shopToken = shopLogin.accessToken;
 
   const badTiers = await reqJson('/api/shop/tiers', {
     method: 'PUT',
@@ -177,12 +170,9 @@ test('3. Tier config validation, manual tier override audit log, advisory sugges
   });
   assert.equal(badTiers.status, 400);
 
-  const custLogin = await reqJson('/api/dev/login', {
-    method: 'POST',
-    body: { role: 'customer', phone: '+919000000011' },
-  });
-  const custToken = custLogin.json.data.accessToken;
-  const custId = custLogin.json.data.user.id;
+  const custLogin = await loginSeededUser(baseUrl, db, '+919000000011', 'customer');
+  const custToken = custLogin.accessToken;
+  const custId = custLogin.user.id;
 
   const overrideRes = await reqJson(`/api/shop/customers/${custId}/tier`, {
     method: 'PUT',
@@ -214,18 +204,18 @@ test('4. Scoped SSE /api/events/stream rejects unauth and delivers tier.updated 
   const unauthRes = await fetch(`${baseUrl}/api/events/stream`);
   assert.equal(unauthRes.status, 401);
 
-  const cust1Login = await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000011' } });
-  const cust2Login = await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000012' } });
-  const shopLogin = await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000031' } });
+  const cust1Login = await loginSeededUser(baseUrl, db, '+919000000011', 'customer');
+  const cust2Login = await loginSeededUser(baseUrl, db, '+919000000012', 'customer');
+  const shopLogin = await loginSeededUser(baseUrl, db, '+919000000031', 'shopkeeper');
 
   const abort1 = new AbortController();
   const abort2 = new AbortController();
   const res1 = await fetch(`${baseUrl}/api/events/stream`, {
-    headers: { Authorization: `Bearer ${cust1Login.json.data.accessToken}` },
+    headers: { Authorization: `Bearer ${cust1Login.accessToken}` },
     signal: abort1.signal,
   });
   const res2 = await fetch(`${baseUrl}/api/events/stream`, {
-    headers: { Authorization: `Bearer ${cust2Login.json.data.accessToken}` },
+    headers: { Authorization: `Bearer ${cust2Login.accessToken}` },
     signal: abort2.signal,
   });
   assert.equal(res1.status, 200);
@@ -235,36 +225,38 @@ test('4. Scoped SSE /api/events/stream rejects unauth and delivers tier.updated 
   const reader2 = res2.body!.getReader();
   const decoder = new TextDecoder();
 
-  // Trigger tier update specifically for customer 1
-  await reqJson(`/api/shop/customers/${cust1Login.json.data.user.id}/tier`, {
-    method: 'PUT',
-    token: shopLogin.json.data.accessToken,
-    body: { tierCode: 'platinum', reason: 'SSE delivery check' },
-  });
+  try {
+    // Trigger tier update specifically for customer 1
+    await reqJson(`/api/shop/customers/${cust1Login.user.id}/tier`, {
+      method: 'PUT',
+      token: shopLogin.accessToken,
+      body: { tierCode: 'platinum', reason: 'SSE delivery check' },
+    });
 
-  // Read chunks from reader1 until tier.updated appears
-  let text1 = '';
-  for (let i = 0; i < 4; i++) {
-    const chunk = await Promise.race([
-      reader1.read(),
-      new Promise<{ done: true; value: undefined }>((r) => setTimeout(() => r({ done: true, value: undefined }), 500)),
-    ]);
-    if (chunk.value) text1 += decoder.decode(chunk.value);
-    if (text1.includes('event: tier.updated')) break;
+    // Read chunks from reader1 until tier.updated appears
+    let text1 = '';
+    for (let i = 0; i < 4; i++) {
+      const chunk = await Promise.race([
+        reader1.read(),
+        new Promise<{ done: true; value: undefined }>((r) => setTimeout(() => r({ done: true, value: undefined }), 500)),
+      ]);
+      if (chunk.value) text1 += decoder.decode(chunk.value);
+      if (text1.includes('event: tier.updated')) break;
+    }
+    assert.ok(text1.includes('event: tier.updated'), `Expected customer 1 to receive tier.updated, got: ${text1}`);
+
+    // Customer 2 must NOT receive customer 1's tier.updated
+    let text2 = '';
+    for (let i = 0; i < 2; i++) {
+      const chunk = await Promise.race([
+        reader2.read(),
+        new Promise<{ done: true; value: undefined }>((r) => setTimeout(() => r({ done: true, value: undefined }), 250)),
+      ]);
+      if (chunk.value) text2 += decoder.decode(chunk.value);
+    }
+    assert.equal(text2.includes('tier.updated'), false, `Customer 2 must not receive customer 1 tier event: ${text2}`);
+  } finally {
+    abort1.abort();
+    abort2.abort();
   }
-  assert.ok(text1.includes('event: tier.updated'), `Expected customer 1 to receive tier.updated, got: ${text1}`);
-
-  // Customer 2 must NOT receive customer 1's tier.updated
-  let text2 = '';
-  for (let i = 0; i < 2; i++) {
-    const chunk = await Promise.race([
-      reader2.read(),
-      new Promise<{ done: true; value: undefined }>((r) => setTimeout(() => r({ done: true, value: undefined }), 250)),
-    ]);
-    if (chunk.value) text2 += decoder.decode(chunk.value);
-  }
-  assert.equal(text2.includes('tier.updated'), false, `Customer 2 must not receive customer 1 tier event: ${text2}`);
-
-  abort1.abort();
-  abort2.abort();
 });

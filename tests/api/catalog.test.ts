@@ -10,6 +10,7 @@ import { createApp } from '../../server/index.js';
 import { LiveGeminiEnricher, MockEnricher, redactSecret } from '../../server/services/enrichWorker.js';
 import { DevOtpProvider } from '../../server/services/otpProvider.js';
 import { InMemoryRateLimiter } from '../../server/services/rateLimiter.js';
+import { loginSeededUser, TEST_SEED_PASSWORD_SECRET } from './testAuthHelper.js';
 
 const TEST_URL = process.env.TEST_DATABASE_URL;
 assert.ok(TEST_URL, 'TEST_DATABASE_URL must be configured');
@@ -23,6 +24,7 @@ const testEnv: NodeJS.ProcessEnv = {
   NODE_ENV: 'development',
   ALLOW_DEV_AUTH: 'true',
   ALLOW_DEV_SEED: 'true',
+  SEED_PASSWORD_SECRET: TEST_SEED_PASSWORD_SECRET,
   MOCK_ENRICHER: 'true',
   JWT_SECRET: 'test-suite-jwt-secret-key-at-least-32-chars-01',
   OTP_HMAC_SECRET: 'test-suite-otp-secret-key-at-least-32-chars-02',
@@ -64,11 +66,8 @@ after(async () => {
 });
 
 test('1. Barcode hit, exact normalized hit, and fuzzy candidates (never autoLink on fuzzy)', async () => {
-  const login = await reqJson('/api/dev/login', {
-    method: 'POST',
-    body: { role: 'shopkeeper', phone: '+919000000031' },
-  });
-  const token = login.json.data.accessToken;
+  const login = await loginSeededUser(baseUrl, db, '+919000000031', 'shopkeeper');
+  const token = login.accessToken;
 
   const sample = await db('global_catalog').whereNotNull('barcode_ean').first();
   assert.ok(sample);
@@ -113,8 +112,8 @@ test('1. Barcode hit, exact normalized hit, and fuzzy candidates (never autoLink
 });
 
 test('2. Concurrent new-product creation is race-safe and MockEnricher populates ai_generated with NULL ground_html', async () => {
-  const s1 = await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000031' } });
-  const s2 = await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000032' } });
+  const s1 = await loginSeededUser(baseUrl, db, '+919000000031', 'shopkeeper');
+  const s2 = await loginSeededUser(baseUrl, db, '+919000000032', 'shopkeeper');
   const suffix = Date.now();
   const payload = {
     brand: `TestRaceBrand ${suffix}`,
@@ -127,8 +126,8 @@ test('2. Concurrent new-product creation is race-safe and MockEnricher populates
   };
 
   const [r1, r2] = await Promise.all([
-    reqJson('/api/shop/inventory/new-product', { method: 'POST', token: s1.json.data.accessToken, body: payload }),
-    reqJson('/api/shop/inventory/new-product', { method: 'POST', token: s2.json.data.accessToken, body: payload }),
+    reqJson('/api/shop/inventory/new-product', { method: 'POST', token: s1.accessToken, body: payload }),
+    reqJson('/api/shop/inventory/new-product', { method: 'POST', token: s2.accessToken, body: payload }),
   ]);
 
   assert.equal(r1.status, 201);
@@ -141,7 +140,7 @@ test('2. Concurrent new-product creation is race-safe and MockEnricher populates
   // Poll job until MockEnricher finishes
   let finalJob: any = null;
   for (let i = 0; i < 15; i++) {
-    const jr = await reqJson(`/api/catalog/enrich-jobs/${jobId}`, { token: s1.json.data.accessToken });
+    const jr = await reqJson(`/api/catalog/enrich-jobs/${jobId}`, { token: s1.accessToken });
     finalJob = jr.json.data.job;
     if (finalJob.jobState === 'succeeded') break;
     await new Promise((r) => setTimeout(r, 80));
@@ -155,8 +154,8 @@ test('2. Concurrent new-product creation is race-safe and MockEnricher populates
 });
 
 test('3. Shopkeeper confirm-tax promotes verify_state, writes audit_event, and report flags catalog', async () => {
-  const s1 = await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000031' } });
-  const token = s1.json.data.accessToken;
+  const s1 = await loginSeededUser(baseUrl, db, '+919000000031', 'shopkeeper');
+  const token = s1.accessToken;
   const suffix = Date.now() + 1;
 
   const createRes = await reqJson('/api/shop/inventory/new-product', {

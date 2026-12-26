@@ -16,22 +16,17 @@ export function DesktopSidebar() {
         <i />
       </button>
       <div className="workspace-label">YOUR NEIGHBOURHOOD, CONNECTED</div>
-      <button className="role-selector" onClick={() => setModal('Switch account')}>
+      <div className="role-selector">
         <span className="role-icon">
           <Icon name="bag" />
         </span>
         <span>
-          <small>You’re shopping as</small>
+          <small>Active role</small>
           <strong>{role}</strong>
         </span>
-        <Icon name="down" size={15} />
-      </button>
+      </div>
       <div className="nav-label">EXPLORE</div>
       <nav>
-        <button className={page === 'Landing' ? 'active' : ''} onClick={() => go('Landing')}>
-          <Icon name="home" />
-          <span>Welcome & Login</span>
-        </button>
         {nav.map(([icon, label]) => (
           <button key={label} className={page === label ? 'active' : ''} onClick={() => go(label)}>
             {label === 'Smart Cart AI' ? (

@@ -62,7 +62,7 @@ export function createAuthRouter(
     try {
       const body = (req.body || {}) as Record<string, unknown>;
       const clientIp = req.ip || req.socket.remoteAddress || '127.0.0.1';
-      const result = await authService.requestOtp(body.phone, clientIp);
+      const result = await authService.requestOtp(body.phone, clientIp, body.purpose);
       res.status(200).json({ success: true, data: result });
     } catch (err) {
       handleRouteError(res, err);
@@ -72,13 +72,87 @@ export function createAuthRouter(
   router.post('/auth/otp/verify', async (req: Request, res: Response) => {
     try {
       const body = (req.body || {}) as Record<string, unknown>;
-      const session = await authService.verifyOtp({
+      const result = await authService.verifyOtpForProof({
         phone: body.phone,
         code: body.code,
         challengeId: body.challengeId,
-        fullName: body.fullName,
+        purpose: body.purpose,
+      });
+      res.status(200).json({ success: true, data: result });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  router.post('/auth/signup', async (req: Request, res: Response) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const session = await authService.signupWithPassword({
+        phone: body.phone,
+        name: body.name,
+        password: body.password,
+        proofToken: body.proofToken,
+      });
+      res.status(201).json(buildSessionResponse(req, res, session, env));
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  router.post('/auth/login', async (req: Request, res: Response) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const clientIp = req.ip || req.socket.remoteAddress || '127.0.0.1';
+      const session = await authService.loginWithPassword({
+        phone: body.phone,
+        password: body.password,
+        clientIp,
       });
       res.status(200).json(buildSessionResponse(req, res, session, env));
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  router.post('/auth/reset-password', async (req: Request, res: Response) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const result = await authService.resetPasswordWithProof({
+        phone: body.phone,
+        newPassword: body.newPassword,
+        proofToken: body.proofToken,
+      });
+      clearRefreshCookie(res, env);
+      res.status(200).json({ success: true, data: result });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  router.post('/auth/change-password', mw.requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const cookies = parseCookieHeader(req.headers.cookie);
+      const body = (req.body || {}) as Record<string, unknown>;
+      const currentRefreshToken =
+        cookies[REFRESH_COOKIE_NAME] ||
+        (isNativeClient(req) && typeof body.refreshToken === 'string' ? body.refreshToken : undefined);
+      const result = await authService.changePassword({
+        userId: req.auth!.userId,
+        currentPassword: body.currentPassword,
+        newPassword: body.newPassword,
+        currentRefreshToken,
+      });
+      res.status(200).json({ success: true, data: result });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  router.post('/auth/reauth', mw.requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const result = await authService.verifyReauth(req.auth!.userId, body.password);
+      res.status(200).json({ success: true, data: result });
     } catch (err) {
       handleRouteError(res, err);
     }
@@ -166,29 +240,6 @@ export function createAuthRouter(
       handleRouteError(res, err);
     }
   });
-
-  // Dev quick login ONLY exists when NODE_ENV === 'development' and ALLOW_DEV_AUTH === 'true'
-  const devEnabled =
-    (env.NODE_ENV || 'development').trim().toLowerCase() === 'development' &&
-    (env.ALLOW_DEV_AUTH || '').trim().toLowerCase() === 'true';
-
-  if (devEnabled) {
-    router.post('/dev/login', async (req: Request, res: Response) => {
-      try {
-        const body = (req.body || {}) as Record<string, unknown>;
-        const role = normalizeRoleParam(body.role);
-        const phone = typeof body.phone === 'string' ? body.phone : undefined;
-        const session = await authService.devLogin(role, phone);
-        res.status(200).json(buildSessionResponse(req, res, session, env));
-      } catch (err) {
-        handleRouteError(res, err);
-      }
-    });
-  } else {
-    router.post('/dev/login', (_req: Request, res: Response) => {
-      sendApiError(res, 404, 'NOT_FOUND', 'Dev login is disabled.');
-    });
-  }
 
   return router;
 }

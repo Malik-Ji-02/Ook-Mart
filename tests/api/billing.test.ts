@@ -12,6 +12,7 @@ import { createApp } from '../../server/index.js';
 import { sweepExpiredReservations } from '../../server/services/billing/stockReservation.js';
 import { DevOtpProvider } from '../../server/services/otpProvider.js';
 import { InMemoryRateLimiter } from '../../server/services/rateLimiter.js';
+import { loginSeededUser, TEST_SEED_PASSWORD_SECRET } from './testAuthHelper.js';
 
 const TEST_URL = process.env.TEST_DATABASE_URL;
 assert.ok(TEST_URL, 'TEST_DATABASE_URL must be configured');
@@ -25,6 +26,7 @@ const testEnv: NodeJS.ProcessEnv = {
   NODE_ENV: 'development',
   ALLOW_DEV_AUTH: 'true',
   ALLOW_DEV_SEED: 'true',
+  SEED_PASSWORD_SECRET: TEST_SEED_PASSWORD_SECRET,
   JWT_SECRET: 'test-suite-jwt-secret-key-at-least-32-chars-01',
   OTP_HMAC_SECRET: 'test-suite-otp-secret-key-at-least-32-chars-02',
   GLOBAL_RATE_LIMIT_MAX: '5000',
@@ -65,10 +67,10 @@ after(async () => {
 });
 
 test('1. Preview matches persisted totals, ignores tampered client totals, and enforces RBAC & DB immutability', async () => {
-  const c1 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000011' } })).json.data;
-  const c2 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000012' } })).json.data;
-  const s1 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000031' } })).json.data;
-  const s2 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000032' } })).json.data;
+  const c1 = await loginSeededUser(baseUrl, db, '+919000000011', 'customer');
+  const c2 = await loginSeededUser(baseUrl, db, '+919000000012', 'customer');
+  const s1 = await loginSeededUser(baseUrl, db, '+919000000031', 'shopkeeper');
+  const s2 = await loginSeededUser(baseUrl, db, '+919000000032', 'shopkeeper');
 
   const s1Inv = (await reqJson('/api/shop/inventory', { token: s1.accessToken })).json.data.items as Array<{ id: string; availableQty: number; sellPaise: number; hsnConf: boolean }>;
   const item = s1Inv.find((it) => it.availableQty >= 5 && it.hsnConf)!;
@@ -144,9 +146,9 @@ test('1. Preview matches persisted totals, ignores tampered client totals, and e
 });
 
 test('2. Last-unit stock race, reservation expiry release, walk-in clamp w/ audit & phone OTP linking', async () => {
-  const c1 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000013' } })).json.data;
-  const c2 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000014' } })).json.data;
-  const s3 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000033' } })).json.data;
+  const c1 = await loginSeededUser(baseUrl, db, '+919000000013', 'customer');
+  const c2 = await loginSeededUser(baseUrl, db, '+919000000014', 'customer');
+  const s3 = await loginSeededUser(baseUrl, db, '+919000000033', 'shopkeeper');
 
   const s3Inv = (await reqJson('/api/shop/inventory', { token: s3.accessToken })).json.data.items as Array<{ id: string }>;
   const targetInvId = s3Inv[0].id;
@@ -204,12 +206,17 @@ test('2. Last-unit stock race, reservation expiry release, walk-in clamp w/ audi
   const discAudit = await db('audit_event').where({ entity_id: targetInvId, action_code: 'stock-discrepancy' }).first();
   assert.ok(discAudit, 'Expected stock-discrepancy audit event on clamped walk-in');
 
-  // Verify OTP for freshPhone -> previously unlinked walk-in bill links automatically!
+  // Signup via OTP proof for freshPhone -> previously unlinked walk-in bill links automatically!
   await rateLimiter.reset();
-  await reqJson('/api/auth/otp/request', { method: 'POST', body: { phone: freshPhone } });
-  const otpVerify = await reqJson('/api/auth/otp/verify', { method: 'POST', body: { phone: freshPhone, code: '123456' } });
+  await reqJson('/api/auth/otp/request', { method: 'POST', body: { phone: freshPhone, purpose: 'signup' } });
+  const otpVerify = await reqJson('/api/auth/otp/verify', { method: 'POST', body: { phone: freshPhone, code: '123456', purpose: 'signup' } });
   assert.equal(otpVerify.status, 200);
-  const myBills = await reqJson('/api/me/bills', { token: otpVerify.json.data.accessToken });
+  const signupWalkIn = await reqJson('/api/auth/signup', {
+    method: 'POST',
+    body: { phone: freshPhone, name: 'Walkin Linked User', password: 'WalkinLinkPass!99', proofToken: otpVerify.json.data.proofToken },
+  });
+  assert.equal(signupWalkIn.status, 201);
+  const myBills = await reqJson('/api/me/bills', { token: signupWalkIn.json.data.accessToken });
   assert.ok(myBills.json.data.bills.some((x: { id: string }) => x.id === walkIn.json.data.bill.id));
 });
 
@@ -219,7 +226,7 @@ test('3. 50 concurrent payments across 3 shops produce gapless duplicate-free in
   const itemIds: string[] = [];
 
   for (const ph of sPhones) {
-    const sk = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: ph } })).json.data;
+    const sk = await loginSeededUser(baseUrl, db, ph, 'shopkeeper');
     tokens.push(sk.accessToken);
     const inv = (await reqJson('/api/shop/inventory', { token: sk.accessToken })).json.data.items as Array<{ id: string; hsnConf: boolean }>;
     const confItem = inv.find((it) => it.hsnConf) ?? inv[1];
@@ -271,9 +278,9 @@ test('3. 50 concurrent payments across 3 shops produce gapless duplicate-free in
 
 test('4. Customer-lookup minimal fields + audit + rate limit, addresses CRUD & bill SSE scoping', async () => {
   await rateLimiter.reset();
-  const s1 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000031' } })).json.data;
-  const c1 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000011' } })).json.data;
-  const c2 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000012' } })).json.data;
+  const s1 = await loginSeededUser(baseUrl, db, '+919000000031', 'shopkeeper');
+  const c1 = await loginSeededUser(baseUrl, db, '+919000000011', 'customer');
+  const c2 = await loginSeededUser(baseUrl, db, '+919000000012', 'customer');
 
   // Customer lookup by QR returns minimal fields only
   const look = await reqJson('/api/shop/customer-lookup', {

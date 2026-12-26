@@ -9,6 +9,7 @@ import CustomerLoyaltyView from './CustomerLoyaltyView';
 import DigitalBillsView from './DigitalBillsView';
 import OrderHistoryView from './OrderHistoryView';
 import HouseholdPlannerView from './HouseholdPlannerView';
+import { AccountSecurityPanel } from '../../../shared/AccountSecurityPanel';
 
 interface Props {
   customerName: string;
@@ -323,6 +324,8 @@ export default function CustomerProfileView({
           </div>
         </div>
       )}
+
+      <AccountSecurityPanel />
     </div>
   );
 }

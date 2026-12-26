@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { expect, test, type Page } from '@playwright/test';
+import { uuidV5 } from '../../scripts/seed/prng';
+import { deriveSeedPassword } from '../../server/services/passwordService';
 import { installDeterministicHarness, printInterceptedUrls, waitForStableUi } from './networkStubs';
 
 async function attachErrorListeners(page: Page) {
@@ -56,16 +58,36 @@ async function closeTopModal(page: Page) {
   await page.locator('.modal .close').last().click();
 }
 
-async function switchRoleViaAccount(page: Page, roleLabel: 'Customer' | 'Shopkeeper' | 'Delivery Guy' | 'Wholesale Shopkeeper') {
-  await page.goto('/');
-  await expect(page.getByRole('heading', { name: /A little more local/i })).toBeVisible();
-  const roleChipMap = {
-    Customer: 'Customer',
-    Shopkeeper: 'Shopkeeper',
-    'Delivery Guy': 'Delivery Partner',
-    'Wholesale Shopkeeper': 'Wholesaler',
-  } as const;
-  await page.locator('.landing-role-chips button', { hasText: roleChipMap[roleLabel] }).click();
+type SmokeRole = 'Customer' | 'Shopkeeper' | 'Delivery Guy' | 'Wholesale Shopkeeper' | 'Admin';
+
+const SMOKE_ACCOUNTS: Record<SmokeRole, { phone: string; userKey: string; targetHash: string }> = {
+  Customer: { phone: '+919000000011', userKey: 'app_user:customer-1', targetHash: '/#/customer/discover' },
+  Shopkeeper: { phone: '+919000000031', userKey: 'app_user:retail-owner-1', targetHash: '/#/shopkeeper/dashboard' },
+  'Delivery Guy': { phone: '+919000000051', userKey: 'app_user:driver-1', targetHash: '/#/driver/dispatch' },
+  'Wholesale Shopkeeper': { phone: '+919000000041', userKey: 'app_user:ws-owner-1', targetHash: '/#/wholesaler/dashboard' },
+  Admin: { phone: '+919000000001', userKey: 'app_user:admin-1', targetHash: '/#/admin/overview' },
+};
+
+function seedPwFor(userKey: string): string {
+  const secret = process.env.SEED_PASSWORD_SECRET || '';
+  if (!secret) throw new Error('SEED_PASSWORD_SECRET must be set in environment for smoke tests.');
+  return deriveSeedPassword(uuidV5(userKey), secret);
+}
+
+async function switchRoleViaAccount(page: Page, roleLabel: SmokeRole) {
+  const acc = SMOKE_ACCOUNTS[roleLabel];
+  const res = await page.request.post('/api/auth/login', {
+    data: { phone: acc.phone, password: seedPwFor(acc.userKey) },
+  });
+  expect(res.ok(), `Password login failed for ${roleLabel} (${acc.phone})`).toBe(true);
+  if (!page.url().startsWith('http')) {
+    await page.goto('/#/landing');
+  }
+  await page.evaluate((hash) => {
+    window.localStorage.setItem('ook_has_session', '1');
+    window.history.replaceState(null, '', hash);
+  }, acc.targetHash);
+  await page.reload();
 }
 
 test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
@@ -100,23 +122,44 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await page.goto('/');
     await expect(page.getByRole('heading', { name: /A little more local/i })).toBeVisible();
+    await expect(page.locator('.landing-role-chips')).toHaveCount(0);
+    await expect(page.getByTestId('landing-login-btn')).toBeVisible();
+    await expect(page.getByTestId('landing-signup-btn')).toBeVisible();
     await snap(page, '00-landing');
 
-    await page.getByRole('button', { name: /Log In to Ook Mart/i }).click();
-    await expect(page.getByRole('button', { name: /Send OTP Verification Code/i })).toBeVisible();
+    await page.getByTestId('landing-login-btn').click();
+    await expect(page.locator('#auth-phone-input')).toBeVisible();
+    await expect(page.locator('#auth-password-input')).toBeVisible();
+    await expect(page.getByTestId('auth-login-submit')).toBeVisible();
     await snap(page, '01-auth-login');
 
     await page.getByRole('button', { name: /Sign Up/i }).click();
     await expect(page.getByRole('button', { name: /Send OTP Verification Code/i })).toBeVisible();
 
+    await page.getByRole('button', { name: /Log In/i }).click();
+    await page.getByTestId('auth-forgot-link').click();
+    await expect(page.getByRole('button', { name: /Send OTP Verification Code/i })).toBeVisible();
+
+    // Hindi Auth check
+    await page.goto('/#/landing');
+    await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
+    await expect(page.getByTestId('landing-login-btn')).toBeVisible();
+    await page.getByTestId('landing-login-btn').click();
+    await expect(page.getByTestId('auth-login-submit')).toBeVisible();
+    const hiAuthOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(hiAuthOverflow).toBeLessThanOrEqual(2);
+    await page.goto('/#/landing');
+    await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
+
     await assertCleanErrors(pageErrors, consoleErrors);
   });
 
-  test('OTP onboarding flow, reload session persistence, and AuthGuard redirect', async ({ page }) => {
+  test('Password signup flow, reload session persistence, and AuthGuard redirect', async ({ page }) => {
     const { pageErrors, consoleErrors } = await attachErrorListeners(page);
 
-    // 1. Fresh user OTP flow -> Full Name step -> Customer Discover
+    // 1. Fresh user OTP -> Name + Password signup -> Customer Discover
     await page.goto('/#/auth');
+    await page.getByRole('button', { name: /Sign Up/i }).click();
     await page.locator('#auth-phone-input').fill('9876501234');
     await page.getByRole('button', { name: /Send OTP Verification Code/i }).click();
     await expect(page.locator('#auth-otp-input')).toBeVisible();
@@ -126,7 +169,9 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await expect(page.locator('#auth-name-input')).toBeVisible();
 
     await page.locator('#auth-name-input').fill('Kavita Playwright');
-    await page.getByRole('button', { name: /Save Name & Enter App/i }).click();
+    await page.locator('#auth-newpw-input').fill('StrongPlaywright!92');
+    await page.locator('#auth-confirmpw-input').fill('StrongPlaywright!92');
+    await page.getByRole('button', { name: /Create Account/i }).click();
     await expect(page).toHaveURL(/#\/customer\/discover$/);
 
     // 2. Protected route redirects unauthenticated users; authenticated reload preserves session
@@ -138,6 +183,8 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await page.locator('.mobile-bottom-nav button', { hasText: 'Store' }).click();
     await expect(page).toHaveURL(/#\/shopkeeper\/account$/);
+    await expect(page.getByTestId('account-security-panel')).toBeVisible();
+    await expect(page.getByTestId('profile-role-switch-customer')).toBeVisible();
     await page.locator('.dp-logout-btn').click();
     await expect(page).toHaveURL(/#\/landing$/);
 
@@ -278,12 +325,6 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await expect(page.getByRole('heading', { name: 'Ramesh Testuser' })).toBeVisible();
     await snap(page, '32-shopkeeper-profile');
 
-    // Switch account modal reachable from Store Profile
-    await page.getByRole('button', { name: /Switch Business Role/i }).click();
-    await expect(page.getByRole('heading', { name: 'Switch account' })).toBeVisible();
-    await snap(page, '33-modal-switch-account');
-    await closeTopModal(page);
-
     await assertCleanErrors(pageErrors, consoleErrors);
   });
 
@@ -351,16 +392,15 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await expect(page).toHaveURL(/#\/customer\/cart$/);
     await expect(page.getByRole('heading', { name: /Your Shopping Cart/i })).toBeVisible();
 
-    // Sign in as Shopkeeper & test 1-tap Demo Role Switcher modal
+    // Sign in as Shopkeeper & test Profile multi-role switcher (shopkeeper <-> customer)
     await switchRoleViaAccount(page, 'Shopkeeper');
     await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
     await page.goto('/#/shopkeeper/account');
     await expect(page.getByRole('heading', { name: 'Ramesh Testuser' })).toBeVisible();
 
-    await page.getByRole('button', { name: /Switch Business Role/i }).click();
-    await page.locator('.account-options button', { hasText: 'Wholesaler' }).click();
-    await expect(page).toHaveURL(/#\/wholesaler\/dashboard$/);
-    await expect(page.getByRole('heading', { name: /Wholesale Supply & Bulk Trading/i })).toBeVisible();
+    await page.getByTestId('profile-role-switch-customer').click();
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+    await expect(page.getByRole('heading', { name: /Good morning/i })).toBeVisible();
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });
@@ -389,20 +429,19 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await page.screenshot({ path: path.join(wp4Dir, 'hi-00-landing.png'), animations: 'disabled' });
 
     await page.getByRole('button', { name: /Ook Mart में लॉग इन करें/i }).click();
-    await expect(page.getByRole('button', { name: /OTP सत्यापन कोड भेजें/i })).toBeVisible();
+    await expect(page.locator('#auth-password-input')).toBeVisible();
     await assertHindiHealth();
     await waitForStableUi(page);
     await page.screenshot({ path: path.join(wp4Dir, 'hi-01-auth-login.png'), animations: 'disabled' });
 
-    await page.locator('.auth-demo-grid button').first().click();
+    await switchRoleViaAccount(page, 'Customer');
     await expect(page).toHaveURL(/#\/customer\/discover$/);
     await expect(page.getByRole('heading', { name: /सुप्रभात, अनन्या/i })).toBeVisible();
     await assertHindiHealth();
     await waitForStableUi(page);
     await page.screenshot({ path: path.join(wp4Dir, 'hi-10-customer-home.png'), animations: 'disabled' });
 
-    await page.goto('/#/landing');
-    await page.locator('.landing-role-chips button').nth(1).click();
+    await switchRoleViaAccount(page, 'Shopkeeper');
     await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
     await expect(page.getByRole('heading', { name: /आपका व्यापार, एक नज़र में।/i })).toBeVisible();
     await assertHindiHealth();
@@ -422,13 +461,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await assertHindiHealth();
     await waitForStableUi(page);
     await page.screenshot({ path: path.join(wp4Dir, 'hi-32-shopkeeper-profile.png'), animations: 'disabled' });
-
-    await page.getByRole('button', { name: /व्यापार भूमिका \/ खाता बदलें/i }).click();
-    await expect(page.getByRole('heading', { name: 'खाता बदलें' })).toBeVisible();
-    await assertHindiHealth();
-    await waitForStableUi(page);
-    await page.screenshot({ path: path.join(wp4Dir, 'hi-33-modal-switch-account.png'), animations: 'disabled' });
-    await closeTopModal(page);
+    await expect(page.getByTestId('account-security-panel')).toBeVisible();
 
     // Toggle back cleanly to English on Shopkeeper profile
     await page.locator('.dp-lang-btn').click();
@@ -820,13 +853,8 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await page.getByRole('button', { name: /Submit Application/i }).click();
     await expect(page.getByText(/Application submitted for admin verification/i)).toBeVisible();
 
-    // 3. Switch via Shopkeeper -> Switch Business Role -> Admin -> approve submitted shop
-    await switchRoleViaAccount(page, 'Shopkeeper');
-    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
-    await page.locator('.mobile-bottom-nav button', { hasText: 'Store' }).click();
-    await page.getByRole('button', { name: /Switch Business Role/i }).click();
-    await expect(page.getByRole('heading', { name: 'Switch account' })).toBeVisible();
-    await page.locator('.account-options button', { hasText: /^Admin/ }).click();
+    // 3. Switch to Admin -> approve submitted shop
+    await switchRoleViaAccount(page, 'Admin');
     await expect(page).toHaveURL(/#\/admin\/overview$/);
     await expect(page.getByRole('heading', { name: /Ook Mart Admin Console/i })).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Ananya Neighborhood Kirana')).toBeVisible({ timeout: 10000 });
@@ -909,7 +937,9 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     // 1. Seed a freshly picked-up order on Vikas Driver (+919000000051) via API or use Karan Driver (+919000000056) on b11-paid-picked!
     // Login as Karan (+919000000056) via dev login API for pinging, and verify banner on Driver UI!
-    const karanLogin = await request.post('/api/dev/login', { data: { role: 'driver', phone: '+919000000056' } });
+    const karanLogin = await request.post('/api/auth/login', {
+      data: { phone: '+919000000056', password: seedPwFor('app_user:driver-6') },
+    });
     expect(karanLogin.ok()).toBe(true);
     const karanData = (await karanLogin.json()).data;
     const karanFeedRes = await request.get('/api/driver/dispatch', { headers: { Authorization: `Bearer ${karanData.accessToken}` } });
@@ -918,16 +948,17 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     expect(activeJob).toBeTruthy();
 
     // Verify customer (Pooja / +919000000019) sees tracking map update live as driver moves across Panipat
-    const custLogin = await request.post('/api/dev/login', { data: { role: 'customer', phone: '+919000000019' } });
+    const custLogin = await request.post('/api/auth/login', {
+      data: { phone: '+919000000019', password: seedPwFor('app_user:customer-9') },
+    });
     expect(custLogin.ok()).toBe(true);
     const custData = (await custLogin.json()).data;
 
-    // Step A: Log in via UI as driver +919000000056 OTP -> foreground wake-lock banner & live GPS auto-ping active
+    // Step A: Log in via UI as driver +919000000056 password -> foreground wake-lock banner & live GPS auto-ping active
     await page.goto('/#/auth');
     await page.locator('#auth-phone-input').fill('9000000056');
-    await page.getByRole('button', { name: /Send OTP Verification Code/i }).click();
-    await page.locator('#auth-otp-input').fill('123456');
-    await page.getByRole('button', { name: /Verify & Continue/i }).click();
+    await page.locator('#auth-password-input').fill(seedPwFor('app_user:driver-6'));
+    await page.getByTestId('auth-login-submit').click();
     await expect(page).toHaveURL(/#\/driver\/dispatch$/);
     await expect(page.getByTestId('driver-wakelock-banner')).toBeVisible({ timeout: 10000 });
 
@@ -936,9 +967,8 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await page.locator('.dp-logout-btn').click();
     await page.goto('/#/auth');
     await page.locator('#auth-phone-input').fill('9000000019');
-    await page.getByRole('button', { name: /Send OTP Verification Code/i }).click();
-    await page.locator('#auth-otp-input').fill('123456');
-    await page.getByRole('button', { name: /Verify & Continue/i }).click();
+    await page.locator('#auth-password-input').fill(seedPwFor('app_user:customer-9'));
+    await page.getByTestId('auth-login-submit').click();
     await expect(page).toHaveURL(/#\/customer\/discover$/);
     await page.goto('/#/customer/orders');
     await expect(page.getByTestId('customer-tracking-map')).toBeVisible({ timeout: 10000 });
@@ -992,7 +1022,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     // 4. Hindi viewport overflow check on Wholesaler Dashboard
     await page.goto('/#/landing');
     await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
-    await page.locator('.landing-role-chips button', { hasText: /Wholesaler|थोक/i }).click();
+    await switchRoleViaAccount(page, 'Wholesale Shopkeeper');
     await expect(page).toHaveURL(/#\/wholesaler\/dashboard$/);
     await expect(page.getByRole('heading', { name: /थोक आपूर्ति एवं B2B व्यापार/i })).toBeVisible({ timeout: 10000 });
     const wsHiOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -1007,8 +1037,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     const { pageErrors, consoleErrors } = await attachErrorListeners(page);
 
     // 1. Customer Smart Cart optimize -> unmatched visible -> Create Carts
-    await page.goto('/#/landing');
-    await page.locator('.landing-role-chips button', { hasText: 'Customer' }).click();
+    await switchRoleViaAccount(page, 'Customer');
     await expect(page).toHaveURL(/#\/customer\/discover$/);
 
     await page.getByTestId('toggle-customer-map').click();
@@ -1042,7 +1071,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     // 4. Hindi viewport check on Smart Cart page
     await page.goto('/#/landing');
     await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
-    await page.locator('.landing-role-chips button', { hasText: /Customer|ग्राहक/i }).click();
+    await switchRoleViaAccount(page, 'Customer');
     await expect(page).toHaveURL(/#\/customer\/discover$/);
     await page.goto('/#/customer/smart-cart');
     await expect(page.getByTestId('smart-cart-optimizer')).toBeVisible({ timeout: 10000 });
@@ -1057,8 +1086,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
   test('32. WP-11 AdSlot renders nothing on web & DPDP/UMP Ad Consent modal persists preference', async ({ page }) => {
     const { pageErrors, consoleErrors } = await attachErrorListeners(page);
 
-    await page.goto('/#/landing');
-    await page.locator('.landing-role-chips button', { hasText: 'Customer' }).click();
+    await switchRoleViaAccount(page, 'Customer');
     await expect(page).toHaveURL(/#\/customer\/discover$/);
 
     // Web builds must render 0 AdSlot elements
@@ -1078,13 +1106,8 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
   test('33. WP-12 Accessibility pass: landmarks, alt attributes, heading hierarchy & labelled buttons across roles', async ({ page }) => {
     const { pageErrors, consoleErrors } = await attachErrorListeners(page);
 
-    for (const [idx, chip] of ['Customer', 'Shopkeeper', 'Delivery Guy', 'Wholesale Shopkeeper'].entries()) {
-      if (idx === 0) {
-        await page.goto('/#/landing');
-        await page.locator('.landing-role-chips button', { hasText: /Customer/i }).click();
-      } else {
-        await switchRoleViaAccount(page, chip as 'Shopkeeper' | 'Delivery Guy' | 'Wholesale Shopkeeper');
-      }
+    for (const chip of ['Customer', 'Shopkeeper', 'Delivery Guy', 'Wholesale Shopkeeper'] as const) {
+      await switchRoleViaAccount(page, chip);
       await page.locator('h1').first().waitFor({ state: 'visible', timeout: 10000 });
 
       const audit = await page.evaluate(() => {

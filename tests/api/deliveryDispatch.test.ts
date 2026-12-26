@@ -15,6 +15,8 @@ import { sweepDispatchRingsAndFailures } from '../../server/services/delivery/di
 import { computeRuleBasedEta, RuleBasedEtaEstimator } from '../../server/services/delivery/etaEstimator.js';
 import { DevOtpProvider } from '../../server/services/otpProvider.js';
 import { InMemoryRateLimiter } from '../../server/services/rateLimiter.js';
+import { deriveSeedPassword, hashPassword } from '../../server/services/passwordService.js';
+import { loginSeededUser, TEST_SEED_PASSWORD_SECRET } from './testAuthHelper.js';
 import { SseHub } from '../../server/services/sseHub.js';
 
 const TEST_URL = process.env.TEST_DATABASE_URL;
@@ -30,6 +32,7 @@ const testEnv: NodeJS.ProcessEnv = {
   NODE_ENV: 'development',
   ALLOW_DEV_AUTH: 'true',
   ALLOW_DEV_SEED: 'true',
+  SEED_PASSWORD_SECRET: TEST_SEED_PASSWORD_SECRET,
   JWT_SECRET: 'test-suite-jwt-secret-key-at-least-32-chars-01',
   OTP_HMAC_SECRET: 'test-suite-otp-secret-key-at-least-32-chars-02',
   GLOBAL_RATE_LIMIT_MAX: '5000',
@@ -124,9 +127,9 @@ test('2. Delivery state machine enforces allowed & forbidden role transitions', 
 });
 
 test('3. Paid prepaid delivery bill creates job, COD rejected, nearest-first offers exclude ineligible & concurrent accept yields one 200 and one 409', async () => {
-  const c1 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000011' } })).json.data;
-  const s1 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000031' } })).json.data;
-  const drv0 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'driver', phone: '+919000000051' } })).json.data;
+  const c1 = await loginSeededUser(baseUrl, db, '+919000000011', 'customer');
+  const s1 = await loginSeededUser(baseUrl, db, '+919000000031', 'shopkeeper');
+  const drv0 = await loginSeededUser(baseUrl, db, '+919000000051', 'driver');
 
   // Create extra eligible driver near shop 1 to test nearest-first + concurrency
   const drvExtraUid = newUuid();
@@ -148,7 +151,16 @@ test('3. Paid prepaid delivery bill creates job, COD rejected, nearest-first off
       verify_state: 'approved', expires_utc: futureExp, uploaded_utc: new Date(),
     });
   }
-  const drvExtra = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'driver', phone: '+919000000059' } })).json.data;
+  const drvExtraPw = deriveSeedPassword(drvExtraUid, TEST_SEED_PASSWORD_SECRET);
+  await db('user_credential').insert({
+    id: newUuid(),
+    user_id: drvExtraUid,
+    pw_hash: await hashPassword(drvExtraPw),
+    pw_updated_utc: new Date(),
+    must_set_pw: 0,
+    failed_count: 0,
+  });
+  const drvExtra = (await reqJson('/api/auth/login', { method: 'POST', body: { phone: '+919000000059', password: drvExtraPw } })).json.data;
 
   // Update drv0 (driver_profile:1, user +919000000071) ping fresh and near shop1 (further than drvExtra)
   await db('driver_profile').where({ id: uuidV5('driver_profile:1') }).update({
@@ -191,7 +203,7 @@ test('3. Paid prepaid delivery bill creates job, COD rejected, nearest-first off
   assert.equal(custView.status, 200);
   assert.equal(custView.json.data.etaLabel, 'Within 1 day');
   assert.equal(custView.json.data.deliveryPin, null);
-  const c2 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000012' } })).json.data;
+  const c2 = await loginSeededUser(baseUrl, db, '+919000000012', 'customer');
   assert.equal((await reqJson(`/api/me/deliveries/${billId}`, { token: c2.accessToken })).status, 404);
 
   // SSE scoping test during broadcast + accept
@@ -199,7 +211,7 @@ test('3. Paid prepaid delivery bill creates job, COD rejected, nearest-first off
   const acOtherCust = new AbortController();
   const sDrv0 = await fetch(`${baseUrl}/api/events/stream`, { headers: { Authorization: `Bearer ${drv0.accessToken}` }, signal: acDrv0.signal });
   const sOther = await fetch(`${baseUrl}/api/events/stream`, {
-    headers: { Authorization: `Bearer ${(await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000012' } })).json.data.accessToken}` },
+    headers: { Authorization: `Bearer ${c2.accessToken}` },
     signal: acOtherCust.signal,
   });
 
@@ -285,9 +297,9 @@ test('3. Paid prepaid delivery bill creates job, COD rejected, nearest-first off
 });
 
 test('4. Ring widening, 24h timeout failure sweep, valid PIN completion, and cancel w/ refund note', async () => {
-  const s1 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000031' } })).json.data;
-  const drv0 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'driver', phone: '+919000000051' } })).json.data;
-  const c1 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000011' } })).json.data;
+  const s1 = await loginSeededUser(baseUrl, db, '+919000000031', 'shopkeeper');
+  const drv0 = await loginSeededUser(baseUrl, db, '+919000000051', 'driver');
+  const c1 = await loginSeededUser(baseUrl, db, '+919000000011', 'customer');
 
   // Test sweeper ring widening + 24h timeout on shop1 broadcasting job (b6-paid-intra)
   const shop1Id = uuidV5('shop_store:retail-1');
@@ -308,7 +320,7 @@ test('4. Ring widening, 24h timeout failure sweep, valid PIN completion, and can
   assert.equal((await db('delivery_job').where({ id: timeoutJobId }).first()).deliv_state, 'failed');
 
   // Cancel requires refundNote on paid delivery bill (use b10-paid-own-deliv)
-  const s2 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000032' } })).json.data;
+  const s2 = await loginSeededUser(baseUrl, db, '+919000000032', 'shopkeeper');
   const cancelTarget = uuidV5(`delivery_job:${uuidV5('bill_doc:b10-paid-own-deliv')}`);
   const badCancel = await reqJson(`/api/shop/deliveries/${cancelTarget}/cancel`, {
     method: 'POST', token: s2.accessToken, body: { reason: 'No drivers available', refundNote: '' },
@@ -344,7 +356,7 @@ test('4. Ring widening, 24h timeout failure sweep, valid PIN completion, and can
     .select('u.phone_e164')
     .where({ 'o.job_id': job2.id, 'o.offer_state': 'offered' });
   assert.ok(offeredDrvRows.length >= 1);
-  const offeredDrv = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'driver', phone: offeredDrvRows[0].phone_e164 } })).json.data;
+  const offeredDrv = await loginSeededUser(baseUrl, db, offeredDrvRows[0].phone_e164, 'driver');
   const acc2 = await reqJson(`/api/driver/offers/${job2.id}/accept`, { method: 'POST', token: offeredDrv.accessToken });
   assert.equal(acc2.status, 200);
   const pin = (await reqJson(`/api/me/deliveries/${bill2Id}`, { token: c1.accessToken })).json.data.deliveryPin as string;

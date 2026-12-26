@@ -204,3 +204,15 @@
 ### D-12.2: Route-Level `React.lazy` Code Splitting
 - **Decision**: Lazy-loaded 15 secondary/role-specific pages in `src/app/MainRoleRoutes.tsx` behind `<Suspense>`.
 - **Why**: Reduced initial `index` JS chunk by 33% (`1,425.56 kB` -> `957.35 kB` / `269.85 kB` gzip) while preserving full route parity.
+
+---
+
+## CR1-P1: Password Login, Seeded Credentials & Demo Removal Decisions
+
+### D-CR1-P1.1: `crypto.scrypt` Password Hashing & SecLists Common Password List
+- **Decision**: Used Node's built-in `crypto.scrypt` (`N=16384, r=8, p=1`, `64`-byte derived key, `16`-byte per-user random salt, optional `PASSWORD_PEPPER` from env, parameters encoded in hash string for automatic transparent rehash on login) instead of adding native `argon2` bindings. Bundled `9,916` unique lowercase passwords from SecLists `Passwords/Common-Credentials/xato-net-10-million-passwords-10000.txt` (MIT Licence, Daniel Miessler / SecLists) in `server/data/commonPasswordsData.ts`.
+- **Why**: Zero native C++ build toolchain risk on macOS/Linux/Docker while preserving memory-hard key derivation and constant-time comparison (`crypto.timingSafeEqual`).
+
+### D-CR1-P1.2: Single-Use Purpose-Bound OTP Proofs & Zero-Enumeration Password Auth
+- **Decision**: Separated `otp_challenge.purpose` (`'signup' | 'reset'`) with a single-use `proof_token` (`15`-minute TTL) so OTP verification never creates a session directly and a `reset` proof cannot `signup` (or vice versa). `POST /api/auth/login` runs dummy `scrypt` verification when a phone is missing and always returns `401 "Incorrect phone number or password."` with `5`-failure exponential lockout (`15m -> 30m -> 60m`) + per-IP limit; `POST /api/auth/otp/request` for `purpose='reset'` skips `sendOtp()` on unknown phones while returning the same `200` shape.
+- **Why**: Eliminates user enumeration across login, signup, and password reset while keeping legacy non-seed accounts recoverable via Forgot Password.

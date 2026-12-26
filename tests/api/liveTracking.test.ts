@@ -12,6 +12,7 @@ import { createApp } from '../../server/index.js';
 import { purgeOldDriverLocationPings } from '../../server/services/delivery/locationTrackingService.js';
 import { DevOtpProvider } from '../../server/services/otpProvider.js';
 import { InMemoryRateLimiter } from '../../server/services/rateLimiter.js';
+import { loginSeededUser, TEST_SEED_PASSWORD_SECRET } from './testAuthHelper.js';
 import { SseHub } from '../../server/services/sseHub.js';
 
 const TEST_URL = process.env.TEST_DATABASE_URL;
@@ -27,6 +28,7 @@ const testEnv: NodeJS.ProcessEnv = {
   NODE_ENV: 'development',
   ALLOW_DEV_AUTH: 'true',
   ALLOW_DEV_SEED: 'true',
+  SEED_PASSWORD_SECRET: TEST_SEED_PASSWORD_SECRET,
   JWT_SECRET: 'test-suite-jwt-secret-key-at-least-32-chars-01',
   OTP_HMAC_SECRET: 'test-suite-otp-secret-key-at-least-32-chars-02',
   GLOBAL_RATE_LIMIT_MAX: '5000',
@@ -67,9 +69,9 @@ after(async () => {
 });
 
 test('1. Ping coordinate, timestamp, role & active-state validation', async () => {
-  const drv0 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'driver', phone: '+919000000051' } })).json.data;
-  const drv6 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'driver', phone: '+919000000056' } })).json.data;
-  const c1 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000011' } })).json.data;
+  const drv0 = await loginSeededUser(baseUrl, db, '+919000000051', 'driver');
+  const drv6 = await loginSeededUser(baseUrl, db, '+919000000056', 'driver');
+  const c1 = await loginSeededUser(baseUrl, db, '+919000000011', 'customer');
 
   // b11-paid-picked is assigned/picked_up for driver 6 (driver_profile:6)
   const pickedJobId = uuidV5(`delivery_job:${uuidV5('bill_doc:b11-paid-picked')}`);
@@ -94,11 +96,11 @@ test('1. Ping coordinate, timestamp, role & active-state validation', async () =
 });
 
 test('2. Trail capped at 20, speed anomaly audit, SSE delivery:location scoped (no admin/other cust) & hidden when delivered', async () => {
-  const s2 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'shopkeeper', phone: '+919000000032' } })).json.data;
-  const drv6 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'driver', phone: '+919000000056' } })).json.data;
-  const c9 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000019' } })).json.data;
-  const cOther = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'customer', phone: '+919000000012' } })).json.data;
-  const admin = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'admin', phone: '+919000000001' } })).json.data;
+  const s2 = await loginSeededUser(baseUrl, db, '+919000000032', 'shopkeeper');
+  const drv6 = await loginSeededUser(baseUrl, db, '+919000000056', 'driver');
+  const c9 = await loginSeededUser(baseUrl, db, '+919000000019', 'customer');
+  const cOther = await loginSeededUser(baseUrl, db, '+919000000012', 'customer');
+  const admin = await loginSeededUser(baseUrl, db, '+919000000001', 'admin');
 
   const bill11Id = uuidV5('bill_doc:b11-paid-picked');
   const job11Id = uuidV5(`delivery_job:${bill11Id}`);
@@ -191,7 +193,7 @@ test('2. Trail capped at 20, speed anomaly audit, SSE delivery:location scoped (
 });
 
 test('3. Retention purge deletes pings older than DRIVER_PING_RETENTION_DAYS and keeps recent ones, plus rate limit 429', async () => {
-  const drv6 = (await reqJson('/api/dev/login', { method: 'POST', body: { role: 'driver', phone: '+919000000056' } })).json.data;
+  const drv6 = await loginSeededUser(baseUrl, db, '+919000000056', 'driver');
   const oldId = newUuid();
   const recentId = newUuid();
   const job7Id = uuidV5(`delivery_job:${uuidV5('bill_doc:b7-paid-interstate')}`);

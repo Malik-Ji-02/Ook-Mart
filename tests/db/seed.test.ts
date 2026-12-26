@@ -42,6 +42,10 @@ test('1. envGuard rejects dev flags, missing CORS, and seeded DB rows in product
     /ALLOW_DEV_SEED=true/,
   );
   assert.throws(
+    () => validateEnvFlags({ NODE_ENV: 'production', SEED_PASSWORD_SECRET: 'some-secret', CORS_ALLOWED_ORIGINS: 'https://app.ookmart.in' }),
+    /SEED_PASSWORD_SECRET/,
+  );
+  assert.throws(
     () => validateEnvFlags({ NODE_ENV: 'production', CORS_ALLOWED_ORIGINS: '' }),
     /CORS_ALLOWED_ORIGINS/,
   );
@@ -89,6 +93,7 @@ test('1. envGuard rejects dev flags, missing CORS, and seeded DB rows in product
 
   assert.throws(() => assertSeedAllowed({ NODE_ENV: 'production', ALLOW_DEV_SEED: 'true' }), /production/);
   assert.throws(() => assertSeedAllowed({ NODE_ENV: 'development', ALLOW_DEV_SEED: 'false' }), /ALLOW_DEV_SEED/);
+  assert.throws(() => assertSeedAllowed({ NODE_ENV: 'development', ALLOW_DEV_SEED: 'true', DATABASE_URL: 'postgres://127.0.0.1/ookmart_test' }), /SEED_PASSWORD_SECRET/);
   assert.throws(() => assertSeedAllowed({ NODE_ENV: 'staging', ALLOW_DEV_SEED: 'true' }, { requireDevNodeEnv: true }), /development/);
 });
 
@@ -167,11 +172,18 @@ test('3. SeedCalculator computes exact integer-paise pre-tax discounts, intra/in
 });
 
 test('4. seedAll is idempotent across consecutive runs, passes all invariants, and blocks prod startup when seeded', async () => {
-  await seedAll(db, { ...process.env, SEED_CENTER_LAT: '29.3885', SEED_CENTER_LNG: '76.9652', SEED_CITY_CODE: 'panipat_in' });
+  const seedEnv = {
+    ...process.env,
+    SEED_CENTER_LAT: '29.3885',
+    SEED_CENTER_LNG: '76.9652',
+    SEED_CITY_CODE: 'panipat_in',
+    SEED_PASSWORD_SECRET: process.env.SEED_PASSWORD_SECRET || 'test-seed-password-secret-at-least-32-chars',
+  };
+  await seedAll(db, seedEnv);
   const countsAfterRun1 = await db('bill_doc').count({ cnt: '*' }).first();
   const invAfterRun1 = await db('shop_inventory').count({ cnt: '*' }).first();
 
-  await seedAll(db, { ...process.env, SEED_CENTER_LAT: '29.3885', SEED_CENTER_LNG: '76.9652', SEED_CITY_CODE: 'panipat_in' });
+  await seedAll(db, seedEnv);
   const countsAfterRun2 = await db('bill_doc').count({ cnt: '*' }).first();
   const invAfterRun2 = await db('shop_inventory').count({ cnt: '*' }).first();
 
@@ -185,6 +197,9 @@ test('4. seedAll is idempotent across consecutive runs, passes all invariants, a
   );
 
   await verifySeedInvariants(db);
+  const userCnt = mapNumber(pickCol((await db('app_user').count({ cnt: '*' }).first()) as Record<string, unknown>, 'cnt'), 'cnt');
+  const credCnt = mapNumber(pickCol((await db('user_credential').count({ cnt: '*' }).first()) as Record<string, unknown>, 'cnt'), 'cnt');
+  assert.equal(credCnt, userCnt, 'Every seeded app_user must have a user_credential row');
 
   // Confirm DB guard detects seeded rows under NODE_ENV=production
   assert.equal(await hasSeedMarkersInDb(db), true);
