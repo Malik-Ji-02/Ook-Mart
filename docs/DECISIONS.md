@@ -228,3 +228,15 @@
 ### D-CR1-P2.2: Admin Session Hardening, Reauth Gate & Portable Analytics
 - **Decision**: Admin login locks after `3` consecutive failed password attempts (vs `5` for non-admin), caps admin refresh lifetime at `8h` with `30m` idle timeout (`ADMIN_IDLE_TIMEOUT`), requires recent `POST /api/auth/reauth` (`5m` window) plus a `3–240` char reason for destructive actions (user suspend/force-reset/deactivate, non-paid bill cancel, delivery fail/cancel, platform settings), and computes 14-day analytics/charts in portable TypeScript over UTC rows instead of Postgres `generate_series` / `date_trunc`.
 - **Why**: Preserves 100% Oracle/PostgreSQL portability and enforces defence-in-depth for privileged operator actions.
+
+---
+
+## CR1-P3: Customer Home, Profile Rework, Assistant Removal & HSN Fix Decisions
+
+### D-CR1-P3.1: Integer-Metre `deliv_rad_m` Column & Delivery-First Public Shop Sorting
+- **Decision**: Added `shop_store.deliv_rad_m` (`intCol`, default `5000` metres, check `500..50000`) via migration `017_p3_delivery_radius.ts`, exposed `delivRadKm` & `isDeliverable` (`isOpen && isDelivNow && roadKm <= delivRadKm`) on `/api/public/shops`, and sorted deliverable shops ahead of out-of-range/closed shops.
+- **Why**: Avoids adding ad-hoc decimal column types outside `columnHelpers.ts` and lets customers clearly see `"Out of delivery range — visit store only"` in Delivery mode.
+
+### D-CR1-P3.2: Provisional Customer Tax vs Shopkeeper Verify-Time HSN Lock
+- **Decision**: Removed the customer-facing `cart.hsnUnconfirmedBlock` warning and allowed `allowUnconfirmedHsn: true` on `previewBill`, `createCustomerDraft`, and customer `updateBillLines` so customers compute provisional GST without friction, while enforcing `hsn_conf = 1` + non-empty `hsn_code` when the shopkeeper transitions a GST bill to `verified` (as well as on walk-in/payment).
+- **Why**: Never blocks customers on merchant catalog housekeeping while still guaranteeing no unconfirmed-HSN GST invoice can be verified or paid.

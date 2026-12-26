@@ -48,6 +48,7 @@ export interface ComputeBillInput {
   delivGstBps?: number;
   tierDiscBps?: number;
   manualDiscount?: ShopkeeperDiscountInput | null;
+  allowUnconfirmedHsn?: boolean;
   lines: BillLineInput[];
 }
 
@@ -161,7 +162,7 @@ export function computeBillTotals(input: ComputeBillInput): ComputedBillResult {
         `Selling price cannot exceed MRP for ${line.itemTitle}.`,
       );
     }
-    if (input.billCat === 'gst' && (!line.hsnConf || !(line.hsnCode || '').trim())) {
+    if (input.billCat === 'gst' && !input.allowUnconfirmedHsn && (!line.hsnConf || !(line.hsnCode || '').trim())) {
       throw new BillingRuleError(
         400,
         'HSN_NOT_CONFIRMED',

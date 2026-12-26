@@ -76,6 +76,8 @@ export function mapPublicShopDto(shop: ShopStoreRecord, origin: { lat: number; l
   const preset = SHOP_VISUAL_PRESETS[idx % SHOP_VISUAL_PRESETS.length];
   const feeRupees = Math.round(shop.minDelivFeePaise / 100);
   const minOrderRupees = Math.round(shop.minOrderPaise / 100);
+  const delivRadKm = Math.round((shop.delivRadM ?? 5000) / 100) / 10;
+  const isDeliverable = shop.isOpen && shop.isDelivNow && roadKm <= delivRadKm;
 
   return {
     id: shop.id,
@@ -87,6 +89,8 @@ export function mapPublicShopDto(shop: ShopStoreRecord, origin: { lat: number; l
     isOpen: shop.isOpen,
     isDelivNow: shop.isDelivNow,
     ownDelivOnly: shop.ownDelivOnly,
+    delivRadKm,
+    isDeliverable,
     minDelivFeePaise: shop.minDelivFeePaise,
     minOrderPaise: shop.minOrderPaise,
     city: shop.cityCode || 'panipat_in',
@@ -152,7 +156,7 @@ export class ShopService {
         if (params.filter === 'Top rated') return s.rating >= 4.7;
         return true;
       })
-      .sort((a, b) => Number(a.distance) - Number(b.distance));
+      .sort((a, b) => Number(b.isDeliverable) - Number(a.isDeliverable) || Number(a.distance) - Number(b.distance));
 
     return mapped;
   }

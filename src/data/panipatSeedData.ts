@@ -33,6 +33,8 @@ export type Shop = {
   min: number;
   offer: string;
   badge: string;
+  delivRadKm?: number;
+  isDeliverable?: boolean;
   color: string;
   isOpen?: boolean;
   isDelivNow?: boolean;

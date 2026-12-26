@@ -12,10 +12,10 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **1** | **P2** | Dedicated Admin Web Dashboard (`/admin/`, separate Vite entry, excluded from native bundle, 12 modules) | Done (`cr1-p2`) | `cr1-p2` |
 | **2** | **P1** | Password Login, Signup/Reset OTP proofs, Policy, Lockout, Derived Seed Credentials, Remove Dev/Quick Login & Switch-Account | Done (`cr1-p1`) | `cr1-p1` |
-| **3** | **P3** | Customer Delivery vs Visit Store vs Services segmented control, `isDeliverable`, per-shop delivery radius & sorting | Pending | — |
-| **4** | **P3** | Customer Profile: move Grocery Planner to Smart Cart, vertical full-width account routes, persistent profile icon, Help & Complaints across roles + Admin inbox | Pending | — |
-| **5** | **P3** | Remove floating `"Your local shopping assistant"` FAB button, modal, dead code & i18n keys | Pending | — |
-| **6** | **P3** | Remove customer-facing `"Awaiting merchant HSN confirmation"` warning; provisional tax calc + shopkeeper verify-time HSN lock | Pending | — |
+| **3** | **P3** | Customer Delivery vs Visit Store vs Services segmented control, `isDeliverable`, per-shop delivery radius & sorting | Done (`cr1-p3`) | `cr1-p3` |
+| **4** | **P3** | Customer Profile: move Grocery Planner to Smart Cart, vertical full-width account routes, persistent profile icon, Help & Complaints across roles + Admin inbox | Done (`cr1-p3`) | `cr1-p3` |
+| **5** | **P3** | Remove floating `"Your local shopping assistant"` FAB button, modal, dead code & i18n keys | Done (`cr1-p3`) | `cr1-p3` |
+| **6** | **P3** | Remove customer-facing `"Awaiting merchant HSN confirmation"` warning; provisional tax calc + shopkeeper verify-time HSN lock | Done (`cr1-p3`) | `cr1-p3` |
 | **7** | **P4** | Split Shopkeeper Dashboard (analytics only) & Orders (5-state tabs, live SSE badge, edit rules) | Pending | — |
 | **8** | **P4** | Shopkeeper bottom navigation (`Dashboard \| Orders \| Create bill \| Catalogue \| Store`), Order detail (`/shopkeeper/orders/:id`) | Pending | — |
 | **9** | **P4** | Shopkeeper Bill History (`/shopkeeper/orders/history`, CSV export) & 3-step Create Bill wizard (QR, Mobile, Raw bill; Cash w/ change & Online QR) | Pending | — |

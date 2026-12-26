@@ -27,6 +27,7 @@ import { createWholesaleRouter } from './routes/wholesale.js';
 import { createPublicShopsRouter } from './routes/publicShops.js';
 import { createRoleScopeRouter } from './routes/roleScopes.js';
 import { createShopOwnerRouter } from './routes/shopOwner.js';
+import { createSupportRouter } from './routes/support.js';
 import { AuthService } from './services/authService.js';
 import { AddressService } from './services/billing/addressService.js';
 import { BillPaymentService } from './services/billing/billPaymentService.js';
@@ -248,6 +249,7 @@ export function createApp(options: CreateAppOptions = {}) {
     app.use('/api', createCustomerTiersRouter(shopService, authMw));
     app.use('/api', createBillsRouter(billService, paymentService, authMw));
     app.use('/api', createAddressesRouter(addressService, authMw));
+    app.use('/api', createSupportRouter(knexDb, authMw));
     app.use('/api', createEventsRouter(knexDb, authMw, sseHub));
   }
 

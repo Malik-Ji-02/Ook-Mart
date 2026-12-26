@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppContext } from '../../../app/AppContext';
 import {
   createSmartCartDraftsApi,
@@ -8,6 +8,7 @@ import {
 } from '../../../data/intelligenceApi';
 import type { Product, Shop } from '../../../data/shopDatabase';
 import { useI18n } from '../../../i18n/I18nContext';
+import HouseholdPlannerView from './HouseholdPlannerView';
 
 interface Props {
   shops: Shop[];
@@ -15,11 +16,16 @@ interface Props {
   onSelectShopAndCart: (shop: Shop, selectedProducts: { name: string; qty: number }[]) => void;
   notify: (msg: string) => void;
   onOpenQualityModal: (productName: string) => void;
+  initialTab?: 'optimizer' | 'planner';
 }
 
-export default function SmartAiBasket({ notify, onOpenQualityModal }: Props) {
+export default function SmartAiBasket({ onSelectShopAndCart, notify, onOpenQualityModal, initialTab = 'optimizer' }: Props) {
   const { go, userLocation } = useAppContext();
   const { t, formatPaise } = useI18n();
+  const [subTab, setSubTab] = useState<'optimizer' | 'planner'>(initialTab);
+  useEffect(() => {
+    setSubTab(initialTab);
+  }, [initialTab]);
   const [mode, setMode] = useState<SmartCartMode>('balanced');
   const [fulfillMode, setFulfillMode] = useState<'delivery' | 'pickup'>('delivery');
   const [preferVerifiedQuality, setPreferVerifiedQuality] = useState(true);
@@ -84,7 +90,34 @@ export default function SmartAiBasket({ notify, onOpenQualityModal }: Props) {
   }
 
   return (
-    <div className="smart-ai-basket-view" data-testid="smart-cart-optimizer">
+    <div>
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
+        <button
+          type="button"
+          className={subTab === 'optimizer' ? 'primary' : 'outline'}
+          data-testid="smart-tab-optimizer"
+          onClick={() => setSubTab('optimizer')}
+        >
+          {t('smart.tabOptimizer')}
+        </button>
+        <button
+          type="button"
+          className={subTab === 'planner' ? 'primary' : 'outline'}
+          data-testid="smart-tab-planner"
+          onClick={() => setSubTab('planner')}
+        >
+          {t('smart.tabPlanner')}
+        </button>
+      </div>
+
+      {subTab === 'planner' ? (
+        <HouseholdPlannerView
+          onAddListToCart={(items) => onSelectShopAndCart(undefined as unknown as Shop, items)}
+          onCompareWithAi={() => setSubTab('optimizer')}
+          notify={notify}
+        />
+      ) : (
+        <div className="smart-ai-basket-view" data-testid="smart-cart-optimizer">
       <div className="page-heading">
         <div>
           <span className="eyebrow">DETERMINISTIC OPTIMIZER</span>
@@ -276,6 +309,8 @@ export default function SmartAiBasket({ notify, onOpenQualityModal }: Props) {
               No eligible open retail shop combinations matched your list with current fulfillment & minimum-order rules.
             </div>
           )}
+        </div>
+      )}
         </div>
       )}
     </div>

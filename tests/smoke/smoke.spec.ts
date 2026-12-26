@@ -87,7 +87,7 @@ async function switchRoleViaAccount(page: Page, roleLabel: SmokeRole) {
     window.localStorage.setItem('ook_has_session', '1');
     window.history.replaceState(null, '', hash);
   }, acc.targetHash);
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
 }
 
 test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
@@ -177,7 +177,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     // 2. Protected route redirects unauthenticated users; authenticated reload preserves session
     await switchRoleViaAccount(page, 'Shopkeeper');
     await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
-    await page.reload();
+    await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
     await expect(page.getByRole('heading', { name: /Your business, at a glance/i })).toBeVisible();
 
@@ -221,9 +221,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await expect(page.getByRole('heading', { name: 'Delivery location' })).toBeVisible();
     await closeTopModal(page);
 
-    await page.locator('.assistant-fab').click();
-    await expect(page.getByRole('heading', { name: 'Your local shopping assistant' })).toBeVisible();
-    await closeTopModal(page);
+    await expect(page.locator('.assistant-fab')).toHaveCount(0);
 
     // Product quality modal + product detail modal
     await page.locator('.products .product button', { hasText: 'Quality' }).first().click();
@@ -280,29 +278,35 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await expect(page.getByRole('heading', { name: 'Shop information' })).toBeVisible();
     await closeTopModal(page);
 
-    // Nav: Profile & its internal tabs (Loyalty, Bills, Orders, Planner, Preferences, Support)
+    // Nav: Profile & vertical full-width account routes (Loyalty, Bills, Orders, Preferences, Support)
     await page.locator('.mobile-bottom-nav button', { hasText: 'Profile' }).click();
     await expect(page).toHaveURL(/#\/customer\/account$/);
     await expect(page.getByRole('heading', { name: 'Ananya Testuser' })).toBeVisible();
+    await expect(page.getByTestId('customer-account-menu')).toBeVisible();
     await snap(page, '18-customer-profile-loyalty');
 
-    await page.getByRole('button', { name: /Digital Bills/i }).click();
+    await page.getByTestId('account-nav-bills').click();
     await expect(page.getByRole('heading', { name: /Digital Bills & Invoices/i })).toBeVisible();
     await snap(page, '19-customer-digital-bills');
+    await page.getByRole('button', { name: /Back to Account/i }).click();
 
-    await page.getByRole('button', { name: /Orders & Tracking/i }).click();
+    await page.getByTestId('account-nav-orders').click();
     await expect(page.getByRole('heading', { name: /Your Orders & Live Tracking/i })).toBeVisible();
     await snap(page, '20-customer-orders');
+    await page.getByRole('button', { name: /Back to Account/i }).click();
 
-    await page.getByRole('button', { name: /Grocery Planner/i }).click();
+    await page.getByTestId('account-nav-preferences').click();
+    await expect(page.getByRole('heading', { name: /Customer Shopping Preferences/i })).toBeVisible();
+    await page.getByRole('button', { name: /Back to Account/i }).click();
+
+    await page.getByTestId('account-nav-support').click();
+    await expect(page.getByTestId('help-complaints-panel')).toBeVisible();
+
+    // Grocery Planner moved to Smart Cart AI tab
+    await page.goto('/#/customer/smart-cart');
+    await page.getByTestId('smart-tab-planner').click();
     await expect(page.getByRole('heading', { name: /Household Grocery Planner/i })).toBeVisible();
     await snap(page, '21-customer-planner');
-
-    await page.getByRole('button', { name: /Preferences/i }).click();
-    await expect(page.getByRole('heading', { name: /Customer Shopping Preferences/i })).toBeVisible();
-
-    await page.getByRole('button', { name: /Help & Complaints/i }).click();
-    await expect(page.getByRole('heading', { name: /Support & Dispute Resolution/i })).toBeVisible();
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });
@@ -615,6 +619,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await expect(page).toHaveURL(/#\/customer\/discover$/);
     await page.locator('.shop-card', { hasText: 'Verma Kirana' }).first().click();
     await expect(page).toHaveURL(/#\/customer\/shop$/);
+    await expect(page.locator('.products article .tiny-badge').first()).toContainText(/\d+ left/i, { timeout: 10000 });
     const firstAdd = page.locator('.products button.add:not([disabled])[data-hsn-conf="true"]').first();
     await expect(firstAdd).toBeVisible({ timeout: 10000 });
     await firstAdd.click();
@@ -665,7 +670,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await expect(page.getByText(/Cancelled by customer/i)).toBeVisible({ timeout: 10000 });
 
     // Check closed-shop banner & disabled Add button on Verma Kirana
-    await page.goto('/#/customer/discover');
+    await page.goto('/#/customer/nearby');
     await page.locator('.shop-card', { hasText: 'Verma Kirana' }).first().click();
     await expect(page.getByTestId('shop-closed-banner')).toBeVisible({ timeout: 10000 });
     const closedAddBtn = page.locator('.products button.add').first();
@@ -702,6 +707,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await expect(page).toHaveURL(/#\/customer\/discover$/);
     await page.locator('.shop-card', { hasText: 'Verma Kirana' }).first().click();
     await expect(page).toHaveURL(/#\/customer\/shop$/);
+    await expect(page.locator('.products article .tiny-badge').first()).toContainText(/\d+ left/i, { timeout: 10000 });
 
     const targetAdd = page.locator('.products button.add:not([disabled])[data-hsn-conf="true"]').first();
     await expect(targetAdd).toBeVisible({ timeout: 10000 });
@@ -784,14 +790,14 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await expect(page).toHaveURL(/#\/customer\/shop$/);
     const afterCard = page.locator('.products article', { hasText: targetItemName }).first();
     await expect(afterCard).toBeVisible({ timeout: 10000 });
-    await expect(afterCard.locator('.tiny-badge')).toContainText(/\d+ left/i, { timeout: 10000 });
+    await expect(afterCard.locator('.tiny-badge')).toContainText(`${qtyBefore - 3} left`, { timeout: 10000 });
     const afterBadge = (await afterCard.locator('.tiny-badge').textContent()) || '';
     const qtyAfterMatch = afterBadge.match(/(\d+)/);
     const qtyAfter = qtyAfterMatch ? Number(qtyAfterMatch[1]) : 0;
     expect(qtyAfter).toBe(qtyBefore - 3);
 
     await page.goto('/#/customer/account');
-    await page.getByRole('button', { name: /Digital Bills/i }).click();
+    await page.getByTestId('account-nav-bills').click();
     await expect(page.getByText(/Paid Bills \(Read-Only Cache\)/i)).toBeVisible({ timeout: 10000 });
     const cachedBeforeLogout = await page.evaluate(() => localStorage.getItem('ook_offline_bills_cache_v1'));
     expect(cachedBeforeLogout).toBeTruthy();
@@ -1094,7 +1100,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     // Preferences -> Ad Privacy & Consent modal saves non_personalized
     await page.goto('/#/customer/account');
-    await page.getByRole('button', { name: /Preferences/i }).click();
+    await page.getByTestId('account-nav-preferences').click();
     await page.getByTestId('open-ad-consent-btn').click();
     await expect(page.getByTestId('ad-consent-modal')).toBeVisible({ timeout: 5000 });
     await page.getByRole('button', { name: /Non-Personalized Ads Only/i }).click();

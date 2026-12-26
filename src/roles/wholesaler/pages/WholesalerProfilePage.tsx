@@ -3,10 +3,11 @@ import { useAppContext } from '../../../app/AppContext';
 import { fetchWholesalerDashboardApi, type WholesalerDashboardDto } from '../../../data/wholesaleApi';
 import { useI18n } from '../../../i18n/I18nContext';
 import { AccountSecurityPanel } from '../../../shared/AccountSecurityPanel';
+import { HelpComplaintsPanel } from '../../../shared/HelpComplaintsPanel';
 import { Icon } from '../../../shared/Icon';
 
 export function WholesalerProfilePage() {
-  const { authName, go, setModal, logout, isAuthenticated, realtimeTick } = useAppContext();
+  const { authName, go, setModal, logout, notify, isAuthenticated, realtimeTick } = useAppContext();
   const { locale, setLocale, formatPaise, t } = useI18n();
   const [data, setData] = useState<WholesalerDashboardDto | null>(null);
 
@@ -114,6 +115,7 @@ export function WholesalerProfilePage() {
       </div>
 
       <AccountSecurityPanel />
+      <HelpComplaintsPanel notify={notify} />
     </section>
   );
 }

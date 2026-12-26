@@ -116,6 +116,7 @@ export async function loadAndComputeForShop(
     fulfillMode: FulfillMode;
     posStateCode: string | null;
     manualDiscount?: ShopkeeperDiscountInput | null;
+    allowUnconfirmedHsn?: boolean;
     items: Array<{ invItemId: string; qty: number }>;
   },
 ): Promise<{
@@ -193,6 +194,7 @@ export async function loadAndComputeForShop(
     delivGstBps: mapNumber(pickCol(shop, 'deliv_gst_bps') ?? 0, 'deliv_gst_bps', { isInteger: true }),
     tierDiscBps: discBps,
     manualDiscount: params.manualDiscount,
+    allowUnconfirmedHsn: params.allowUnconfirmedHsn,
     lines: lineInputs,
   });
 

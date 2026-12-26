@@ -53,6 +53,7 @@ export interface ShopStoreRecord {
   minOrderPaise: number;
   upiVpa: string | null;
   delivGstBps: number;
+  delivRadM?: number;
   cityCode: string | null;
   addrLine: string | null;
   pincode: string | null;
@@ -98,6 +99,7 @@ export interface UpsertShopInput {
   minOrderPaise?: number;
   upiVpa?: string | null;
   delivGstBps?: number;
+  delivRadM?: number;
   cityCode?: string | null;
   addrLine?: string | null;
   pincode?: string | null;

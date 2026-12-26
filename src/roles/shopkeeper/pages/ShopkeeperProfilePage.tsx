@@ -5,6 +5,7 @@ import { listShopBillsApi } from '../../../data/billingApi';
 import { fetchShopInventoryApi, fetchShopMeApi } from '../../../data/shopDatabase';
 import { useI18n } from '../../../i18n/I18nContext';
 import { AccountSecurityPanel } from '../../../shared/AccountSecurityPanel';
+import { HelpComplaintsPanel } from '../../../shared/HelpComplaintsPanel';
 import { Icon } from '../../../shared/Icon';
 
 export function ShopkeeperProfilePage() {
@@ -136,6 +137,7 @@ export function ShopkeeperProfilePage() {
       </div>
 
       <AccountSecurityPanel />
+      <HelpComplaintsPanel notify={notify} />
 
       <p className="account-demo">{t('shopProfile.footerTag')}</p>
     </section>

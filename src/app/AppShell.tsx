@@ -58,12 +58,6 @@ export function AppShell() {
         </button>
       )}
       <MobileBottomNav />
-      {page !== 'Landing' && page !== 'Auth' && page !== 'Cart' && (
-        <button className="assistant-fab" onClick={() => setModal('Your local shopping assistant')}>
-          <span className="fab-mascot-badge"><img src="/ook-mart-logo.svg" alt="" /></span>
-          <span>{t('shell.askOokAi')}</span>
-        </button>
-      )}
       {toast && <div className="toast"><Icon name="check" size={18} />{toast}</div>}
       <AppModals />
     </div>

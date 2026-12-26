@@ -52,6 +52,7 @@ function mapShopRow(row: Record<string, unknown>): ShopStoreRecord {
     minOrderPaise: mapMoney(pickCol(row, 'min_order_paise'), 'min_order_paise'),
     upiVpa: mapOptionalString(pickCol(row, 'upi_vpa')),
     delivGstBps: mapNumber(pickCol(row, 'deliv_gst_bps') ?? 0, 'deliv_gst_bps', { isInteger: true }),
+    delivRadM: mapNumber(pickCol(row, 'deliv_rad_m') ?? 5000, 'deliv_rad_m', { isInteger: true }),
     cityCode: mapOptionalString(pickCol(row, 'city_code')),
     addrLine: mapOptionalString(pickCol(row, 'addr_line')),
     pincode: mapOptionalString(pickCol(row, 'pincode')),

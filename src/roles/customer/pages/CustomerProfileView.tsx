@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../../app/AppContext';
 import { useI18n } from '../../../i18n/I18nContext';
 import type { LocaleCode } from '../../../i18n/types';
@@ -8,8 +9,11 @@ import { customerStore } from '../../../data/customerStore';
 import CustomerLoyaltyView from './CustomerLoyaltyView';
 import DigitalBillsView from './DigitalBillsView';
 import OrderHistoryView from './OrderHistoryView';
-import HouseholdPlannerView from './HouseholdPlannerView';
 import { AccountSecurityPanel } from '../../../shared/AccountSecurityPanel';
+import { HelpComplaintsPanel } from '../../../shared/HelpComplaintsPanel';
+import { Icon } from '../../../shared/Icon';
+
+type ProfileTab = 'Menu' | 'Loyalty' | 'Bills' | 'Orders' | 'Preferences' | 'Support';
 
 interface Props {
   customerName: string;
@@ -18,21 +22,21 @@ interface Props {
   onCompareWithAi: (items: string[]) => void;
   notify: (msg: string) => void;
   onLogout: () => void;
+  initialTab?: ProfileTab;
 }
-
-type ProfileTab = 'Loyalty' | 'Bills' | 'Orders' | 'Planner' | 'Preferences' | 'Support';
 
 export default function CustomerProfileView({
   customerName,
   onOpenQr,
   onReorder,
-  onCompareWithAi,
   notify,
   onLogout,
+  initialTab = 'Menu',
 }: Props) {
+  const navigate = useNavigate();
   const { go } = useAppContext();
   const { locale, setLocale, t } = useI18n();
-  const [activeTab, setActiveTab] = useState<ProfileTab>('Loyalty');
+  const [activeTab, setActiveTab] = useState<ProfileTab>(initialTab);
   const [loyalty] = useState(() => customerStore.getLoyalty());
   const [prefs, setPrefs] = useState(() => customerStore.getPreferences());
   const [adConsent, setAdConsent] = useState<AdConsentStatus>(() => getAdConsentStatus());
@@ -112,53 +116,62 @@ export default function CustomerProfileView({
         </div>
       </div>
 
-      {/* Profile Section Tabs */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '8px',
-          overflowX: 'auto',
-          paddingBottom: '8px',
-          marginBottom: '20px',
-          borderBottom: '1px solid #e1e7d8',
-        }}
-      >
-        {[
-          { id: 'Loyalty', label: '💎 Loyalty & Rewards' },
-          { id: 'Bills', label: '🧾 Digital Bills' },
-          { id: 'Orders', label: '📦 Orders & Tracking' },
-          { id: 'Planner', label: '🏠 Grocery Planner' },
-          { id: 'Preferences', label: '⚙️ Preferences' },
-          { id: 'Support', label: '🛟 Help & Complaints' },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            className={activeTab === tab.id ? 'primary' : 'outline'}
-            style={{
-              padding: '8px 14px',
-              fontSize: '11px',
-              whiteSpace: 'nowrap',
-              borderRadius: '8px',
-            }}
-            onClick={() => setActiveTab(tab.id as ProfileTab)}
-          >
-            {tab.label}
+      {/* Vertical Full-Width Account Navigation */}
+      {activeTab === 'Menu' ? (
+        <div className="dp-menu-card" data-testid="customer-account-menu" style={{ marginBottom: '18px' }}>
+          {[
+            { id: 'Loyalty' as const, path: '/customer/account/loyalty', title: t('profile.menuLoyalty'), sub: t('profile.menuLoyaltySub') },
+            { id: 'Bills' as const, path: '/customer/account/bills', title: t('profile.menuBills'), sub: t('profile.menuBillsSub') },
+            { id: 'Orders' as const, path: '/customer/account/orders', title: t('profile.menuOrders'), sub: t('profile.menuOrdersSub') },
+            { id: 'Preferences' as const, path: '/customer/account/preferences', title: t('profile.menuPrefs'), sub: t('profile.menuPrefsSub') },
+            { id: 'Support' as const, path: '/customer/account/support', title: t('profile.menuSupport'), sub: t('profile.menuSupportSub') },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              data-testid={`account-nav-${item.id.toLowerCase()}`}
+              onClick={() => {
+                setActiveTab(item.id);
+                navigate(item.path);
+              }}
+            >
+              <Icon name="shop" size={17} />
+              <div>
+                <strong>{item.title}</strong>
+                <small>{item.sub}</small>
+              </div>
+              <Icon name="chevron" size={16} />
+            </button>
+          ))}
+          <button type="button" data-testid="account-nav-partner" onClick={() => go('Onboarding')}>
+            <Icon name="plus" size={17} />
+            <div>
+              <strong>{t('onboarding.partnerModalBtn')}</strong>
+              <small>{t('profile.menuPartnerSub')}</small>
+            </div>
+            <Icon name="chevron" size={16} />
           </button>
-        ))}
-      </div>
+        </div>
+      ) : (
+        <div style={{ marginBottom: '14px' }}>
+          <button
+            type="button"
+            className="outline"
+            style={{ padding: '7px 14px', fontSize: '12px' }}
+            onClick={() => {
+              setActiveTab('Menu');
+              navigate('/customer/account');
+            }}
+          >
+            ← {t('profile.backToAccount')}
+          </button>
+        </div>
+      )}
 
-      {/* Tab Contents */}
+      {/* Sub-page Contents */}
       {activeTab === 'Loyalty' && <CustomerLoyaltyView onOpenQr={onOpenQr} notify={notify} />}
       {activeTab === 'Bills' && <DigitalBillsView onReorder={onReorder} notify={notify} />}
       {activeTab === 'Orders' && <OrderHistoryView onReorder={onReorder} notify={notify} />}
-      {activeTab === 'Planner' && (
-        <HouseholdPlannerView
-          onAddListToCart={onReorder}
-          onCompareWithAi={onCompareWithAi}
-          notify={notify}
-        />
-      )}
 
       {activeTab === 'Preferences' && (
         <div
@@ -278,52 +291,7 @@ export default function CustomerProfileView({
         }}
       />
 
-      {activeTab === 'Support' && (
-        <div
-          style={{
-            background: '#ffffff',
-            border: '1.5px solid #dce5cf',
-            borderRadius: '14px',
-            padding: '24px',
-          }}
-        >
-          <h2 style={{ fontSize: '17px', color: '#1c492c', margin: '0 0 16px 0' }}>Support & Dispute Resolution</h2>
-          <p style={{ fontSize: '11.5px', color: '#68775e', marginBottom: '18px' }}>
-            Encountered an issue with an offline bill, missing product, or delivery delay? Our Panipat merchant helpline is ready.
-          </p>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
-            {[
-              { title: 'Incorrect Bill or Missing Item', desc: 'Report discrepancy in items or charged amount' },
-              { title: 'Damaged or Expired Goods', desc: 'Instant refund request or store exchange guarantee' },
-              { title: 'Delayed Delivery Partner', desc: 'Direct dispatcher check for orders out for delivery' },
-              { title: 'Loyalty Points Not Added', desc: 'Sync offline receipt token with support' },
-            ].map((ticket) => (
-              <div
-                key={ticket.title}
-                style={{
-                  background: '#f8faf5',
-                  border: '1px solid #e1e7d8',
-                  borderRadius: '10px',
-                  padding: '14px',
-                }}
-              >
-                <strong style={{ fontSize: '12.5px', color: '#1b482b', display: 'block', marginBottom: '4px' }}>
-                  {ticket.title}
-                </strong>
-                <p style={{ fontSize: '10.5px', color: '#74836c', margin: '0 0 10px 0' }}>{ticket.desc}</p>
-                <button
-                  className="outline"
-                  style={{ padding: '6px 12px', fontSize: '10.5px' }}
-                  onClick={() => notify(`Ticket opened for: "${ticket.title}". Support will respond in ~15 mins.`)}
-                >
-                  Raise Ticket →
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {activeTab === 'Support' && <HelpComplaintsPanel notify={notify} />}
 
       <AccountSecurityPanel />
     </div>

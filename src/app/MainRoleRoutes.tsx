@@ -137,12 +137,29 @@ export function MainRoleRoutes() {
       <Route
         path="/customer/lists"
         element={wrapCustomer(
-          <HouseholdPlannerView
-            onAddListToCart={(items) => items.forEach((i) => add(i.name))}
-            onCompareWithAi={() => go('Smart Cart AI')}
+          <SmartAiBasket
+            shops={shops}
+            products={products}
+            initialTab="planner"
+            onSelectShopAndCart={(shop, items) => {
+              if (shop) setSelectedShop(shop);
+              items.forEach((it) => { for (let i = 0; i < it.qty; i++) add(it.name); });
+              go('Cart');
+            }}
             notify={notify}
+            onOpenQualityModal={(name) => setQualityModalProduct(name)}
           />,
         )}
+      />
+      <Route
+        path="/customer/services"
+        element={
+          <div style={{ padding: '24px', background: '#fff', border: '1.5px solid #dce5cf', borderRadius: '14px' }} data-testid="customer-services-placeholder">
+            <h1>Neighbourhood Services</h1>
+            <p>Local home & repair services directory arrives in the next update.</p>
+            <button type="button" className="outline" onClick={() => go('Discover')}>← Back to Home</button>
+          </div>
+        }
       />
       <Route
         path="/customer/orders"
@@ -173,6 +190,26 @@ export function MainRoleRoutes() {
             }}
           />,
         )}
+      />
+      <Route
+        path="/customer/account/loyalty"
+        element={wrapCustomer(<CustomerProfileView customerName={authName || 'Ananya Sharma'} initialTab="Loyalty" onOpenQr={() => setModal('Customer QR')} onReorder={() => go('Cart')} onCompareWithAi={() => go('Smart Cart AI')} notify={notify} onLogout={() => logout('Logged out. Welcome to Ook Mart!')} />)}
+      />
+      <Route
+        path="/customer/account/bills"
+        element={wrapCustomer(<CustomerProfileView customerName={authName || 'Ananya Sharma'} initialTab="Bills" onOpenQr={() => setModal('Customer QR')} onReorder={() => go('Cart')} onCompareWithAi={() => go('Smart Cart AI')} notify={notify} onLogout={() => logout('Logged out. Welcome to Ook Mart!')} />)}
+      />
+      <Route
+        path="/customer/account/orders"
+        element={wrapCustomer(<CustomerProfileView customerName={authName || 'Ananya Sharma'} initialTab="Orders" onOpenQr={() => setModal('Customer QR')} onReorder={() => go('Cart')} onCompareWithAi={() => go('Smart Cart AI')} notify={notify} onLogout={() => logout('Logged out. Welcome to Ook Mart!')} />)}
+      />
+      <Route
+        path="/customer/account/preferences"
+        element={wrapCustomer(<CustomerProfileView customerName={authName || 'Ananya Sharma'} initialTab="Preferences" onOpenQr={() => setModal('Customer QR')} onReorder={() => go('Cart')} onCompareWithAi={() => go('Smart Cart AI')} notify={notify} onLogout={() => logout('Logged out. Welcome to Ook Mart!')} />)}
+      />
+      <Route
+        path="/customer/account/support"
+        element={wrapCustomer(<CustomerProfileView customerName={authName || 'Ananya Sharma'} initialTab="Support" onOpenQr={() => setModal('Customer QR')} onReorder={() => go('Cart')} onCompareWithAi={() => go('Smart Cart AI')} notify={notify} onLogout={() => logout('Logged out. Welcome to Ook Mart!')} />)}
       />
 
       {/* Shopkeeper routes */}

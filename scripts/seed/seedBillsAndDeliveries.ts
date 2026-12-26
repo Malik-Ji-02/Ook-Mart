@@ -34,7 +34,7 @@ interface BillSeedPlan {
 
 const BILL_PLANS: BillSeedPlan[] = [
   { key: 'b1-draft', shopIdx: 0, custIdx: 0, custPhone: '+919000000011', billState: 'draft', fulfillMode: 'delivery', posStateCode: '06', linePick: [{ invIdx: 0, qty: 2 }, { invIdx: 1, qty: 1 }], discPaise: 0, tierDiscPaise: 0, delivFeePaise: 2500, offsetMin: 200 },
-  { key: 'b2-submitted', shopIdx: 0, custIdx: 1, custPhone: '+919000000012', billState: 'submitted', fulfillMode: 'delivery', posStateCode: '06', linePick: [{ invIdx: 2, qty: 1 }, { invIdx: 3, qty: 2 }, { invIdx: 4, qty: 1 }], discPaise: 500, tierDiscPaise: 1500, delivFeePaise: 2500, offsetMin: 210 },
+  { key: 'b2-submitted', shopIdx: 0, custIdx: 1, custPhone: '+919000000012', billState: 'submitted', fulfillMode: 'delivery', posStateCode: '06', linePick: [{ invIdx: 7, qty: 1 }, { invIdx: 8, qty: 2 }, { invIdx: 6, qty: 1 }], discPaise: 500, tierDiscPaise: 1500, delivFeePaise: 2500, offsetMin: 210 },
   { key: 'b3-verified-local', shopIdx: 2, custIdx: 2, custPhone: '+919000000013', billState: 'verified', fulfillMode: 'pickup', posStateCode: '06', linePick: [{ invIdx: 0, qty: 1 }, { invIdx: 5, qty: 2 }], discPaise: 1000, tierDiscPaise: 0, delivFeePaise: 0, offsetMin: 220 },
   { key: 'b4-paypend-s1', shopIdx: 0, custIdx: 3, custPhone: '+919000000014', billState: 'payment_pending', fulfillMode: 'delivery', posStateCode: '06', linePick: [{ invIdx: 5, qty: 2 }, { invIdx: 6, qty: 1 }], discPaise: 0, tierDiscPaise: 500, delivFeePaise: 2500, offsetMin: 230, payMethod: 'upi_qr', payProv: 'manual_confirm', resvState: 'active' },
   { key: 'b5-paypend-s2', shopIdx: 1, custIdx: 4, custPhone: '+919000000015', billState: 'payment_pending', fulfillMode: 'pickup', posStateCode: '06', linePick: [{ invIdx: 1, qty: 2 }, { invIdx: 4, qty: 1 }], discPaise: 1000, tierDiscPaise: 1000, delivFeePaise: 0, offsetMin: 235, payMethod: 'upi_qr', payProv: 'manual_confirm', resvState: 'active' },
@@ -57,7 +57,7 @@ export async function seedBillsAndDeliveries(trx: Knex.Transaction, ctx: SeedEnt
   for (const p of BILL_PLANS) {
     const shop = ctx.retailShops[p.shopIdx];
     const shopInv = ctx.inventoryByShop.get(shop.id)!;
-    const taxableInv = shopInv.filter((r) => r.catItem.gstBps > 0 && r.stockQty > 0);
+    const taxableInv = shopInv.filter((r) => r.catItem.gstBps > 0 && r.stockQty > 0 && r.catItem.verifyState !== 'ai_generated');
     const billId = uuidV5(`bill_doc:${p.key}`);
     const custUserId = p.custIdx !== null ? ctx.customerIds[p.custIdx] : null;
     const isFinal = p.billState === 'paid' || p.billState === 'closed';
@@ -72,7 +72,7 @@ export async function seedBillsAndDeliveries(trx: Knex.Transaction, ctx: SeedEnt
       shopStateCode: shop.stateCode,
       posStateCode: p.posStateCode,
       lines: p.linePick.map(({ invIdx, qty }, idx) => {
-        const useTaxable = (p.key === 'b6-paid-intra' || p.key === 'b7-paid-interstate') && taxableInv.length > idx;
+        const useTaxable = (p.key === 'b2-submitted' || p.key === 'b6-paid-intra' || p.key === 'b7-paid-interstate') && taxableInv.length > idx;
         const inv = useTaxable ? taxableInv[idx] : shopInv[invIdx];
         return {
           invItemId: inv.id,

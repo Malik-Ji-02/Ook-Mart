@@ -22,7 +22,7 @@ export class AdminOpsService {
       .leftJoin('app_user as u', 's.owner_user_id', 'u.id')
       .select(
         's.id', 's.store_name', 's.store_kind', 's.bill_cat', 's.gstin_code', 's.state_code', 's.fssai_code',
-        's.app_state', 's.verify_state', 's.is_open', 's.is_deliv_now', 's.is_susp',
+        's.app_state', 's.verify_state', 's.is_open', 's.is_deliv_now', 's.is_susp', 's.deliv_rad_m',
         's.city_code', 's.created_utc', 'u.full_name as owner_name', 'u.phone_e164 as owner_phone',
       )
       .orderBy('s.created_utc', query.sortDir);
@@ -42,7 +42,7 @@ export class AdminOpsService {
         isOpen: mapFlag(pickCol(r, 'is_open')),
         isDelivNow: mapFlag(pickCol(r, 'is_deliv_now')),
         isSusp: mapFlag(pickCol(r, 'is_susp')),
-        delivRadKm: 5,
+        delivRadKm: Math.round(mapNumber(pickCol(r, 'deliv_rad_m') ?? 5000, 'deliv_rad_m', { isInteger: true }) / 100) / 10,
         cityCode: mapString(pickCol(r, 'city_code'), 'city_code'),
         ownerName: mapOptionalString(pickCol(r, 'owner_name')) || '—',
         ownerPhone: mapOptionalString(pickCol(r, 'owner_phone')) || '—',
@@ -118,7 +118,7 @@ export class AdminOpsService {
       if (patch.delivRadKm !== undefined) {
         const r = Number(patch.delivRadKm);
         if (!Number.isFinite(r) || r < 0.5 || r > 50) throw new AuthError(400, 'INVALID_RADIUS', 'Delivery radius must be 0.5–50 km.');
-        next.deliv_rad_km = r;
+        next.deliv_rad_m = Math.round(r * 1000);
       }
       if (Object.keys(next).length > 0) {
         await trx('shop_store').where({ id: shopId }).update(next);
@@ -129,7 +129,7 @@ export class AdminOpsService {
         entityId: shopId,
         actionCode: 'admin.shop_compliance_edit',
         reason,
-        before: { billCat: s.bill_cat, gstin: s.gstin_code, isOpen: s.is_open, isDelivNow: s.is_deliv_now, delivRadKm: s.deliv_rad_km },
+        before: { billCat: s.bill_cat, gstin: s.gstin_code, isOpen: s.is_open, isDelivNow: s.is_deliv_now, delivRadM: s.deliv_rad_m },
         after: next,
       });
       return { updated: true };

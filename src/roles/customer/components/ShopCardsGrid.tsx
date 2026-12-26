@@ -5,7 +5,7 @@ import { photo } from '../../../shared/media';
 
 export function ShopCardsGrid({ limit }: { limit?: number }) {
   const { t } = useI18n();
-  const { shops, search, page, saved, setSaved, shopFilter, setSelectedShop, go, setCalcShop, setModal } =
+  const { shops, search, page, saved, setSaved, shopFilter, delivery, setSelectedShop, go, setCalcShop, setModal } =
     useAppContext();
 
   const filtered = shops.filter(
@@ -42,7 +42,13 @@ export function ShopCardsGrid({ limit }: { limit?: number }) {
               <Icon name="heart" size={17} />
             </button>
             <span className="open">
-              {s.isOpen === false ? t('shopCard.closedBadge') : s.isDelivNow === false ? t('shopCard.pickupOnlyBadge') : t('shopCard.openBadge')}
+              {s.isOpen === false
+                ? t('shopCard.closedBadge')
+                : s.isDelivNow === false
+                  ? t('shopCard.pickupOnlyBadge')
+                  : delivery === 'Delivery' && s.isDeliverable === false
+                    ? t('shopCard.outOfRangeBadge')
+                    : t('shopCard.openBadge')}
             </span>
           </div>
           <div className="shop-body">

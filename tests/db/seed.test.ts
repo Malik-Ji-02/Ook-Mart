@@ -25,6 +25,7 @@ let db: Knex;
 
 before(async () => {
   db = createKnex({ connectionString: TEST_URL });
+  await db.migrate.rollback(undefined, true);
   await db.migrate.latest();
 });
 

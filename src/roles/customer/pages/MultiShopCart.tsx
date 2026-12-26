@@ -95,10 +95,6 @@ export default function MultiShopCart({
       if (overStock) {
         return t('cart.stockExceeded', { avail: overStock.product.availableQty ?? 0, name: overStock.product.name });
       }
-      if (g.shop.billCat === 'gst') {
-        const unconf = g.items.filter((it) => it.product.hsnConf === false).map((it) => it.product.name);
-        if (unconf.length > 0) return t('cart.hsnUnconfirmedBlock', { items: unconf.join(', ') });
-      }
       if (fulfillment === 'Delivery') {
         const minPaise = (g.shop.min || 199) * 100;
         const rawEstPaise = g.items.reduce(

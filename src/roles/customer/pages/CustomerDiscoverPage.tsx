@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../../app/AppContext';
 import { fetchCustomerPantryForecastApi, type CustomerPantryForecastDto } from '../../../data/intelligenceApi';
 import { useI18n } from '../../../i18n/I18nContext';
@@ -11,6 +12,7 @@ import { RoleMapView } from '../../../shared/RoleMapView';
 import { ShopCardsGrid } from '../components/ShopCardsGrid';
 
 export function CustomerDiscoverPage() {
+  const navigate = useNavigate();
   const { t, formatRupees } = useI18n();
   const {
     page,
@@ -61,6 +63,10 @@ export function CustomerDiscoverPage() {
           <button className={delivery === 'Visit store' ? 'selected' : ''} onClick={() => setDelivery('Visit store')}>
             <Icon name="shop" size={16} />
             {t('discover.modeVisit')}
+          </button>
+          <button type="button" data-testid="discover-services-btn" onClick={() => navigate('/customer/services')}>
+            <Icon name="spark" size={16} />
+            {t('discover.modeServices')}
           </button>
         </div>
       </div>

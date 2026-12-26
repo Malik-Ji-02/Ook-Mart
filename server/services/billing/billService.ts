@@ -41,6 +41,7 @@ export class BillService {
       posStateCode: input.posStateCode ?? null,
       manualDiscount: input.manualDiscount ?? null,
       items: input.items,
+      allowUnconfirmedHsn: true,
     });
     return {
       billCat: mapString(pickCol(res.shop, 'bill_cat'), 'bill_cat'),
@@ -112,6 +113,7 @@ export class BillService {
         fulfillMode,
         posStateCode: mapOptionalString(pickCol(shopRow, 'state_code')),
         items: input.items,
+        allowUnconfirmedHsn: true,
       });
 
       const billId = newUuid();
@@ -293,6 +295,7 @@ export class BillService {
         fulfillMode: nextFulfill,
         posStateCode: mapOptionalString(pickCol(b, 'pos_state_code')),
         manualDiscount: params.actorRole === 'shopkeeper' ? (params.manualDiscount ?? null) : null,
+        allowUnconfirmedHsn: params.actorRole === 'customer',
         items: nextItems,
       });
 
@@ -394,6 +397,24 @@ export class BillService {
           totalPaise: Number(pickCol(b, 'total_paise')),
           lines: lines.map((l) => ({ invItemId: pickCol(l, 'inv_item_id'), itemTitle: pickCol(l, 'item_title'), qty: Number(pickCol(l, 'qty')), lineTotPaise: Number(pickCol(l, 'line_tot_paise')) })),
         });
+      }
+
+      if (params.toState === 'verified' && mapString(pickCol(b, 'bill_cat'), 'bill_cat') === 'gst') {
+        const lineRows = await trx('bill_line as bl')
+          .leftJoin('shop_inventory as inv', 'bl.inv_item_id', 'inv.id')
+          .select('bl.item_title', 'bl.hsn_code', 'inv.hsn_conf')
+          .where({ 'bl.bill_id': cleanId });
+        for (const lr of lineRows) {
+          const conf = mapFlag(pickCol(lr, 'hsn_conf'));
+          const hsn = mapOptionalString(pickCol(lr, 'hsn_code'));
+          if (!conf || !hsn) {
+            throw new BillingRuleError(
+              400,
+              'HSN_NOT_CONFIRMED',
+              `Please confirm HSN and GST slab for "${mapString(pickCol(lr, 'item_title'), 'item_title')}" before verifying this GST bill.`,
+            );
+          }
+        }
       }
 
       if (params.toState === 'cancelled') {

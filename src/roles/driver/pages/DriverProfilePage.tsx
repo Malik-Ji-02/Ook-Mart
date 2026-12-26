@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAppContext } from '../../../app/AppContext';
 import { fetchDriverDispatchApi, setDriverOnlineApi, type DriverFeedDto } from '../../../data/deliveryApi';
 import { AccountSecurityPanel } from '../../../shared/AccountSecurityPanel';
+import { HelpComplaintsPanel } from '../../../shared/HelpComplaintsPanel';
 import { Icon } from '../../../shared/Icon';
 import { DriverWalletAndDocs } from '../components/DriverWalletAndDocs';
 
@@ -171,6 +172,7 @@ export function DriverProfilePage() {
       </div>
 
       <AccountSecurityPanel />
+      <HelpComplaintsPanel notify={notify} />
 
       <p className="account-demo">Ook Mart Delivery Fleet Partner App · Panipat v2.4</p>
     </section>
