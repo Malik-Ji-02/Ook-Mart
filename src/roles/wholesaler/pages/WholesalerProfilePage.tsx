@@ -5,6 +5,7 @@ import { useI18n } from '../../../i18n/I18nContext';
 import { AccountSecurityPanel } from '../../../shared/AccountSecurityPanel';
 import { HelpComplaintsPanel } from '../../../shared/HelpComplaintsPanel';
 import { Icon } from '../../../shared/Icon';
+import { StoreProfileEditor } from '../../../shared/StoreProfileEditor';
 
 export function WholesalerProfilePage() {
   const { authName, go, setModal, logout, notify, isAuthenticated, realtimeTick } = useAppContext();
@@ -114,6 +115,7 @@ export function WholesalerProfilePage() {
         </button>
       </div>
 
+      <StoreProfileEditor />
       <AccountSecurityPanel />
       <HelpComplaintsPanel notify={notify} />
     </section>

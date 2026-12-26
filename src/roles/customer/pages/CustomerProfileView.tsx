@@ -12,6 +12,7 @@ import OrderHistoryView from './OrderHistoryView';
 import { AccountSecurityPanel } from '../../../shared/AccountSecurityPanel';
 import { HelpComplaintsPanel } from '../../../shared/HelpComplaintsPanel';
 import { Icon } from '../../../shared/Icon';
+import { CustomerProfileEditPanel } from '../components/CustomerProfileEditPanel';
 
 type ProfileTab = 'Menu' | 'Loyalty' | 'Bills' | 'Orders' | 'Preferences' | 'Support';
 
@@ -199,6 +200,7 @@ export default function CustomerProfileView({
             </div>
 
             <div>
+              <CustomerProfileEditPanel />
               <label htmlFor="customer-lang-select" style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#315438', marginBottom: '6px' }}>
                 {t('customerPrefs.languageHeading')} — {t('customerPrefs.languageSub')}
               </label>

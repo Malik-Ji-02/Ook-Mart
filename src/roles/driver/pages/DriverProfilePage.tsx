@@ -4,6 +4,7 @@ import { fetchDriverDispatchApi, setDriverOnlineApi, type DriverFeedDto } from '
 import { AccountSecurityPanel } from '../../../shared/AccountSecurityPanel';
 import { HelpComplaintsPanel } from '../../../shared/HelpComplaintsPanel';
 import { Icon } from '../../../shared/Icon';
+import { DriverProfileEditor } from '../components/DriverProfileEditor';
 import { DriverWalletAndDocs } from '../components/DriverWalletAndDocs';
 
 export function DriverProfilePage() {
@@ -171,6 +172,7 @@ export function DriverProfilePage() {
         </button>
       </div>
 
+      <DriverProfileEditor />
       <AccountSecurityPanel />
       <HelpComplaintsPanel notify={notify} />
 

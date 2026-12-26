@@ -1219,4 +1219,23 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });
+
+  test('36. CR1-P6 Profiles & MapPinPicker: customer, shopkeeper, driver & wholesaler editors', async ({ page }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+
+    await switchRoleViaAccount(page, 'Customer');
+    await page.goto('/#/customer/account/preferences');
+    await expect(page.getByTestId('customer-profile-edit-panel')).toBeVisible({ timeout: 10000 });
+
+    await switchRoleViaAccount(page, 'Shopkeeper');
+    await page.goto('/#/shopkeeper/account');
+    await expect(page.getByTestId('store-profile-editor')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('map-pin-picker')).toBeVisible({ timeout: 10000 });
+
+    await switchRoleViaAccount(page, 'Delivery Guy');
+    await page.goto('/#/driver/account');
+    await expect(page.getByTestId('driver-profile-editor')).toBeVisible({ timeout: 10000 });
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
 });

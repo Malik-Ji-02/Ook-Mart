@@ -20,7 +20,7 @@
 | **8** | **P4** | Shopkeeper bottom navigation (`Dashboard \| Orders \| Create bill \| Catalogue \| Store`), Order detail (`/shopkeeper/orders/:id`) | Done (`cr1-p4`) | `cr1-p4` |
 | **9** | **P4** | Shopkeeper Bill History (`/shopkeeper/orders/history`, CSV export) & 3-step Create Bill wizard (QR, Mobile, Raw bill; Cash w/ change & Online QR) | Done (`cr1-p4`) | `cr1-p4` |
 | **10** | **P5** | Catalogue & Services (`Products \| Services` tabs, `sells_products`/`offers_services`, ~20 `service_category` rows, `shop_profession`, `shop_service`, customer Services & Request Service) | Done (`cr1-p5`) | `cr1-p5` |
-| **11** | **P6** | Profiles & Map (view/edit forms, reusable Leaflet pin picker w/ 3/day audit, single source of truth fields for Customer, Shopkeeper, Driver, Wholesaler, Admin override) | Pending | — |
+| **11** | **P6** | Profiles & Map (view/edit forms, reusable Leaflet pin picker w/ 3/day audit, single source of truth fields for Customer, Shopkeeper, Driver, Wholesaler, Admin override) | Done (`cr1-p6`) | `cr1-p6` |
 
 ---
 

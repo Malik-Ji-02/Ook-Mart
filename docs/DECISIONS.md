@@ -256,3 +256,11 @@
 ### D-CR1-P5.1: Normalized Service Categories, Shop Professions & Booking Request State Machine
 - **Decision**: Added migration `018_p5_services.ts` (`shop_store.sells_products`, `shop_store.offers_services`, `service_category`, `shop_profession`, `shop_service`, `service_request`), seeded 20 bilingual (`EN`+`HI`) neighbourhood service categories, and enforced a single `transitionRequest` state machine (`requested -> accepted | cancelled`, `accepted -> completed | cancelled`) with strict customer/shopkeeper ownership checks.
 - **Why**: Allows hybrid shops to offer both retail products and local services without polluting `global_catalog`, while preserving Oracle-portable schema rules and bilingual UI.
+
+---
+
+## CR1-P6: Role Profiles, Single-Source-of-Truth Fields & Map Pin Picker Decisions
+
+### D-CR1-P6.1: Audited 3/Day Store Location Limit with Admin Override
+- **Decision**: Added `ProfileService` + `/api/{me,shop,driver}/profile` and `/api/shop/location` (plus `PATCH /api/admin/shops/:shopId/location` gated by `requireAdmin` + `assertRecentReauth`), enforcing a max of 3 UTC-day store location updates per shop via `audit_event` (`shop.location_updated`), and built reusable `<MapPinPicker />` (Leaflet + OpenStreetMap/CARTO attribution) + `<StoreProfileEditor />` shared across `ShopkeeperProfilePage` and `WholesalerProfilePage`.
+- **Why**: Prevents abuse/spoofing of shop geolocation while giving store owners and admins a single source of truth for store profile fields and compliance badges (`billCat`, `gstinCode`, `fssaiCode`, `verifyState` remain read-only for store owners).

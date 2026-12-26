@@ -7,6 +7,7 @@ import { useI18n } from '../../../i18n/I18nContext';
 import { AccountSecurityPanel } from '../../../shared/AccountSecurityPanel';
 import { HelpComplaintsPanel } from '../../../shared/HelpComplaintsPanel';
 import { Icon } from '../../../shared/Icon';
+import { StoreProfileEditor } from '../../../shared/StoreProfileEditor';
 
 export function ShopkeeperProfilePage() {
   const { authName, go, setModal, logout, notify, isAuthenticated } = useAppContext();
@@ -136,6 +137,7 @@ export function ShopkeeperProfilePage() {
         </button>
       </div>
 
+      <StoreProfileEditor />
       <AccountSecurityPanel />
       <HelpComplaintsPanel notify={notify} />
 
