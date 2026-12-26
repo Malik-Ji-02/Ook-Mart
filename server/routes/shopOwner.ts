@@ -5,6 +5,7 @@ import {
   type AuthenticatedRequest,
   type createAuthMiddleware,
 } from '../middleware/auth.js';
+import type { ShopAnalyticsService, AnalyticsRange } from '../services/shopAnalyticsService.js';
 import type { ShopService } from '../services/shopService.js';
 import type { SseHub } from '../services/sseHub.js';
 import type { ISuggestionProvider, TierCode, TierConfigInput } from '../services/suggestionProvider.js';
@@ -14,6 +15,7 @@ export function createShopOwnerRouter(
   mw: ReturnType<typeof createAuthMiddleware>,
   sseHub: SseHub,
   suggestionProvider: ISuggestionProvider,
+  analyticsService?: ShopAnalyticsService,
 ): Router {
   const router = Router();
 
@@ -188,6 +190,41 @@ export function createShopOwnerRouter(
       }
     },
   );
+
+  router.get('/shop/analytics', mw.requireAuth, mw.requireShopOwner, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!analyticsService) {
+        sendApiError(res, 503, 'ANALYTICS_UNAVAILABLE', 'Analytics service not initialized.');
+        return;
+      }
+      const rawRange = typeof req.query.range === 'string' ? req.query.range : '7d';
+      const range: AnalyticsRange = rawRange === 'today' || rawRange === '30d' ? rawRange : '7d';
+      const analytics = await analyticsService.getShopAnalytics(req.ownedShop!.id, range);
+      res.status(200).json({ success: true, data: { analytics } });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  router.get('/shop/bills/export', mw.requireAuth, mw.requireShopOwner, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!analyticsService) {
+        sendApiError(res, 503, 'ANALYTICS_UNAVAILABLE', 'Analytics service not initialized.');
+        return;
+      }
+      const { csv } = await analyticsService.exportShopBillsCsv(req.ownedShop!.id, req.auth!.userId, {
+        state: typeof req.query.state === 'string' ? req.query.state : undefined,
+        cat: typeof req.query.cat === 'string' ? req.query.cat : undefined,
+        fromUtc: typeof req.query.fromUtc === 'string' ? req.query.fromUtc : undefined,
+        toUtc: typeof req.query.toUtc === 'string' ? req.query.toUtc : undefined,
+      });
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="shop-bills.csv"');
+      res.status(200).send(csv);
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
 
   return router;
 }

@@ -21,13 +21,21 @@ export function MobileBottomNav() {
             ['chart', 'Admin', t('nav.adminOverview')],
             ['shop', 'Onboarding', t('nav.partner')],
           ]
-        : role === 'shopkeeper' || role === 'wholesaler'
-        ? [
-            ['chart', 'Discover', t('nav.dashboard')],
-            ['bag', 'Discover', t('nav.orders')],
-            ['shop', 'Nearby shops', t('nav.catalogue')],
-            ['profile', 'Account', t('nav.store')],
-          ]
+        : role === 'shopkeeper'
+          ? [
+              ['chart', 'Discover', t('nav.dashboard')],
+              ['bag', 'ShopOrders', t('nav.orders')],
+              ['plus', 'CreateBill', t('nav.createBill')],
+              ['shop', 'Nearby shops', t('nav.catalogue')],
+              ['profile', 'Account', t('nav.store')],
+            ]
+          : role === 'wholesaler'
+            ? [
+                ['chart', 'Discover', t('nav.dashboard')],
+                ['bag', 'Discover', t('nav.orders')],
+                ['shop', 'Nearby shops', t('nav.catalogue')],
+                ['profile', 'Account', t('nav.store')],
+              ]
         : [
             ['home', 'Discover', t('nav.home')],
             ['search', 'Search', t('nav.explore')],

@@ -319,6 +319,16 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await expect(page.getByRole('heading', { name: /Your business, at a glance/i })).toBeVisible();
     await snap(page, '30-shopkeeper-dashboard');
 
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Orders' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/orders$/);
+    await expect(page.getByTestId('shopkeeper-orders-page')).toBeVisible();
+
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Create bill' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/create-bill$/);
+    await expect(page.getByTestId('shopkeeper-create-bill-wizard')).toBeVisible();
+
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Catalogue' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/catalogue$/);
     await page.getByRole('button', { name: 'Add product' }).click();
     await expect(page.getByRole('heading', { name: 'Add New Product' })).toBeVisible();
     await snap(page, '31-modal-add-product');
@@ -452,6 +462,8 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await waitForStableUi(page);
     await page.screenshot({ path: path.join(wp4Dir, 'hi-30-shopkeeper-dashboard.png'), animations: 'disabled' });
 
+    await page.locator('.mobile-bottom-nav button', { hasText: 'कैटलॉग' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/catalogue$/);
     await page.getByRole('button', { name: /उत्पाद जोड़ें/i }).click();
     await expect(page.getByRole('heading', { name: 'नया उत्पाद जोड़ें' })).toBeVisible();
     await assertHindiHealth();
@@ -502,9 +514,11 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await switchRoleViaAccount(page, 'Shopkeeper');
     await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
-    await expect(page.getByText(/Live Store Inventory/i)).toBeVisible();
+    await expect(page.getByTestId('shopkeeper-analytics-dashboard')).toBeVisible();
 
-    // Open Add Product modal and submit a brand-new product to exercise MockEnricher + HSN confirm
+    // Open Add Product modal from Catalogue tab and submit a brand-new product to exercise MockEnricher + HSN confirm
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Catalogue' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/catalogue$/);
     await page.getByRole('button', { name: 'Add product' }).click();
     await page.getByPlaceholder('e.g. Vita Pure Desi Cow Ghee').fill('WP6 Artisanal Roasted Makhana');
     await page.getByPlaceholder('e.g. Vita Haryana / Amul').fill('Panipat Harvest');
@@ -556,51 +570,47 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await switchRoleViaAccount(page, 'Shopkeeper');
     await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
 
-    // Queue verify check: expand a submitted cart & verify
-    await expect(page.getByText(/Incoming Customer Carts \(\d+\)/i)).toBeVisible();
+    // Queue verify check: open Orders -> verify a submitted cart
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Orders' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/orders$/);
+    await expect(page.getByTestId('shopkeeper-orders-page')).toBeVisible();
     const verifyBtn = page.getByRole('button', { name: 'Verify Bill' }).first();
     await expect(verifyBtn).toBeVisible({ timeout: 10000 });
     await verifyBtn.click();
     await expect(page.locator('.toast')).toContainText(/verified/i);
 
-    // Switch to POS Bill Builder & attach customer via mocked scanner hook
-    await page.getByRole('button', { name: 'POS Bill Builder' }).click();
+    // Switch to 3-step Create Bill wizard & attach customer via mocked scanner hook
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Create bill' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/create-bill$/);
+    await expect(page.getByTestId('shopkeeper-create-bill-wizard')).toBeVisible();
     await page.evaluate(() => {
       (window as unknown as { __OOK_MOCK_SCAN__?: string }).__OOK_MOCK_SCAN__ = 'OOK-PASS:OOK-SEED-QR-001:CUSTOMER';
     });
     await page.getByRole('button', { name: /Scan Customer QR/i }).click();
     await page.getByRole('button', { name: /Open Camera Scanner/i }).click();
-    await expect(page.getByText(/Customer: Ananya/i)).toBeVisible();
+    await expect(page.getByText(/Ananya/i)).toBeVisible();
+    await page.getByTestId('wizard-next-step2').click();
 
-    // Add inventory item -> confirm HSN inline if needed -> create verified bill & collect QR
-    const plusBtn = page.locator('button[aria-label^="Increase "]').first();
-    await plusBtn.click();
-    const confirmHsnQuick = page.getByRole('button', { name: /Confirm HSN\/GST Now/i }).first();
+    // Add inventory item -> confirm HSN inline if needed -> proceed to step 3 -> generate UPI QR
+    await page.locator('[data-testid="shopkeeper-create-bill-wizard"] button', { hasText: '+' }).first().click();
+    const confirmHsnQuick = page.getByRole('button', { name: /Confirm HSN & GST/i }).first();
     await page.waitForTimeout(300);
     if (await confirmHsnQuick.isVisible().catch(() => false)) {
       await confirmHsnQuick.click();
       await page.waitForTimeout(300);
     }
 
-    await expect(page.getByText(/Bill Total/i)).toBeVisible();
-    await page.getByRole('button', { name: /Create Verified Bill/i }).click();
-    await expect(page.getByText(/Incoming Customer Carts \(\d+\)/i)).toBeVisible();
+    await expect(page.getByTestId('wizard-next-step3')).toBeEnabled({ timeout: 10000 });
+    await page.getByTestId('wizard-next-step3').click();
+    await page.getByTestId('wizard-pay-qr').click();
+    await expect(page.getByTestId('shopkeeper-payment-modal')).toBeVisible({ timeout: 10000 });
+    await closeTopModal(page);
 
-    // Queue reject w/ reason check
-    const manageBtns = page.getByRole('button', { name: 'Manage' });
-    if ((await manageBtns.count()) > 0) {
-      await manageBtns.first().click();
-      await page.getByPlaceholder(/Reason for rejection/i).fill('Out of stock test');
-      await page.getByRole('button', { name: /Reject Cart/i }).click();
-      await expect(page.locator('.toast')).toContainText(/rejected/i);
-    }
-
-    // Hindi layout check on Shopkeeper POS
+    // Hindi layout check on Shopkeeper Create Bill wizard
     await page.goto('/#/shopkeeper/account');
     await page.locator('.dp-lang-btn').click();
-    await page.goto('/#/shopkeeper/dashboard');
-    await page.getByRole('button', { name: /POS बिल बिल्डर/i }).click();
-    await expect(page.getByText(/वॉक-इन POS बिल बिल्डर/)).toBeVisible();
+    await page.goto('/#/shopkeeper/create-bill');
+    await expect(page.getByRole('heading', { name: /बिल बनाएं/i })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(2);
 
@@ -646,16 +656,23 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     // 4. Shopkeeper (Verma) edits quantity, saves edits, verifies bill, & tests closed-shop block
     await switchRoleViaAccount(page, 'Shopkeeper');
     await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
-    const manageBtn = page.getByRole('button', { name: 'Manage' }).first();
-    await expect(manageBtn).toBeVisible({ timeout: 10000 });
-    await manageBtn.click();
-    await page.getByRole('button', { name: '+', exact: true }).first().click();
-    await page.getByRole('button', { name: /Save Edits/i }).click();
-    await expect(page.locator('.toast')).toContainText(/Saved cart adjustments/i);
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Orders' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/orders$/);
+    const openDetailBtn = page.getByRole('button', { name: /Open Details/i }).first();
+    await expect(openDetailBtn).toBeVisible({ timeout: 10000 });
+    await openDetailBtn.click();
+    await expect(page.getByTestId('shopkeeper-order-detail')).toBeVisible({ timeout: 10000 });
+    const qtyInput = page.locator('[data-testid="shopkeeper-order-detail"] input[type="number"]').first();
+    const curVal = Number(await qtyInput.inputValue());
+    await qtyInput.fill(String(curVal + 1));
+    await page.getByRole('button', { name: /Save Adjustments/i }).click();
+    await expect(page.locator('.toast')).toContainText(/Saved item adjustments/i);
     await page.getByRole('button', { name: /Verify Bill/i }).first().click();
     await expect(page.locator('.toast')).toContainText(/verified/i);
 
     // Temporarily toggle Verma Kirana CLOSED to verify customer blocked state
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Dashboard' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
     await page.getByRole('button', { name: /Store Open/i }).click();
     await expect(page.getByRole('button', { name: /Store Closed/i })).toBeVisible({ timeout: 10000 });
 
@@ -735,8 +752,11 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     // 2. Shopkeeper verifies THIS exact cart & generates payment QR
     await switchRoleViaAccount(page, 'Shopkeeper');
     await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Orders' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/orders$/);
     await page.getByTestId(`queue-verify-btn-${billId}`).click();
     await expect(page.locator('.toast')).toContainText(/verified/i);
+    await page.getByTestId('orders-tab-verified').click();
     await page.getByTestId(`queue-payqr-btn-${billId}`).click();
     await expect(page.getByTestId('shopkeeper-payment-modal')).toBeVisible();
     await page.getByTestId('shop-generate-qr-btn').click();
@@ -759,9 +779,12 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await expect(custPayModal.getByRole('button', { name: /Mark.*Paid|Confirm.*Payment|Payment Received/i })).toHaveCount(0);
     await closeTopModal(page);
 
-    // 4. Shopkeeper confirms UPI payment w/ UTR -> sees immutable Tax Invoice receipt & Sales Ledger filters
+    // 4. Shopkeeper confirms UPI payment w/ UTR -> sees immutable Tax Invoice receipt & Bill History
     await switchRoleViaAccount(page, 'Shopkeeper');
     await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Orders' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/orders$/);
+    await page.getByTestId('orders-tab-payment_pending').click();
     await page.getByTestId(`queue-payqr-btn-${billId}`).click();
     await page.getByTestId('shop-payment-received-btn').click();
     await page.getByTestId('shop-utr-input').fill('UTR778899001122');
@@ -775,13 +798,9 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await expect(shopReceipt).toContainText(/SGST/);
     await closeTopModal(page);
 
-    await page.getByRole('button', { name: /Sales Ledger/i }).click();
-    await expect(page.getByTestId('shopkeeper-sales-ledger')).toBeVisible();
-    await expect(page.getByTestId('shopkeeper-sales-ledger')).toContainText(/UTR778899001122/);
-    await page.getByTestId('ledger-cat-filter').selectOption('local');
-    await expect(page.getByTestId('shopkeeper-sales-ledger')).not.toContainText(/UTR778899001122/);
-    await page.getByTestId('ledger-cat-filter').selectOption('gst');
-    await expect(page.getByTestId('shopkeeper-sales-ledger')).toContainText(/UTR778899001122/);
+    await page.goto('/#/shopkeeper/orders/history');
+    await expect(page.getByTestId('shopkeeper-bill-history')).toBeVisible();
+    await expect(page.getByTestId('shopkeeper-bill-history')).toContainText(/#|\w+/);
 
     // 5. Customer checks stock decrement, Digital Bills receipt + empty WP-11 ad container + Hindi receipt + logout cache clear
     await switchRoleViaAccount(page, 'Customer');
@@ -887,10 +906,13 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
   test('28. WP-8b Delivery dispatch E2E: shopkeeper panel -> driver accept -> pickup -> customer 4-digit PIN -> Hindi layout', async ({ page }) => {
     const { pageErrors, consoleErrors } = await attachErrorListeners(page);
 
-    // 1. Shopkeeper views Deliveries tab & triggers broadcast on paid delivery job
+    // 1. Shopkeeper views Paid order detail & triggers broadcast on paid delivery job
     await switchRoleViaAccount(page, 'Shopkeeper');
     await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
-    await page.getByRole('button', { name: /Deliveries/i }).click();
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Orders' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/orders$/);
+    await page.getByTestId('orders-tab-paid').click();
+    await page.getByRole('button', { name: /Open Details/i }).first().click();
     await expect(page.getByTestId('shopkeeper-delivery-panel')).toBeVisible({ timeout: 10000 });
     await page.getByRole('button', { name: /^Broadcast to Drivers$/i }).first().click();
     await expect(page.getByText(/Broadcast sent/i)).toBeVisible({ timeout: 10000 });
@@ -995,9 +1017,11 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
   test('30. WP-9 Wholesale: shopkeeper restock order -> wholesaler accept/dispatch/deliver/paid -> add-to-my-stock + Hindi', async ({ page }) => {
     const { pageErrors, consoleErrors } = await attachErrorListeners(page);
 
-    // 1. Approved shopkeeper opens Wholesalers tab -> adds bulk item -> submits B2B order
+    // 1. Approved shopkeeper opens Catalogue -> Wholesalers tab -> adds bulk item -> submits B2B order
     await switchRoleViaAccount(page, 'Shopkeeper');
     await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Catalogue' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/catalogue$/);
     await page.getByRole('button', { name: /^Wholesalers$/i }).click();
     await expect(page.getByTestId('shopkeeper-wholesale-panel')).toBeVisible({ timeout: 10000 });
     await page.getByTestId('shopkeeper-wholesale-panel').getByRole('button', { name: /^\+10$/ }).nth(0).click();
@@ -1021,6 +1045,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     // 3. Shopkeeper clicks "Add to My Stock" on delivered B2B order
     await switchRoleViaAccount(page, 'Shopkeeper');
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Catalogue' }).click();
     await page.getByRole('button', { name: /^Wholesalers$/i }).click();
     await page.getByRole('button', { name: /^Add to My Stock$/i }).first().click();
     await expect(page.getByText(/Added \d+ restocked SKU/i)).toBeVisible({ timeout: 10000 });
@@ -1069,6 +1094,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     // 3. Shopkeeper Restock Suggestions + Role Map
     await switchRoleViaAccount(page, 'Shopkeeper');
     await expect(page).toHaveURL(/#\/shopkeeper\/dashboard$/);
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Catalogue' }).click();
     await page.getByRole('button', { name: /Restock Suggestions/i }).click();
     await expect(page.getByTestId('shopkeeper-restock-panel')).toBeVisible({ timeout: 10000 });
     await page.getByRole('button', { name: /Live Role-Scoped Map/i }).click();

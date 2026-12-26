@@ -240,3 +240,11 @@
 ### D-CR1-P3.2: Provisional Customer Tax vs Shopkeeper Verify-Time HSN Lock
 - **Decision**: Removed the customer-facing `cart.hsnUnconfirmedBlock` warning and allowed `allowUnconfirmedHsn: true` on `previewBill`, `createCustomerDraft`, and customer `updateBillLines` so customers compute provisional GST without friction, while enforcing `hsn_conf = 1` + non-empty `hsn_code` when the shopkeeper transitions a GST bill to `verified` (as well as on walk-in/payment).
 - **Why**: Never blocks customers on merchant catalog housekeeping while still guaranteeing no unconfirmed-HSN GST invoice can be verified or paid.
+
+---
+
+## CR1-P4: Shopkeeper Analytics Dashboard, Orders, Order Detail, Bill History & 3-Step Create Bill Wizard Decisions
+
+### D-CR1-P4.1: Dedicated 5-Tab Shopkeeper Navigation & Portable Server Analytics
+- **Decision**: Split the monolithic `ShopkeeperDashboardPage` into 6 focused routes (`ShopkeeperAnalyticsDashboard`, `ShopkeeperOrdersPage`, `ShopkeeperOrderDetailPage`, `ShopkeeperBillHistoryPage`, `ShopkeeperCreateBillWizard`, `ShopkeeperCataloguePage`) behind the 5-tab shopkeeper bottom nav (`Dashboard | Orders | Create bill | Catalogue | Store`), backed by `GET /api/shop/analytics?range=today|7d|30d` (computed in portable TypeScript over UTC rows) and audited `GET /api/shop/bills/export` CSV download.
+- **Why**: Keeps every page under 300 lines, gives shopkeepers dedicated order-state queues, immutable post-payment detail views, and a guided 3-step Cash/UPI POS wizard without mixing analytics with order triage.

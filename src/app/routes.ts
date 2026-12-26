@@ -53,6 +53,12 @@ export function pathToPage(pathname: string): string {
   if (pathname === '/customer/nearby' || pathname === '/shopkeeper/catalogue' || pathname === '/wholesaler/catalogue') {
     return 'Nearby shops';
   }
+  if (pathname === '/shopkeeper/orders' || pathname.startsWith('/shopkeeper/orders/')) {
+    return 'ShopOrders';
+  }
+  if (pathname === '/shopkeeper/create-bill') {
+    return 'CreateBill';
+  }
   if (pathname.endsWith('/search')) return 'Search';
   if (pathname === '/customer/smart-cart') return 'Smart Cart AI';
   if (pathname === '/customer/cart') return 'Cart';
@@ -82,6 +88,8 @@ export function pageToPath(role: CanonicalRole, page: string): string {
 
   if (role === 'shopkeeper') {
     if (page === 'Account') return '/shopkeeper/account';
+    if (page === 'ShopOrders') return '/shopkeeper/orders';
+    if (page === 'CreateBill') return '/shopkeeper/create-bill';
     if (page === 'Nearby shops') return '/shopkeeper/catalogue';
     if (page === 'Search') return '/shopkeeper/search';
     return '/shopkeeper/dashboard';

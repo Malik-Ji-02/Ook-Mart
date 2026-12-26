@@ -18,7 +18,12 @@ const DriverDispatchPage = lazy(() => import('../roles/driver/pages/DriverDispat
 const DriverEarningsPage = lazy(() => import('../roles/driver/pages/DriverEarningsPage').then((m) => ({ default: m.DriverEarningsPage })));
 const DriverProfilePage = lazy(() => import('../roles/driver/pages/DriverProfilePage').then((m) => ({ default: m.DriverProfilePage })));
 const DriverRoutePage = lazy(() => import('../roles/driver/pages/DriverRoutePage').then((m) => ({ default: m.DriverRoutePage })));
-const ShopkeeperDashboardPage = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperDashboardPage').then((m) => ({ default: m.ShopkeeperDashboardPage })));
+const ShopkeeperAnalyticsDashboard = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperAnalyticsDashboard').then((m) => ({ default: m.ShopkeeperAnalyticsDashboard })));
+const ShopkeeperOrdersPage = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperOrdersPage').then((m) => ({ default: m.ShopkeeperOrdersPage })));
+const ShopkeeperOrderDetailPage = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperOrderDetailPage').then((m) => ({ default: m.ShopkeeperOrderDetailPage })));
+const ShopkeeperBillHistoryPage = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperBillHistoryPage').then((m) => ({ default: m.ShopkeeperBillHistoryPage })));
+const ShopkeeperCreateBillWizard = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperCreateBillWizard').then((m) => ({ default: m.ShopkeeperCreateBillWizard })));
+const ShopkeeperCataloguePage = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperCataloguePage').then((m) => ({ default: m.ShopkeeperCataloguePage })));
 const ShopkeeperProfilePage = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperProfilePage').then((m) => ({ default: m.ShopkeeperProfilePage })));
 const WholesalerDashboardPage = lazy(() => import('../roles/wholesaler/pages/WholesalerDashboardPage').then((m) => ({ default: m.WholesalerDashboardPage })));
 const WholesalerProfilePage = lazy(() => import('../roles/wholesaler/pages/WholesalerProfilePage').then((m) => ({ default: m.WholesalerProfilePage })));
@@ -213,10 +218,13 @@ export function MainRoleRoutes() {
       />
 
       {/* Shopkeeper routes */}
-      <Route path="/shopkeeper/dashboard" element={wrapShopkeeper(<ShopkeeperDashboardPage />)} />
-      <Route path="/shopkeeper/orders" element={wrapShopkeeper(<ShopkeeperDashboardPage />)} />
-      <Route path="/shopkeeper/catalogue" element={wrapShopkeeper(<ShopkeeperDashboardPage />)} />
-      <Route path="/shopkeeper/search" element={wrapShopkeeper(<ShopkeeperDashboardPage />)} />
+      <Route path="/shopkeeper/dashboard" element={wrapShopkeeper(<ShopkeeperAnalyticsDashboard />)} />
+      <Route path="/shopkeeper/orders" element={wrapShopkeeper(<ShopkeeperOrdersPage />)} />
+      <Route path="/shopkeeper/orders/history" element={wrapShopkeeper(<ShopkeeperBillHistoryPage />)} />
+      <Route path="/shopkeeper/orders/:billId" element={wrapShopkeeper(<ShopkeeperOrderDetailPage />)} />
+      <Route path="/shopkeeper/create-bill" element={wrapShopkeeper(<ShopkeeperCreateBillWizard />)} />
+      <Route path="/shopkeeper/catalogue" element={wrapShopkeeper(<ShopkeeperCataloguePage />)} />
+      <Route path="/shopkeeper/search" element={wrapShopkeeper(<ShopkeeperCataloguePage />)} />
       <Route path="/shopkeeper/account" element={wrapShopkeeper(<ShopkeeperProfilePage />)} />
 
       {/* Driver routes */}

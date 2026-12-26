@@ -16,9 +16,9 @@
 | **4** | **P3** | Customer Profile: move Grocery Planner to Smart Cart, vertical full-width account routes, persistent profile icon, Help & Complaints across roles + Admin inbox | Done (`cr1-p3`) | `cr1-p3` |
 | **5** | **P3** | Remove floating `"Your local shopping assistant"` FAB button, modal, dead code & i18n keys | Done (`cr1-p3`) | `cr1-p3` |
 | **6** | **P3** | Remove customer-facing `"Awaiting merchant HSN confirmation"` warning; provisional tax calc + shopkeeper verify-time HSN lock | Done (`cr1-p3`) | `cr1-p3` |
-| **7** | **P4** | Split Shopkeeper Dashboard (analytics only) & Orders (5-state tabs, live SSE badge, edit rules) | Pending | — |
-| **8** | **P4** | Shopkeeper bottom navigation (`Dashboard \| Orders \| Create bill \| Catalogue \| Store`), Order detail (`/shopkeeper/orders/:id`) | Pending | — |
-| **9** | **P4** | Shopkeeper Bill History (`/shopkeeper/orders/history`, CSV export) & 3-step Create Bill wizard (QR, Mobile, Raw bill; Cash w/ change & Online QR) | Pending | — |
+| **7** | **P4** | Split Shopkeeper Dashboard (analytics only) & Orders (5-state tabs, live SSE badge, edit rules) | Done (`cr1-p4`) | `cr1-p4` |
+| **8** | **P4** | Shopkeeper bottom navigation (`Dashboard \| Orders \| Create bill \| Catalogue \| Store`), Order detail (`/shopkeeper/orders/:id`) | Done (`cr1-p4`) | `cr1-p4` |
+| **9** | **P4** | Shopkeeper Bill History (`/shopkeeper/orders/history`, CSV export) & 3-step Create Bill wizard (QR, Mobile, Raw bill; Cash w/ change & Online QR) | Done (`cr1-p4`) | `cr1-p4` |
 | **10** | **P5** | Catalogue & Services (`Products \| Services` tabs, `sells_products`/`offers_services`, ~20 `service_category` rows, `shop_profession`, `shop_service`, customer Services & Request Service) | Pending | — |
 | **11** | **P6** | Profiles & Map (view/edit forms, reusable Leaflet pin picker w/ 3/day audit, single source of truth fields for Customer, Shopkeeper, Driver, Wholesaler, Admin override) | Pending | — |
 

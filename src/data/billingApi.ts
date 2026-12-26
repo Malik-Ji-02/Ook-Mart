@@ -1,4 +1,4 @@
-import { apiJson } from '../app/authClient';
+import { apiJson, getAccessToken } from '../app/authClient';
 
 export type BillState =
   | 'draft'
@@ -290,4 +290,42 @@ export async function createAddressApi(payload: { label?: string; addrLine: stri
 
 export async function deleteAddressApi(addressId: string): Promise<void> {
   await apiJson(`/api/me/addresses/${encodeURIComponent(addressId)}`, { method: 'DELETE' });
+}
+
+export interface ShopAnalyticsDto {
+  range: 'today' | '7d' | '30d';
+  paidSalesPaise: number;
+  billCount: number;
+  avgBillPaise: number;
+  pendingCount: number;
+  lowStockCount: number;
+  totalSkus: number;
+  dailySeries: Array<{ date: string; salesPaise: number; billsCount: number }>;
+  topItems: Array<{ nameSnapshot: string; qty: number; revenuePaise: number }>;
+}
+
+export async function fetchShopAnalyticsApi(range: 'today' | '7d' | '30d' = '7d'): Promise<ShopAnalyticsDto> {
+  const res = await apiJson<{ analytics: ShopAnalyticsDto }>(`/api/shop/analytics?range=${encodeURIComponent(range)}`);
+  return res.analytics;
+}
+
+export async function exportShopBillsCsvApi(params?: {
+  state?: string;
+  cat?: string;
+  fromUtc?: string;
+  toUtc?: string;
+}): Promise<string> {
+  const qs = new URLSearchParams();
+  if (params?.state) qs.set('state', params.state);
+  if (params?.cat) qs.set('cat', params.cat);
+  if (params?.fromUtc) qs.set('fromUtc', params.fromUtc);
+  if (params?.toUtc) qs.set('toUtc', params.toUtc);
+  const token = getAccessToken();
+  const res = await fetch(`/api/shop/bills/export${qs.toString() ? `?${qs}` : ''}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    throw new Error('Failed to export bills CSV');
+  }
+  return res.text();
 }
