@@ -3,6 +3,7 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import cors from 'cors';
 import helmet from 'helmet';
 import type { Knex } from 'knex';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertProdSafeStartup, validateEnvFlags } from './config/envGuard.js';
@@ -11,6 +12,7 @@ import { createAuthMiddleware, sendApiError } from './middleware/auth.js';
 import { ConsoleErrorReporter, type IErrorReporter } from './services/errorReporter.js';
 import { logStructured } from './services/logger.js';
 import { createAdminRouter } from './routes/admin.js';
+import { createAdminConsoleRouter } from './routes/adminConsole.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createAddressesRouter } from './routes/addresses.js';
 import { createBillsRouter } from './routes/bills.js';
@@ -240,6 +242,7 @@ export function createApp(options: CreateAppOptions = {}) {
     app.use('/api', createWholesaleRouter(knexDb, wholesaleBuyerService, wholesaleOwnerService, authMw));
     app.use('/api', createIntelligenceRouter(smartCartService, forecastService, householdListService, roleMapService, authMw));
     app.use('/api', createAdminRouter(adminService, adminActionService, authMw));
+    app.use('/api', createAdminConsoleRouter(knexDb, authMw, env));
     app.use('/api', createRoleScopeRouter(knexDb, authMw));
     app.use('/api', createShopOwnerRouter(shopService, authMw, sseHub, suggestionProvider));
     app.use('/api', createCustomerTiersRouter(shopService, authMw));
@@ -251,6 +254,32 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use('/api', (_req: Request, res: Response) => {
     sendApiError(res, 404, 'NOT_FOUND', 'Endpoint not found.');
   });
+
+  if (currentEnv === 'production') {
+    const distDir = path.resolve(process.cwd(), 'dist');
+    const mainHtml = path.join(distDir, 'index.html');
+    const adminHtml = path.join(distDir, 'admin', 'index.html');
+    if (fs.existsSync(mainHtml)) {
+      app.use(express.static(distDir));
+      app.get('/admin', (_req: Request, res: Response) => {
+        if (fs.existsSync(adminHtml)) {
+          res.sendFile(adminHtml);
+          return;
+        }
+        res.status(404).send('Admin dashboard disabled in this build.');
+      });
+      app.get('/admin/*splat', (_req: Request, res: Response) => {
+        if (fs.existsSync(adminHtml)) {
+          res.sendFile(adminHtml);
+          return;
+        }
+        res.status(404).send('Admin dashboard disabled in this build.');
+      });
+      app.get('/*splat', (_req: Request, res: Response) => {
+        res.sendFile(mainHtml);
+      });
+    }
+  }
 
   app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof Error && err.message.startsWith('Origin not allowed by CORS')) {

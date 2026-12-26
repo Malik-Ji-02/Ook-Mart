@@ -127,7 +127,8 @@ export class PasswordAuthService {
     const storedHash = cred ? mapOptionalString(pickCol(cred, 'pw_hash')) : null;
     const lockedIso = cred ? mapOptionalUtcIso(pickCol(cred, 'locked_until_utc')) : null;
 
-    if (!user || !user.isActive || !cred || !storedHash) {
+    const mustSetPw = cred ? Number(pickCol(cred, 'must_set_pw') ?? 0) === 1 : false;
+    if (!user || !user.isActive || !cred || !storedHash || mustSetPw) {
       await verifyDummyPassword(password, this.env.PASSWORD_PEPPER);
       throw new AuthError(401, 'INVALID_CREDENTIALS', 'Incorrect phone number or password.');
     }
@@ -140,11 +141,13 @@ export class PasswordAuthService {
 
     const verified = await verifyPassword(password, storedHash, this.env.PASSWORD_PEPPER);
     if (!verified.ok) {
+      const roles = (await this.users.listRoles(user.id)).filter((r) => r.isActive).map((r) => r.roleCode);
+      const maxFails = roles.includes('admin') ? 3 : 5;
       const prevFails = mapNumber(pickCol(cred, 'failed_count'), 'failed_count', { isInteger: true });
       const nextFails = prevFails + 1;
       const updatePatch: Record<string, unknown> = { failed_count: nextFails };
-      if (nextFails >= 5 && nextFails % 5 === 0) {
-        const tier = Math.floor(nextFails / 5) - 1;
+      if (nextFails >= maxFails && nextFails % maxFails === 0) {
+        const tier = Math.floor(nextFails / maxFails) - 1;
         const lockMinutes = Math.min(60, 15 * Math.pow(2, tier));
         updatePatch.locked_until_utc = new Date(Date.now() + lockMinutes * 60 * 1000);
       }

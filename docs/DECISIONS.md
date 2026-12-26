@@ -216,3 +216,15 @@
 ### D-CR1-P1.2: Single-Use Purpose-Bound OTP Proofs & Zero-Enumeration Password Auth
 - **Decision**: Separated `otp_challenge.purpose` (`'signup' | 'reset'`) with a single-use `proof_token` (`15`-minute TTL) so OTP verification never creates a session directly and a `reset` proof cannot `signup` (or vice versa). `POST /api/auth/login` runs dummy `scrypt` verification when a phone is missing and always returns `401 "Incorrect phone number or password."` with `5`-failure exponential lockout (`15m -> 30m -> 60m`) + per-IP limit; `POST /api/auth/otp/request` for `purpose='reset'` skips `sendOtp()` on unknown phones while returning the same `200` shape.
 - **Why**: Eliminates user enumeration across login, signup, and password reset while keeping legacy non-seed accounts recoverable via Forgot Password.
+
+---
+
+## CR1-P2: Dedicated Admin Web Dashboard Decisions
+
+### D-CR1-P2.1: Multi-Page Vite Entry (`/admin/`) & Native Build Exclusion (`build:native`)
+- **Decision**: Built the Admin Console as a separate Vite entry (`admin/index.html` -> `src/admin/main.tsx`) with `VITE_EXCLUDE_ADMIN=true` (`npm run build:native`) omitting `/admin/` from `dist/` for Capacitor Android/iOS builds, while `server/index.ts` serves `dist/admin/index.html` at `/admin/*` in production.
+- **Why**: Keeps admin UI, tables, and management bundles completely out of native customer/shopkeeper/driver mobile binaries while serving `/admin/` on the same API origin in web production.
+
+### D-CR1-P2.2: Admin Session Hardening, Reauth Gate & Portable Analytics
+- **Decision**: Admin login locks after `3` consecutive failed password attempts (vs `5` for non-admin), caps admin refresh lifetime at `8h` with `30m` idle timeout (`ADMIN_IDLE_TIMEOUT`), requires recent `POST /api/auth/reauth` (`5m` window) plus a `3–240` char reason for destructive actions (user suspend/force-reset/deactivate, non-paid bill cancel, delivery fail/cancel, platform settings), and computes 14-day analytics/charts in portable TypeScript over UTC rows instead of Postgres `generate_series` / `date_trunc`.
+- **Why**: Preserves 100% Oracle/PostgreSQL portability and enforces defence-in-depth for privileged operator actions.

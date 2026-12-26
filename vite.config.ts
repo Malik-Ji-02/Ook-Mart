@@ -20,11 +20,21 @@ export default defineConfig(({ mode }) => {
   const emitSourcemaps = mode === 'development'
   const apiProxyTarget = process.env.VITE_API_PROXY_TARGET || `http://127.0.0.1:${process.env.API_PORT || '8444'}`
 
+  const rollupInput: Record<string, string> = {
+    main: path.resolve(__dirname, 'index.html'),
+  }
+  if (process.env.VITE_EXCLUDE_ADMIN !== 'true') {
+    rollupInput.admin = path.resolve(__dirname, 'admin/index.html')
+  }
+
   return {
     base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
     build: {
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
+      rollupOptions: {
+        input: rollupInput,
+      },
     },
     plugins: [
       react(),

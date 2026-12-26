@@ -1135,4 +1135,30 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });
+
+  test('34. CR1-P2 Dedicated Admin Web Dashboard (/admin/): non-admin blocked, admin login, overview charts & modules', async ({ page }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+
+    await page.goto('/admin/');
+    await expect(page.getByTestId('admin-login-page')).toBeVisible();
+
+    // Non-admin customer blocked from entering /admin/
+    await page.locator('#admin-phone-input').fill('+919000000011');
+    await page.locator('#admin-password-input').fill(seedPwFor('app_user:customer-1'));
+    await page.getByTestId('admin-login-submit').click();
+    await expect(page.getByRole('alert')).toContainText(/admin role/i);
+
+    // Real admin login succeeds & loads Overview + all sidebar sections
+    await page.locator('#admin-phone-input').fill('+919000000001');
+    await page.locator('#admin-password-input').fill(seedPwFor('app_user:admin-1'));
+    await page.getByTestId('admin-login-submit').click();
+    await expect(page.getByTestId('admin-console-shell')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('admin-overview-section')).toBeVisible({ timeout: 10000 });
+
+    for (const sec of ['users', 'shops', 'drivers', 'bills', 'deliveries', 'catalog', 'wholesale', 'tickets', 'audit', 'enrichment', 'settings']) {
+      await page.getByTestId(`admin-nav-${sec}`).click();
+    }
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
 });

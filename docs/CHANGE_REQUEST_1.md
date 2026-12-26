@@ -10,7 +10,7 @@
 
 | Item | Package | Summary | Status | Commit / Tag |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **P2** | Dedicated Admin Web Dashboard (`/admin/`, separate Vite entry, excluded from native bundle, 12 modules) | Pending | — |
+| **1** | **P2** | Dedicated Admin Web Dashboard (`/admin/`, separate Vite entry, excluded from native bundle, 12 modules) | Done (`cr1-p2`) | `cr1-p2` |
 | **2** | **P1** | Password Login, Signup/Reset OTP proofs, Policy, Lockout, Derived Seed Credentials, Remove Dev/Quick Login & Switch-Account | Done (`cr1-p1`) | `cr1-p1` |
 | **3** | **P3** | Customer Delivery vs Visit Store vs Services segmented control, `isDeliverable`, per-shop delivery radius & sorting | Pending | — |
 | **4** | **P3** | Customer Profile: move Grocery Planner to Smart Cart, vertical full-width account routes, persistent profile icon, Help & Complaints across roles + Admin inbox | Pending | — |

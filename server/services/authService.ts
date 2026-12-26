@@ -62,13 +62,14 @@ export class AuthService {
     );
   }
 
-  private accessTtlSec(): number {
+  private accessTtlSec(role?: CanonicalRoleCode): number {
     const n = Number(this.env.ACCESS_TOKEN_TTL_SEC);
-    return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 900;
+    const base = Number.isFinite(n) && n >= 1 ? Math.floor(n) : 900;
+    return role === 'admin' ? Math.min(base, 1800) : base;
   }
 
-  private refreshTtlMs(): number {
-    return 30 * 24 * 60 * 60 * 1000;
+  private refreshTtlMs(role?: CanonicalRoleCode): number {
+    return role === 'admin' ? 8 * 60 * 60 * 1000 : 30 * 24 * 60 * 60 * 1000;
   }
 
   requestOtp(rawPhone: unknown, clientIp: string, purpose: unknown = 'signup') {
@@ -142,6 +143,18 @@ export class AuthService {
       const roles = (await this.users.listRoles(user.id, trx)).filter((r) => r.isActive).map((r) => r.roleCode);
       const activeRole = preferredRole && roles.includes(preferredRole) ? preferredRole : roles[0] ?? 'customer';
 
+      const createdIso = parseDbTimestampToUtcIso(pickCol(row, 'created_utc'));
+      if (activeRole === 'admin' && Date.now() - Date.parse(createdIso) > 30 * 60 * 1000) {
+        await trx('auth_refresh_token')
+          .where({ family_id: familyId })
+          .whereNull('revoked_utc')
+          .update({ revoked_utc: new Date() });
+        return {
+          kind: 'error' as const,
+          err: new AuthError(401, 'ADMIN_IDLE_TIMEOUT', 'Admin session timed out after 30 minutes of inactivity. Please log in again.'),
+        };
+      }
+
       const newRefresh = generateOpaqueRefreshToken();
       const newTokenId = newUuid();
       const now = new Date();
@@ -155,13 +168,13 @@ export class AuthService {
         user_id: user.id,
         token_hash: hmacSha256Hex(newRefresh, resolveOtpHmacSecret(this.env)),
         family_id: familyId,
-        expires_utc: new Date(now.getTime() + this.refreshTtlMs()),
+        expires_utc: new Date(now.getTime() + this.refreshTtlMs(activeRole)),
         revoked_utc: null,
         replaced_by: null,
         created_utc: now,
       });
 
-      const expiresInSec = this.accessTtlSec();
+      const expiresInSec = this.accessTtlSec(activeRole);
       const accessToken = signAccessJwt(
         { sub: user.id, activeRole, roles },
         resolveJwtSecret(this.env),
@@ -196,7 +209,7 @@ export class AuthService {
     if (!roles.includes(targetRole)) {
       throw new AuthError(403, 'ROLE_NOT_HELD', `Account does not hold role "${targetRole}".`);
     }
-    const expiresInSec = this.accessTtlSec();
+    const expiresInSec = this.accessTtlSec(targetRole);
     const accessToken = signAccessJwt(
       { sub: userId, activeRole: targetRole, roles },
       resolveJwtSecret(this.env),
@@ -308,13 +321,13 @@ export class AuthService {
       user_id: user.id,
       token_hash: hmacSha256Hex(refreshToken, resolveOtpHmacSecret(this.env)),
       family_id: familyId,
-      expires_utc: new Date(now.getTime() + this.refreshTtlMs()),
+      expires_utc: new Date(now.getTime() + this.refreshTtlMs(activeRole)),
       revoked_utc: null,
       replaced_by: null,
       created_utc: now,
     });
 
-    const expiresInSec = this.accessTtlSec();
+    const expiresInSec = this.accessTtlSec(activeRole);
     const accessToken = signAccessJwt(
       { sub: user.id, activeRole, roles },
       resolveJwtSecret(this.env),
