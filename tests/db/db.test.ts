@@ -39,7 +39,7 @@ test('1. Migrations run cleanly up -> down -> up again on ookmart_test', async (
 
   const [upBatch, upLog] = await db.migrate.latest();
   assert.ok(upBatch >= 1);
-  assert.equal(upLog.length, 17, `Expected 17 domain migrations re-applied cleanly, got ${upLog.length}`);
+  assert.equal(upLog.length, 18, `Expected 18 domain migrations re-applied cleanly, got ${upLog.length}`);
 
   // Confirm Knex migration tables exist and no custom schema_migr table exists
   const hasKnexMigr = await db.schema.hasTable('knex_migrations');

@@ -96,6 +96,8 @@ test('1. Route auth coverage: every route outside explicit allowlist requires re
     'GET /api/products',
     'GET /api/public/catalog/lookup',
     'GET /api/public/catalog/:catItemId',
+    'GET /api/public/service-categories',
+    'GET /api/public/services',
     'POST /api/auth/otp/request',
     'POST /api/auth/otp/verify',
     'POST /api/auth/signup',

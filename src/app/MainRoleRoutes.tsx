@@ -14,6 +14,7 @@ const CustomerProfileView = lazy(() => import('../roles/customer/pages/CustomerP
 const HouseholdPlannerView = lazy(() => import('../roles/customer/pages/HouseholdPlannerView'));
 const OrderHistoryView = lazy(() => import('../roles/customer/pages/OrderHistoryView'));
 const SmartAiBasket = lazy(() => import('../roles/customer/pages/SmartAiBasket'));
+const CustomerServicesPage = lazy(() => import('../roles/customer/pages/CustomerServicesPage').then((m) => ({ default: m.CustomerServicesPage })));
 const DriverDispatchPage = lazy(() => import('../roles/driver/pages/DriverDispatchPage').then((m) => ({ default: m.DriverDispatchPage })));
 const DriverEarningsPage = lazy(() => import('../roles/driver/pages/DriverEarningsPage').then((m) => ({ default: m.DriverEarningsPage })));
 const DriverProfilePage = lazy(() => import('../roles/driver/pages/DriverProfilePage').then((m) => ({ default: m.DriverProfilePage })));
@@ -158,13 +159,7 @@ export function MainRoleRoutes() {
       />
       <Route
         path="/customer/services"
-        element={
-          <div style={{ padding: '24px', background: '#fff', border: '1.5px solid #dce5cf', borderRadius: '14px' }} data-testid="customer-services-placeholder">
-            <h1>Neighbourhood Services</h1>
-            <p>Local home & repair services directory arrives in the next update.</p>
-            <button type="button" className="outline" onClick={() => go('Discover')}>← Back to Home</button>
-          </div>
-        }
+        element={<CustomerServicesPage />}
       />
       <Route
         path="/customer/orders"

@@ -1193,4 +1193,30 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });
+
+  test('35. CR1-P5 Neighbourhood Services: customer browses 20 categories & requests service, shopkeeper manages Services tab', async ({ page }) => {
+    const { pageErrors, consoleErrors } = await attachErrorListeners(page);
+
+    await switchRoleViaAccount(page, 'Customer');
+    await expect(page).toHaveURL(/#\/customer\/discover$/);
+    await page.getByTestId('discover-services-btn').click();
+    await expect(page).toHaveURL(/#\/customer\/services$/);
+    await expect(page.getByTestId('customer-services-page')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText(/All Categories \(20\)/i)).toBeVisible({ timeout: 10000 });
+
+    const reqBtn = page.locator('[data-testid^="request-service-btn-"]').first();
+    await expect(reqBtn).toBeVisible({ timeout: 10000 });
+    await reqBtn.click();
+    await page.getByPlaceholder(/Service address/i).fill('Sector 11, Panipat');
+    await page.getByTestId('submit-service-request').click();
+    await expect(page.locator('.toast')).toContainText(/Service request sent/i);
+
+    await switchRoleViaAccount(page, 'Shopkeeper');
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Catalogue' }).click();
+    await expect(page).toHaveURL(/#\/shopkeeper\/catalogue$/);
+    await page.getByTestId('shopkeeper-services-tab-btn').click();
+    await expect(page.getByTestId('shopkeeper-services-tab')).toBeVisible({ timeout: 10000 });
+
+    await assertCleanErrors(pageErrors, consoleErrors);
+  });
 });

@@ -8,12 +8,13 @@ import { ProductCardsGrid } from '../../../shared/ProductCardsGrid';
 import { RoleMapView } from '../../../shared/RoleMapView';
 import { SectionHeading } from '../../../shared/SectionHeading';
 import { ShopkeeperRestockPanel } from '../components/ShopkeeperRestockPanel';
+import { ShopkeeperServicesTab } from '../components/ShopkeeperServicesTab';
 import { ShopkeeperWholesalePanel } from '../components/ShopkeeperWholesalePanel';
 
 export function ShopkeeperCataloguePage() {
   const { setModal, realtimeTick, isAuthenticated, notify } = useAppContext();
   const { t } = useI18n();
-  const [tab, setTab] = useState<'inventory' | 'restock' | 'wholesale' | 'map'>('inventory');
+  const [tab, setTab] = useState<'inventory' | 'services' | 'restock' | 'wholesale' | 'map'>('inventory');
   const [shop, setShop] = useState<{ gstinCode?: string | null; isSusp?: boolean } | null>(null);
   const [wsPrefill, setWsPrefill] = useState<{ wsShopId: string; invItemId: string; qty: number } | null>(null);
 
@@ -46,7 +47,10 @@ export function ShopkeeperCataloguePage() {
 
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
         <button type="button" className={tab === 'inventory' ? 'primary' : 'outline'} onClick={() => setTab('inventory')}>
-          {t('nav.catalogue')}
+          {t('services.productsTab')}
+        </button>
+        <button type="button" className={tab === 'services' ? 'primary' : 'outline'} onClick={() => setTab('services')} data-testid="shopkeeper-services-tab-btn">
+          {t('discover.modeServices')}
         </button>
         {shop && !shop.isSusp && (
           <>
@@ -69,6 +73,8 @@ export function ShopkeeperCataloguePage() {
           <ProductCardsGrid />
         </>
       )}
+
+      {tab === 'services' && <ShopkeeperServicesTab />}
 
       {tab === 'restock' && (
         <ShopkeeperRestockPanel

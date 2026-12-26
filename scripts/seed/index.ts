@@ -4,6 +4,7 @@ import { seedBillsAndDeliveries } from './seedBillsAndDeliveries.js';
 import { seedCredentialsAndWriteFile } from './seedCredentials.js';
 import { seedDriversAndCatalog } from './seedDriversAndCatalog.js';
 import { seedUsersAndShops } from './seedShops.js';
+import { seedServices } from './seedServices.js';
 import { readSeedGeoCenter, type SeedEntitiesContext } from './seedTypes.js';
 import { seedWholesaleOrders } from './seedWholesale.js';
 
@@ -28,6 +29,7 @@ export async function seedAll(
     const fullCtx: SeedEntitiesContext = { ...shopsCtx, ...invCtx };
     await seedBillsAndDeliveries(trx, fullCtx);
     await seedWholesaleOrders(trx, fullCtx);
+    await seedServices(trx, fullCtx);
     await seedCredentialsAndWriteFile(trx, env);
     return fullCtx;
   });
