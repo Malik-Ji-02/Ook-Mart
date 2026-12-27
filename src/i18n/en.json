@@ -958,5 +958,10 @@
   "wsOrders.historyBtn": "Bill History & CSV",
   "wsOrders.buyerStats": "{{orders}} orders · {{unpaid}} unpaid",
   "wsOrders.deliveryLockedNote": "Delivery orders cannot be edited after submission; only pickup or counter bills can be adjusted.",
-  "wsOrders.saveLinesBtn": "Save Adjusted Quantities"
+  "wsOrders.saveLinesBtn": "Save Adjusted Quantities",
+  "shopkeeper.businessQrTitle": "My Business QR",
+  "shopkeeper.businessQrSub": "Show this QR to wholesalers for instant B2B counter billing.",
+  "wsBill.heading": "Create Wholesale Bill",
+  "wsBill.lookupBtn": "Lookup Buyer",
+  "wsBill.createBtn": "Create Bill"
 }

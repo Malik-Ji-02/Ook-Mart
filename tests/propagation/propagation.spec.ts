@@ -147,4 +147,22 @@ test.describe('CR2 Cross-Profile Propagation (2+ Browser Contexts)', () => {
 
     await ws.context.close();
   });
+
+  test('P5: Shopkeeper Business QR renders & Wholesaler Create Bill creates counter bill', async ({ browser }) => {
+    const shop = await loginRealContext(browser, '+919000000031', 'app_user:retail-owner-1', 'shopkeeper');
+    await shop.page.goto('/#/shopkeeper/account');
+    await expect(shop.page.getByTestId('shopkeeper-business-qr-card')).toBeVisible({ timeout: 10000 });
+    await shop.context.close();
+
+    const ws = await loginRealContext(browser, '+919000000041', 'app_user:ws-owner-1', 'wholesaler');
+    await ws.page.goto('/#/wholesaler/create-bill');
+    await expect(ws.page.getByTestId('wholesaler-create-bill-page')).toBeVisible({ timeout: 10000 });
+    await ws.page.getByTestId('ws-buyer-lookup-input').fill('+919000000031');
+    await ws.page.getByTestId('ws-buyer-lookup-btn').click();
+    await expect(ws.page.getByTestId('ws-buyer-matched')).toBeVisible({ timeout: 5000 });
+    await ws.page.locator('[data-testid^="ws-bill-qty-"]').first().fill('1');
+    await ws.page.getByTestId('ws-create-bill-submit').click();
+    await expect(ws.page.getByTestId('wholesaler-order-detail-page')).toBeVisible({ timeout: 10000 });
+    await ws.context.close();
+  });
 });

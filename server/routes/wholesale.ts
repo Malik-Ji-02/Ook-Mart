@@ -276,5 +276,35 @@ export function createWholesaleRouter(
     }
   });
 
+  router.post('/wholesale/buyer-lookup', auth.requireAuth, requireApprovedWholesaler, async (req: WholesaleReq, res) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const data = await ownerSvc.lookupBuyerByQrOrPhone(req.approvedWholesaleShopId!, {
+        qrToken: typeof body.qrToken === 'string' ? body.qrToken : undefined,
+        phone: typeof body.phone === 'string' ? body.phone : undefined,
+      });
+      res.json({ success: true, data });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  router.post('/wholesale/me/counter-bills', auth.requireAuth, requireApprovedWholesaler, async (req: WholesaleReq, res) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const data = await ownerSvc.createCounterOrRawBill(req.approvedWholesaleShopId!, req.auth!.userId, {
+        buyerShopId: typeof body.buyerShopId === 'string' ? body.buyerShopId : null,
+        rawBuyerName: typeof body.rawBuyerName === 'string' ? body.rawBuyerName : null,
+        rawBuyerPhone: typeof body.rawBuyerPhone === 'string' ? body.rawBuyerPhone : null,
+        orderKind: body.orderKind === 'raw' ? 'raw' : 'counter',
+        paymentMethod: body.paymentMethod === 'upi' || body.paymentMethod === 'pay_later' ? body.paymentMethod : 'cash',
+        items: Array.isArray(body.items) ? body.items : [],
+      });
+      res.status(201).json({ success: true, data });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
   return router;
 }

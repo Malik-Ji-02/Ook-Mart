@@ -252,6 +252,7 @@ export class WholesaleBuyerService {
       .join('shop_store as ws', 'w.ws_shop_id', 'ws.id')
       .select('w.*', 'ws.store_name as ws_name', 'ws.gstin_code as ws_gstin', 'ws.state_code as ws_state_code')
       .where('w.buyer_shop_id', buyerShopId)
+      .andWhereNot('w.order_kind', 'raw')
       .orderBy('w.created_utc', 'desc');
 
     return attachLinesToWholesaleOrders(this.db, orders);

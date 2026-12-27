@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getAccessToken } from '../../../app/authClient';
+import QRCode from 'qrcode';
+import { fetchQrTokenApi, getAccessToken } from '../../../app/authClient';
 import { useAppContext } from '../../../app/AppContext';
 import { listShopBillsApi } from '../../../data/billingApi';
 import { fetchShopInventoryApi, fetchShopMeApi } from '../../../data/shopDatabase';
@@ -18,6 +19,8 @@ export function ShopkeeperProfilePage() {
   const [todaySalesPaise, setTodaySalesPaise] = useState(0);
   const [activeCartCount, setActiveCartCount] = useState(0);
   const [skuCount, setSkuCount] = useState(0);
+  const [bizQrUrl, setBizQrUrl] = useState<string | null>(null);
+  const [bizQrCode, setBizQrCode] = useState<string | null>(null);
 
   useEffect(() => {
     if (!getAccessToken()) return;
@@ -39,6 +42,15 @@ export function ShopkeeperProfilePage() {
           .reduce((acc, b) => acc + b.totalPaise, 0);
         setActiveCartCount(active);
         setTodaySalesPaise(paidSum);
+      })
+      .catch(() => {});
+    fetchQrTokenApi()
+      .then(async (q) => {
+        if (cancelled || !q.tokenCode) return;
+        const payload = `OOKBIZ:${q.tokenCode}`;
+        setBizQrCode(payload);
+        const url = await QRCode.toDataURL(payload, { width: 180, margin: 1 });
+        if (!cancelled) setBizQrUrl(url);
       })
       .catch(() => {});
     return () => {
@@ -136,6 +148,17 @@ export function ShopkeeperProfilePage() {
           <Icon name="chevron" size={16} />
         </button>
       </div>
+
+      {bizQrUrl && (
+        <div className="card" style={{ margin: '12px 0', display: 'flex', alignItems: 'center', gap: '14px' }} data-testid="shopkeeper-business-qr-card">
+          <img src={bizQrUrl} alt={t('shopkeeper.businessQrTitle')} style={{ width: '96px', height: '96px', borderRadius: '6px' }} />
+          <div>
+            <strong>{t('shopkeeper.businessQrTitle')}</strong>
+            <p style={{ fontSize: '13px', color: '#64748b', margin: '4px 0' }}>{t('shopkeeper.businessQrSub')}</p>
+            <code style={{ fontSize: '11px' }}>{bizQrCode}</code>
+          </div>
+        </div>
+      )}
 
       <StoreProfileEditor />
       <AccountSecurityPanel />

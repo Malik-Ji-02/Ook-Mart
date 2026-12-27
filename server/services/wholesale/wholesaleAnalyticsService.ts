@@ -53,7 +53,7 @@ export class WholesaleAnalyticsService {
     for (const r of validOrders) {
       const tot = mapMoney(pickCol(r, 'total_paise'), 'total_paise');
       const payState = mapOptionalString(pickCol(r, 'pay_state')) || 'unpaid';
-      const buyerId = mapString(pickCol(r, 'buyer_shop_id'), 'buyer_shop_id');
+      const buyerId = mapOptionalString(pickCol(r, 'buyer_shop_id')) || 'walk-in';
       const fulfillMode = mapOptionalString(pickCol(r, 'fulfill_mode')) || 'delivery';
       const orderKind = mapOptionalString(pickCol(r, 'order_kind')) || 'online';
       const dayKey = parseDbTimestampToUtcIso(pickCol(r, 'created_utc')).slice(0, 10);
@@ -114,7 +114,7 @@ export class WholesaleAnalyticsService {
   ) {
     const cleanWsId = assertUuid36(wsShopId, 'wsShopId');
     const q = this.db('ws_order as w')
-      .join('shop_store as bs', 'w.buyer_shop_id', 'bs.id')
+      .leftJoin('shop_store as bs', 'w.buyer_shop_id', 'bs.id')
       .select(
         'w.order_no',
         'w.inv_no',
@@ -127,6 +127,7 @@ export class WholesaleAnalyticsService {
         'w.gst_paise',
         'w.total_paise',
         'w.created_utc',
+        'w.raw_buyer_name',
         'bs.store_name as buyer_name',
       )
       .where('w.ws_shop_id', cleanWsId)
@@ -154,7 +155,7 @@ export class WholesaleAnalyticsService {
     const lines = rows.map((r) => [
       esc(pickCol(r, 'order_no')),
       esc(pickCol(r, 'inv_no') ?? ''),
-      esc(pickCol(r, 'buyer_name')),
+      esc(pickCol(r, 'buyer_name') ?? pickCol(r, 'raw_buyer_name') ?? 'Walk-in Buyer'),
       esc(pickCol(r, 'ws_state')),
       esc(pickCol(r, 'order_kind') ?? 'online'),
       esc(pickCol(r, 'fulfill_mode') ?? 'delivery'),

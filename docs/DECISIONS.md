@@ -300,3 +300,11 @@
 ### D-CR2-P4.1: Split Wholesaler Pages + Pickup/Counter-Only Order Edit Guard (`409`)
 - **Decision**: Added migration `021_cr2_p4_ws_orders.ts` (`fulfill_mode` and `order_kind` on `ws_order`), created `WholesaleAnalyticsService` (`GET /api/wholesale/analytics?range=today|7d|30d|90d` and `GET /api/wholesale/orders/export`), added `getOrderDetail` (with `buyerHistory`) and `adjustOrderLines` in `WholesaleOwnerService` (returning `409 WS_DELIVERY_EDIT_FORBIDDEN` for `online`/`delivery` orders), and split `WholesalerDashboardPage` (analytics-only), `WholesalerOrdersPage` (5 state tabs + live counts), `WholesalerOrderDetailPage`, `WholesalerBillHistoryPage`, and the 5-tab wholesaler bottom bar (`MobileBottomNav.tsx`).
 - **Why**: Aligns wholesaler UX with shopkeeper order management while enforcing server-side immutability for delivery orders and preserving GST recomputation on pickup/counter adjustments.
+
+---
+
+## CR2-P5: Wholesaler Create Bill, Shopkeeper Business QR & Raw Bill Isolation Decisions
+
+### D-CR2-P5.1: Business QR (`OOKBIZ:<token>`), Counter Tax Invoices & Isolated Raw Memos
+- **Decision**: Added migration `022_cr2_p5_ws_counter.ts` (`setNullable('buyer_shop_id')`, `raw_buyer_name`, `raw_buyer_phone` on `ws_order`), added `POST /api/wholesale/buyer-lookup` resolving `OOKBIZ:<cust_qr_token>` or phone to approved retail shops, added `POST /api/wholesale/me/counter-bills` (`counter` GST invoice vs `raw` memo), excluded `order_kind = 'raw'` from `WholesaleBuyerService.listBuyerOrders`, built `WholesalerCreateBillPage` (`/wholesaler/create-bill`), and rendered `"My Business QR"` on `ShopkeeperProfilePage` using local `qrcode.toDataURL`.
+- **Why**: Lets wholesalers issue instant GST counter bills or raw memos using cash/UPI/pay-later while guaranteeing raw walk-in memos never leak into a retail shopkeeper's shared purchase history or retail restock queue.

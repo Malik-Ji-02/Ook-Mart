@@ -30,7 +30,7 @@ export class WholesaleOwnerService {
     if (!shop) throw new AuthError(404, 'WHOLESALER_NOT_FOUND', 'Wholesale store not found.');
 
     const rawOrders = await this.db('ws_order as w')
-      .join('shop_store as bs', 'w.buyer_shop_id', 'bs.id')
+      .leftJoin('shop_store as bs', 'w.buyer_shop_id', 'bs.id')
       .select('w.*', 'bs.store_name as buyer_name')
       .where('w.ws_shop_id', cleanWsId)
       .orderBy('w.created_utc', 'desc');
@@ -215,8 +215,10 @@ export class WholesaleOwnerService {
         created_utc: now,
       });
 
-      const buyerShopId = mapString(pickCol(order, 'buyer_shop_id'), 'buyer_shop_id');
-      this.sseHub?.emitToShop(buyerShopId, 'wholesale:updated', { orderId: cleanOrderId, wsState: nextState, invNo });
+      const buyerShopId = mapOptionalString(pickCol(order, 'buyer_shop_id'));
+      if (buyerShopId) {
+        this.sseHub?.emitToShop(buyerShopId, 'wholesale:updated', { orderId: cleanOrderId, wsState: nextState, invNo });
+      }
       this.sseHub?.emitToShop(cleanWsId, 'wholesale:updated', { orderId: cleanOrderId, wsState: nextState, invNo });
       return { orderId: cleanOrderId, wsState: nextState, invNo };
     });
@@ -255,8 +257,10 @@ export class WholesaleOwnerService {
         created_utc: now,
       });
 
-      const buyerShopId = mapString(pickCol(order, 'buyer_shop_id'), 'buyer_shop_id');
-      this.sseHub?.emitToShop(buyerShopId, 'wholesale:updated', { orderId: cleanOrderId, payState: 'paid' });
+      const buyerShopId = mapOptionalString(pickCol(order, 'buyer_shop_id'));
+      if (buyerShopId) {
+        this.sseHub?.emitToShop(buyerShopId, 'wholesale:updated', { orderId: cleanOrderId, payState: 'paid' });
+      }
       this.sseHub?.emitToShop(cleanWsId, 'wholesale:updated', { orderId: cleanOrderId, payState: 'paid' });
       return { orderId: cleanOrderId, payState: 'paid', paidUtc: now.toISOString() };
     });
@@ -266,7 +270,7 @@ export class WholesaleOwnerService {
     const cleanWsId = assertUuid36(wsShopId, 'wsShopId');
     const cleanOrderId = assertUuid36(orderId, 'orderId');
     const row = await this.db('ws_order as w')
-      .join('shop_store as bs', 'w.buyer_shop_id', 'bs.id')
+      .leftJoin('shop_store as bs', 'w.buyer_shop_id', 'bs.id')
       .select('w.*', 'bs.store_name as buyer_name')
       .where('w.id', cleanOrderId)
       .first();
@@ -275,10 +279,12 @@ export class WholesaleOwnerService {
       throw new AuthError(403, 'ORDER_FORBIDDEN', 'Wholesale order belongs to another wholesaler.');
     }
     const [order] = await attachLinesToWholesaleOrders(this.db, [row]);
-    const histRows = await this.db('ws_order')
-      .where({ ws_shop_id: cleanWsId, buyer_shop_id: order.buyerShopId })
-      .whereNot('ws_state', 'cancelled')
-      .whereNot('ws_state', 'rejected');
+    const histRows = order.buyerShopId
+      ? await this.db('ws_order')
+          .where({ ws_shop_id: cleanWsId, buyer_shop_id: order.buyerShopId })
+          .whereNot('ws_state', 'cancelled')
+          .whereNot('ws_state', 'rejected')
+      : [];
 
     let totalSpendPaise = 0;
     let unpaidPaise = 0;
@@ -294,7 +300,7 @@ export class WholesaleOwnerService {
       order,
       buyerHistory: {
         buyerShopId: order.buyerShopId,
-        buyerName: order.buyerName || '',
+        buyerName: order.buyerName || 'Walk-in Buyer',
         totalOrders: histRows.length,
         deliveredOrders,
         totalSpendPaise,
@@ -405,10 +411,255 @@ export class WholesaleOwnerService {
         created_utc: now,
       });
 
-      const buyerShopId = mapString(pickCol(order, 'buyer_shop_id'), 'buyer_shop_id');
-      this.sseHub?.emitToShop(buyerShopId, 'wholesale:updated', { orderId: cleanOrderId, totalPaise: computed.totalPaise });
+      const buyerShopId = mapOptionalString(pickCol(order, 'buyer_shop_id'));
+      if (buyerShopId) {
+        this.sseHub?.emitToShop(buyerShopId, 'wholesale:updated', { orderId: cleanOrderId, totalPaise: computed.totalPaise });
+      }
       this.sseHub?.emitToShop(cleanWsId, 'wholesale:updated', { orderId: cleanOrderId, totalPaise: computed.totalPaise });
       return { orderId: cleanOrderId, totalPaise: computed.totalPaise };
+    });
+  }
+
+  async lookupBuyerByQrOrPhone(wsShopId: string, params: { qrToken?: string; phone?: string }) {
+    const cleanWsId = assertUuid36(wsShopId, 'wsShopId');
+    let rawQr = String(params.qrToken || '').trim();
+    if (rawQr.startsWith('OOKBIZ:')) rawQr = rawQr.slice(7).trim();
+    const rawPhone = String(params.phone || '').replace(/\s+/g, '');
+    const normalizedPhone = /^\d{10}$/.test(rawPhone) ? `+91${rawPhone}` : rawPhone;
+
+    if (!rawQr && !normalizedPhone) {
+      throw new AuthError(400, 'LOOKUP_INPUT_REQUIRED', 'Business QR token or phone number is required.');
+    }
+
+    let userRow: Record<string, unknown> | undefined;
+    if (rawQr) {
+      const qrRow = await this.db('cust_qr_token').where({ token_code: rawQr, is_active: 1 }).first();
+      if (qrRow) {
+        const uid = mapString(pickCol(qrRow, 'user_id'), 'user_id');
+        userRow = await this.db('app_user').where({ id: uid, is_active: 1 }).first();
+      }
+    } else {
+      userRow = await this.db('app_user').where({ phone_e164: normalizedPhone, is_active: 1 }).first();
+    }
+    if (!userRow) {
+      throw new AuthError(404, 'BUYER_NOT_FOUND', 'No approved retail shop found for this QR/phone.');
+    }
+    const ownerUserId = mapString(pickCol(userRow, 'id'), 'id');
+    const shopRow = await this.db('shop_store')
+      .where({ owner_user_id: ownerUserId, store_kind: 'retail', verify_state: 'verified', app_state: 'approved', is_susp: 0 })
+      .first();
+    if (!shopRow) {
+      throw new AuthError(404, 'BUYER_SHOP_NOT_FOUND', 'No approved retail shop found for this account.');
+    }
+    const buyerShopId = mapString(pickCol(shopRow, 'id'), 'id');
+    const histRows = await this.db('ws_order')
+      .where({ ws_shop_id: cleanWsId, buyer_shop_id: buyerShopId })
+      .whereNot('ws_state', 'cancelled')
+      .whereNot('ws_state', 'rejected');
+
+    let unpaidPaise = 0;
+    for (const h of histRows) {
+      if ((mapOptionalString(pickCol(h, 'pay_state')) || 'unpaid') !== 'paid') {
+        unpaidPaise += mapMoney(pickCol(h, 'total_paise'), 'total_paise');
+      }
+    }
+
+    return {
+      buyerShopId,
+      storeName: mapString(pickCol(shopRow, 'store_name'), 'store_name'),
+      ownerName: mapString(pickCol(userRow, 'full_name'), 'full_name'),
+      phone: mapString(pickCol(userRow, 'phone_e164'), 'phone_e164'),
+      gstinCode: mapOptionalString(pickCol(shopRow, 'gstin_code')),
+      stateCode: mapOptionalString(pickCol(shopRow, 'state_code')),
+      addrLine: mapOptionalString(pickCol(shopRow, 'addr_line')) || '',
+      totalOrders: histRows.length,
+      unpaidPaise,
+    };
+  }
+
+  async createCounterOrRawBill(
+    wsShopId: string,
+    actorUserId: string,
+    input: {
+      buyerShopId?: string | null;
+      rawBuyerName?: string | null;
+      rawBuyerPhone?: string | null;
+      orderKind: 'counter' | 'raw';
+      paymentMethod: 'cash' | 'upi' | 'pay_later';
+      items: Array<{ invItemId: string; qty: number }>;
+    },
+  ) {
+    const cleanWsId = assertUuid36(wsShopId, 'wsShopId');
+    if (!Array.isArray(input.items) || input.items.length === 0) {
+      throw new AuthError(400, 'EMPTY_BILL', 'Add at least one item to create a wholesale bill.');
+    }
+    const orderKind = input.orderKind === 'raw' ? 'raw' : 'counter';
+    const paymentMethod = ['cash', 'upi', 'pay_later'].includes(input.paymentMethod) ? input.paymentMethod : 'cash';
+    const now = new Date();
+
+    return withTransaction(this.db, async (trx) => {
+      const ws = await trx('shop_store').where({ id: cleanWsId, store_kind: 'wholesale' }).first();
+      if (!ws) throw new AuthError(404, 'WHOLESALER_NOT_FOUND', 'Wholesale store not found.');
+      const wsName = mapString(pickCol(ws, 'store_name'), 'store_name');
+      const wsGstin = mapOptionalString(pickCol(ws, 'gstin_code'));
+      const wsStateCode = mapOptionalString(pickCol(ws, 'state_code'));
+      const priceInclTax = mapFlag(pickCol(ws, 'ws_price_incl_tax') ?? 0);
+
+      let buyerShopId: string | null = null;
+      let buyerGstin: string | null = null;
+      let buyerStateCode: string | null = wsStateCode;
+      if (input.buyerShopId) {
+        buyerShopId = assertUuid36(input.buyerShopId, 'buyerShopId');
+        const buyerShop = await trx('shop_store')
+          .where({ id: buyerShopId, store_kind: 'retail', verify_state: 'verified', app_state: 'approved' })
+          .first();
+        if (!buyerShop) throw new AuthError(404, 'BUYER_SHOP_NOT_FOUND', 'Approved retail buyer shop not found.');
+        buyerGstin = mapOptionalString(pickCol(buyerShop, 'gstin_code'));
+        buyerStateCode = mapOptionalString(pickCol(buyerShop, 'state_code')) || wsStateCode;
+      } else if (orderKind === 'counter') {
+        throw new AuthError(400, 'BUYER_REQUIRED', 'Select a registered retail shop for counter tax bills.');
+      }
+
+      const lineInputs: Array<{
+        invItemId: string;
+        catItemId: string;
+        itemTitle: string;
+        qty: number;
+        unitPaise: number;
+        priceInclTax: boolean;
+        gstBps: number;
+      }> = [];
+
+      for (const reqItem of input.items) {
+        const invId = assertUuid36(reqItem.invItemId, 'invItemId');
+        const qty = Math.floor(Number(reqItem.qty));
+        if (!Number.isInteger(qty) || qty <= 0) {
+          throw new AuthError(400, 'INVALID_QTY', 'Item quantity must be >= 1.');
+        }
+        const inv = await trx('shop_inventory as si')
+          .join('global_catalog as gc', 'si.cat_item_id', 'gc.id')
+          .select('si.*', 'gc.item_name', 'gc.brand_name', 'gc.pack_qty', 'gc.pack_unit', 'gc.gst_bps')
+          .where({ 'si.id': invId, 'si.shop_id': cleanWsId, 'si.is_active': 1 })
+          .forUpdate()
+          .first();
+        if (!inv) throw new AuthError(404, 'WS_ITEM_NOT_FOUND', 'Wholesale inventory item not found.');
+
+        const affected = await trx('shop_inventory')
+          .where({ id: invId, shop_id: cleanWsId })
+          .andWhereRaw('(stock_qty - resv_qty) >= ?', [qty])
+          .update({ stock_qty: trx.raw('stock_qty - ?', [qty]), updated_utc: now });
+        if (affected !== 1) {
+          throw new AuthError(409, 'INSUFFICIENT_WHOLESALE_STOCK', `Insufficient stock for "${pickCol(inv, 'item_name')}".`);
+        }
+
+        const ovrd = pickCol<number | null>(inv, 'gst_bps_ovrd');
+        const gstBps =
+          orderKind === 'raw'
+            ? 0
+            : ovrd !== null && ovrd !== undefined
+              ? mapNumber(ovrd, 'gst_bps_ovrd', { isInteger: true })
+              : mapNumber(pickCol(inv, 'gst_bps'), 'gst_bps', { isInteger: true });
+
+        lineInputs.push({
+          invItemId: invId,
+          catItemId: mapString(pickCol(inv, 'cat_item_id'), 'cat_item_id'),
+          itemTitle: `${mapString(pickCol(inv, 'brand_name'), 'brand_name')} ${mapString(pickCol(inv, 'item_name'), 'item_name')} (${mapString(pickCol(inv, 'pack_qty'), 'pack_qty')} ${mapString(pickCol(inv, 'pack_unit'), 'pack_unit')})`,
+          qty,
+          unitPaise: mapMoney(pickCol(inv, 'sell_paise'), 'sell_paise'),
+          priceInclTax,
+          gstBps,
+        });
+      }
+
+      const computed = computeWholesaleOrder({
+        wsGstin: orderKind === 'raw' ? null : wsGstin,
+        wsStateCode,
+        buyerGstin: orderKind === 'raw' ? null : buyerGstin,
+        posStateCode: buyerStateCode,
+        minOrderPaise: 0,
+        requireBuyerGstinForGst: false,
+        lines: lineInputs,
+      });
+
+      const orderSeq = await assignNextWholesaleSeq(trx, { wsShopId: cleanWsId, storeName: wsName, kind: 'order', atDate: now });
+      const invSeq =
+        orderKind === 'counter'
+          ? await assignNextWholesaleSeq(trx, { wsShopId: cleanWsId, storeName: wsName, kind: 'invoice', atDate: now })
+          : null;
+
+      const orderId = newUuid();
+      const payState = paymentMethod === 'pay_later' ? 'unpaid' : 'paid';
+      const payTerms =
+        paymentMethod === 'cash' ? 'Counter Cash' : paymentMethod === 'upi' ? 'Counter UPI' : 'Pay Later / Credit';
+
+      await trx('ws_order').insert({
+        id: orderId,
+        order_no: orderSeq.docNo,
+        order_no_key: orderSeq.docKey,
+        inv_no: invSeq ? invSeq.docNo : null,
+        inv_no_key: invSeq ? invSeq.docKey : null,
+        buyer_shop_id: buyerShopId,
+        raw_buyer_name: input.rawBuyerName ? input.rawBuyerName.trim().slice(0, 120) : null,
+        raw_buyer_phone: input.rawBuyerPhone ? input.rawBuyerPhone.trim().slice(0, 24) : null,
+        ws_shop_id: cleanWsId,
+        ws_state: 'delivered',
+        fulfill_mode: 'pickup',
+        order_kind: orderKind,
+        buyer_gstin: orderKind === 'raw' ? null : buyerGstin,
+        pos_state_code: buyerStateCode,
+        subtotal_paise: computed.subtotalPaise,
+        taxable_paise: computed.taxablePaise,
+        cgst_paise: computed.cgstPaise,
+        sgst_paise: computed.sgstPaise,
+        igst_paise: computed.igstPaise,
+        gst_paise: computed.gstPaise,
+        total_paise: computed.totalPaise,
+        pay_state: payState,
+        pay_terms: payTerms,
+        paid_utc: payState === 'paid' ? now : null,
+        stock_added: 0,
+        created_utc: now,
+        updated_utc: now,
+      });
+
+      for (const cl of computed.lines) {
+        await trx('ws_order_line').insert({
+          id: newUuid(),
+          ws_order_id: orderId,
+          inv_item_id: cl.invItemId,
+          item_title: cl.itemTitle.slice(0, 180),
+          qty: cl.qty,
+          unit_paise: cl.unitPaise,
+          price_incl_tax: cl.priceInclTax ? 1 : 0,
+          gst_bps: cl.gstBps,
+          tax_paise: cl.taxPaise,
+          line_tot_paise: cl.lineTotPaise,
+        });
+      }
+
+      await trx('audit_event').insert({
+        id: newUuid(),
+        actor_user_id: actorUserId,
+        entity_kind: 'ws_order',
+        entity_id: orderId,
+        action_code: `wholesale.create_${orderKind}_bill`,
+        payload_json: JSON.stringify({ orderNo: orderSeq.docNo, invNo: invSeq?.docNo ?? null, paymentMethod, totalPaise: computed.totalPaise }),
+        created_utc: now,
+      });
+
+      if (buyerShopId && orderKind !== 'raw') {
+        this.sseHub?.emitToShop(buyerShopId, 'wholesale:updated', { orderId, orderKind, wsState: 'delivered' });
+      }
+      this.sseHub?.emitToShop(cleanWsId, 'wholesale:updated', { orderId, orderKind, wsState: 'delivered' });
+
+      return {
+        orderId,
+        orderNo: orderSeq.docNo,
+        invNo: invSeq?.docNo ?? null,
+        orderKind,
+        payState,
+        totalPaise: computed.totalPaise,
+      };
     });
   }
 }

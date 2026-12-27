@@ -221,3 +221,36 @@ export function getWholesalerOrdersCsvUrl(filters: { state?: string; kind?: stri
   const s = qs.toString();
   return `/api/wholesale/orders/export${s ? `?${s}` : ''}`;
 }
+
+export interface WholesaleBuyerLookupDto {
+  buyerShopId: string;
+  storeName: string;
+  ownerName: string;
+  phone: string;
+  gstinCode: string | null;
+  stateCode: string | null;
+  addrLine: string;
+  totalOrders: number;
+  unpaidPaise: number;
+}
+
+export function lookupWholesaleBuyerApi(params: { qrToken?: string; phone?: string }): Promise<WholesaleBuyerLookupDto> {
+  return apiJson('/api/wholesale/buyer-lookup', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+}
+
+export function createWholesaleCounterBillApi(body: {
+  buyerShopId?: string | null;
+  rawBuyerName?: string | null;
+  rawBuyerPhone?: string | null;
+  orderKind: 'counter' | 'raw';
+  paymentMethod: 'cash' | 'upi' | 'pay_later';
+  items: Array<{ invItemId: string; qty: number }>;
+}): Promise<{ orderId: string; orderNo: string; invNo: string | null; orderKind: string; payState: string; totalPaise: number }> {
+  return apiJson('/api/wholesale/me/counter-bills', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}

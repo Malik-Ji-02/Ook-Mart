@@ -958,5 +958,10 @@
   "wsOrders.historyBtn": "बिल इतिहास व CSV",
   "wsOrders.buyerStats": "{{orders}} ऑर्डर · {{unpaid}} बकाया",
   "wsOrders.deliveryLockedNote": "डिलीवरी ऑर्डर सबमिट होने के बाद संपादित नहीं किए जा सकते; केवल पिकअप या काउंटर बिल बदले जा सकते हैं।",
-  "wsOrders.saveLinesBtn": "मात्रा सहेजें"
+  "wsOrders.saveLinesBtn": "मात्रा सहेजें",
+  "shopkeeper.businessQrTitle": "मेरा व्यापार QR",
+  "shopkeeper.businessQrSub": "तुरंत B2B काउंटर बिलिंग के लिए थोक विक्रेता को यह QR दिखाएँ।",
+  "wsBill.heading": "थोक बिल बनाएँ",
+  "wsBill.lookupBtn": "खरीदार खोजें",
+  "wsBill.createBtn": "बिल बनाएँ"
 }

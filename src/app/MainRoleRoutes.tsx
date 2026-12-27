@@ -30,6 +30,7 @@ const WholesalerDashboardPage = lazy(() => import('../roles/wholesaler/pages/Who
 const WholesalerOrdersPage = lazy(() => import('../roles/wholesaler/pages/WholesalerOrdersPage').then((m) => ({ default: m.WholesalerOrdersPage })));
 const WholesalerOrderDetailPage = lazy(() => import('../roles/wholesaler/pages/WholesalerOrderDetailPage').then((m) => ({ default: m.WholesalerOrderDetailPage })));
 const WholesalerBillHistoryPage = lazy(() => import('../roles/wholesaler/pages/WholesalerBillHistoryPage').then((m) => ({ default: m.WholesalerBillHistoryPage })));
+const WholesalerCreateBillPage = lazy(() => import('../roles/wholesaler/pages/WholesalerCreateBillPage').then((m) => ({ default: m.WholesalerCreateBillPage })));
 const WholesalerCatalogueLegacyPage = lazy(() => import('../roles/wholesaler/pages/WholesalerCatalogueLegacyPage').then((m) => ({ default: m.WholesalerCatalogueLegacyPage })));
 const WholesalerProfilePage = lazy(() => import('../roles/wholesaler/pages/WholesalerProfilePage').then((m) => ({ default: m.WholesalerProfilePage })));
 const OnboardingPortalPage = lazy(() => import('../roles/onboarding/pages/OnboardingPortalPage').then((m) => ({ default: m.OnboardingPortalPage })));
@@ -265,7 +266,7 @@ export function MainRoleRoutes() {
       <Route path="/wholesaler/orders" element={wrapWholesaler(<WholesalerOrdersPage />)} />
       <Route path="/wholesaler/orders/history" element={wrapWholesaler(<WholesalerBillHistoryPage />)} />
       <Route path="/wholesaler/orders/:orderId" element={wrapWholesaler(<WholesalerOrderDetailPage />)} />
-      <Route path="/wholesaler/create-bill" element={wrapWholesaler(<WholesalerOrdersPage />)} />
+      <Route path="/wholesaler/create-bill" element={wrapWholesaler(<WholesalerCreateBillPage />)} />
       <Route path="/wholesaler/catalogue" element={wrapWholesaler(<WholesalerCatalogueLegacyPage />)} />
       <Route path="/wholesaler/search" element={wrapWholesaler(<WholesalerCatalogueLegacyPage />)} />
       <Route path="/wholesaler/store" element={wrapWholesaler(<WholesalerProfilePage />)} />
