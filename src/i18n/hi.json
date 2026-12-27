@@ -968,5 +968,12 @@
   "wsCat.sellingUnitLabel": "बिक्री इकाई (जैसे पेटी, बोरी)",
   "wsCat.retailUnitsLabel": "प्रति पैक खुदरा इकाइयाँ",
   "wsCat.minOrderQtyLabel": "न्यूनतम ऑर्डर मात्रा",
-  "wsProfile.requestChange": "अनुपालन बदलाव अनुरोध"
+  "wsProfile.requestChange": "अनुपालन बदलाव अनुरोध",
+  "catalogue.needsPriceTag": "मूल्य सेट करें (निष्क्रिय)",
+  "buyGoods.eyebrow": "B2B खरीद",
+  "buyGoods.heading": "सामान खरीदें",
+  "buyGoods.browseTab": "थोक विक्रेता देखें",
+  "buyGoods.cartTab": "थोक कार्ट",
+  "buyGoods.purchasesTab": "मेरी खरीद",
+  "buyGoods.autoStocked": "स्वतः स्टॉक हुआ"
 }

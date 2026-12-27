@@ -1048,12 +1048,11 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await page.getByRole('button', { name: /^Mark Paid$/i }).click();
     await expect(page.getByText(/Marked paid/i)).toBeVisible({ timeout: 10000 });
 
-    // 3. Shopkeeper clicks "Add to My Stock" on delivered B2B order
+    // 3. Shopkeeper sees auto-stocked badge on delivered B2B order (replaces manual Add to My Stock)
     await switchRoleViaAccount(page, 'Shopkeeper');
     await page.locator('.mobile-bottom-nav button', { hasText: 'Catalogue' }).click();
     await page.getByRole('button', { name: /^Wholesalers$/i }).click();
-    await page.getByRole('button', { name: /^Add to My Stock$/i }).first().click();
-    await expect(page.getByText(/Added \d+ restocked SKU/i)).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('[data-testid^="ws-panel-auto-stocked-"]').first()).toBeVisible({ timeout: 10000 });
 
     // 4. Hindi viewport overflow check on Wholesaler Dashboard
     await page.goto('/#/landing');

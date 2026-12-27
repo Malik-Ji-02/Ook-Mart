@@ -968,5 +968,12 @@
   "wsCat.sellingUnitLabel": "Selling Unit (e.g. case, sack)",
   "wsCat.retailUnitsLabel": "Retail Units per Pack",
   "wsCat.minOrderQtyLabel": "Min Order Qty",
-  "wsProfile.requestChange": "Request Compliance Change"
+  "wsProfile.requestChange": "Request Compliance Change",
+  "catalogue.needsPriceTag": "Needs Price (Inactive)",
+  "buyGoods.eyebrow": "B2B SOURCING",
+  "buyGoods.heading": "Buy Goods",
+  "buyGoods.browseTab": "Browse Wholesalers",
+  "buyGoods.cartTab": "Wholesale Cart",
+  "buyGoods.purchasesTab": "My Purchases",
+  "buyGoods.autoStocked": "Auto-stocked"
 }

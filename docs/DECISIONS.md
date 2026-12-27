@@ -316,3 +316,11 @@
 ### D-CR2-P6.1: Pack Conversion Fields, Enrichment Status & View/Edit Store Profile
 - **Decision**: Added migration `023_cr2_p6_ws_pack_units.ts` (`selling_unit`, `retail_units_per_unit`, `min_order_qty` on `shop_inventory` with `>= 1` CHECK constraints), added `GET /api/catalog/enrichment-status` and `PATCH /api/wholesale/me/catalogue/:invItemId`, enforced `min_order_qty` in `WholesaleBuyerService.createWholesaleOrder`, built `WholesalerCataloguePage` (cards/rows view, Edit modal, enrichment banner), and upgraded `WholesalerProfilePage` with read-only compliance + `"Request Compliance Change"` ticket action and View/Edit toggle for `StoreProfileEditor`.
 - **Why**: Gives wholesalers explicit bulk-to-retail pack conversion ratios and minimum order quantities needed for automated retail restocking in P7, while protecting verified compliance fields behind admin review.
+
+---
+
+## CR2-P7: Shopkeeper Buy Goods & Automatic Retail Stocking Decisions
+
+### D-CR2-P7.1: Transactional Auto-Stocking (`qty * retail_units_per_unit`, Inactive `needs_price` New SKUs)
+- **Decision**: Extracted `applyWholesaleStockCreditInTrx` in `wholesaleStockHelper.ts` and invoked it automatically inside the same transaction as `deliver` (`WholesaleOwnerService.transitionOrder`) and `counter` bill creation (`WholesaleOwnerService.createCounterOrRawBill`, strictly excluding `raw` orders), multiplying `qty * retail_units_per_unit`, preserving existing retail prices on existing SKUs, creating new SKUs with `is_active = 0` (`needs_price`) until the shopkeeper prices & activates them, and replacing manual `Add to My Stock` buttons in `ShopkeeperWholesalePanel` and `ShopkeeperBuyGoodsPage` (`/shopkeeper/buy-goods`) with `"Auto-stocked"` status.
+- **Why**: Eliminates double-entry restocking errors and guarantees new bulk SKUs never go live to customers at unreviewed default prices.

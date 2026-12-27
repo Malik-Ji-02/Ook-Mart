@@ -170,10 +170,10 @@ test('3. Add-to-my-stock on delivered order increments retail stock without chan
   const paidRes = await reqJson(`/api/wholesale/me/orders/${oid}/mark-paid`, { method: 'POST', token: ws1.accessToken });
   assert.equal(paidRes.json.data.payState, 'paid');
 
-  // First add-to-stock increments by orderQty without changing sell_paise
+  // CR2-P7: Deliver automatically credits stock; calling legacy add-to-stock is idempotent (alreadyAdded: true)
   const add1 = await reqJson(`/api/shop/wholesale-orders/${oid}/add-to-stock`, { method: 'POST', token: s1.accessToken });
   assert.equal(add1.status, 200);
-  assert.equal(add1.json.data.alreadyAdded, false);
+  assert.equal(add1.json.data.alreadyAdded, true);
 
   const afterRetail = await db('shop_inventory').where({ shop_id: s1Id, cat_item_id: wsItem.catItemId }).first();
   assert.equal(Number(afterRetail.stock_qty), stockBefore + orderQty);

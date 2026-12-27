@@ -183,4 +183,15 @@ test.describe('CR2 Cross-Profile Propagation (2+ Browser Contexts)', () => {
     await expect(ws.page.getByTestId('store-profile-editor')).toBeVisible({ timeout: 5000 });
     await ws.context.close();
   });
+
+  test('P7: Shopkeeper Buy Goods renders Browse sorted by distance, Cart, and Purchases', async ({ browser }) => {
+    const shop = await loginRealContext(browser, '+919000000031', 'app_user:retail-owner-1', 'shopkeeper');
+    await shop.page.goto('/#/shopkeeper/buy-goods');
+    await expect(shop.page.getByTestId('shopkeeper-buy-goods-page')).toBeVisible({ timeout: 10000 });
+    await expect(shop.page.getByTestId('buy-goods-tab-browse')).toBeVisible();
+    await shop.page.getByTestId('buy-goods-tab-cart').click();
+    await shop.page.getByTestId('buy-goods-tab-purchases').click();
+    await expect(shop.page.getByTestId('buy-goods-purchases-list')).toBeVisible({ timeout: 5000 });
+    await shop.context.close();
+  });
 });

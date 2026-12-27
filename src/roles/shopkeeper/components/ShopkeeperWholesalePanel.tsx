@@ -243,24 +243,10 @@ export function ShopkeeperWholesalePanel({ shopGstin, realtimeTick, notify, onIn
                       Cancel Order
                     </button>
                   )}
-                  {o.wsState === 'delivered' && !o.stockAdded && (
-                    <button
-                      type="button"
-                      className="primary"
-                      style={{ fontSize: '11.5px', padding: '5px 12px' }}
-                      onClick={() => {
-                        void addWholesaleOrderToStockApi(o.id).then((res) => {
-                          notify(res.alreadyAdded ? 'Already added to stock.' : `Added ${res.itemsUpdated} restocked SKU(s) to retail inventory!`);
-                          onInventoryUpdated();
-                          void loadBase();
-                        });
-                      }}
-                    >
-                      {t('ws.addToStockBtn')}
-                    </button>
-                  )}
                   {o.stockAdded && (
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#1f6a3b' }}>✓ {t('ws.addedBadge')}</span>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#1f6a3b' }} data-testid={`ws-panel-auto-stocked-${o.id}`}>
+                      ✓ {t('ws.addedBadge')}
+                    </span>
                   )}
                 </div>
               </div>

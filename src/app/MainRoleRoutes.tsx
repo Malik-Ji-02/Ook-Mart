@@ -25,6 +25,7 @@ const ShopkeeperOrderDetailPage = lazy(() => import('../roles/shopkeeper/pages/S
 const ShopkeeperBillHistoryPage = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperBillHistoryPage').then((m) => ({ default: m.ShopkeeperBillHistoryPage })));
 const ShopkeeperCreateBillWizard = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperCreateBillWizard').then((m) => ({ default: m.ShopkeeperCreateBillWizard })));
 const ShopkeeperCataloguePage = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperCataloguePage').then((m) => ({ default: m.ShopkeeperCataloguePage })));
+const ShopkeeperBuyGoodsPage = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperBuyGoodsPage').then((m) => ({ default: m.ShopkeeperBuyGoodsPage })));
 const ShopkeeperProfilePage = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperProfilePage').then((m) => ({ default: m.ShopkeeperProfilePage })));
 const WholesalerDashboardPage = lazy(() => import('../roles/wholesaler/pages/WholesalerDashboardPage').then((m) => ({ default: m.WholesalerDashboardPage })));
 const WholesalerOrdersPage = lazy(() => import('../roles/wholesaler/pages/WholesalerOrdersPage').then((m) => ({ default: m.WholesalerOrdersPage })));
@@ -224,6 +225,7 @@ export function MainRoleRoutes() {
       <Route path="/shopkeeper/orders/:billId" element={wrapShopkeeper(<ShopkeeperOrderDetailPage />)} />
       <Route path="/shopkeeper/create-bill" element={wrapShopkeeper(<ShopkeeperCreateBillWizard />)} />
       <Route path="/shopkeeper/catalogue" element={wrapShopkeeper(<ShopkeeperCataloguePage />)} />
+      <Route path="/shopkeeper/buy-goods" element={wrapShopkeeper(<ShopkeeperBuyGoodsPage />)} />
       <Route path="/shopkeeper/search" element={wrapShopkeeper(<ShopkeeperCataloguePage />)} />
       <Route path="/shopkeeper/account" element={wrapShopkeeper(<ShopkeeperProfilePage />)} />
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { getAccessToken } from '../../../app/authClient';
 import { useAppContext } from '../../../app/AppContext';
 import { fetchShopInventoryApi, fetchShopMeApi, type ShopInventoryItemDto } from '../../../data/shopDatabase';
@@ -16,6 +17,7 @@ import { ShopkeeperWholesalePanel } from '../components/ShopkeeperWholesalePanel
 export function ShopkeeperCataloguePage() {
   const { setModal, realtimeTick, isAuthenticated, notify, search } = useAppContext();
   const { t, formatRupees } = useI18n();
+  const navigate = useNavigate();
   const [tab, setTab] = useState<'inventory' | 'services' | 'restock' | 'wholesale' | 'map'>('inventory');
   const [shop, setShop] = useState<{ gstinCode?: string | null; isSusp?: boolean } | null>(null);
   const [inventory, setInventory] = useState<ShopInventoryItemDto[]>([]);
@@ -74,6 +76,9 @@ export function ShopkeeperCataloguePage() {
             <button type="button" className={tab === 'wholesale' ? 'primary' : 'outline'} onClick={() => setTab('wholesale')}>
               {t('ws.tabLabel')}
             </button>
+            <button type="button" className="outline" onClick={() => navigate('/shopkeeper/buy-goods')} data-testid="nav-buy-goods-btn">
+              {t('buyGoods.heading')}
+            </button>
           </>
         )}
         <button type="button" className={tab === 'map' ? 'primary' : 'outline'} onClick={() => setTab('map')}>
@@ -95,7 +100,7 @@ export function ShopkeeperCataloguePage() {
                     <div className="product-image">
                       <img src={imgSrc} alt={item.name} />
                       <span className="tiny-badge">
-                        {item.isActive ? `${item.availableQty} ${t('common.inStock')}` : t('catalogue.inactiveTag')}
+                        {item.isActive ? `${item.availableQty} ${t('common.inStock')}` : t('catalogue.needsPriceTag')}
                       </span>
                     </div>
                     <small>{item.brand}</small>

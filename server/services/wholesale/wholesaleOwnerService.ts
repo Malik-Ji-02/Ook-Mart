@@ -17,6 +17,7 @@ import { computeWholesaleOrder } from './wholesaleMoneyEngine.js';
 import { attachLinesToWholesaleOrders } from './wholesaleOrderMapper.js';
 import { assignNextWholesaleSeq } from './wholesaleSeq.js';
 import { assertWholesaleTransition, type WholesaleOrderState } from './wholesaleStateMachine.js';
+import { applyWholesaleStockCreditInTrx } from './wholesaleStockHelper.js';
 
 export class WholesaleOwnerService {
   constructor(
@@ -222,6 +223,16 @@ export class WholesaleOwnerService {
         payload_json: JSON.stringify({ invNo, reason: reason || null }),
         created_utc: now,
       });
+
+      if (action === 'deliver') {
+        const credited = await applyWholesaleStockCreditInTrx(trx, cleanOrderId, actorUserId);
+        if (credited.buyerShopId && !credited.alreadyAdded) {
+          this.sseHub?.emitToShop(credited.buyerShopId, 'inventory.updated', {
+            shopId: credited.buyerShopId,
+            sourceOrderId: cleanOrderId,
+          });
+        }
+      }
 
       const buyerShopId = mapOptionalString(pickCol(order, 'buyer_shop_id'));
       if (buyerShopId) {
@@ -654,6 +665,16 @@ export class WholesaleOwnerService {
         payload_json: JSON.stringify({ orderNo: orderSeq.docNo, invNo: invSeq?.docNo ?? null, paymentMethod, totalPaise: computed.totalPaise }),
         created_utc: now,
       });
+
+      if (buyerShopId && orderKind === 'counter') {
+        const credited = await applyWholesaleStockCreditInTrx(trx, orderId, actorUserId);
+        if (!credited.alreadyAdded) {
+          this.sseHub?.emitToShop(buyerShopId, 'inventory.updated', {
+            shopId: buyerShopId,
+            sourceOrderId: orderId,
+          });
+        }
+      }
 
       if (buyerShopId && orderKind !== 'raw') {
         this.sseHub?.emitToShop(buyerShopId, 'wholesale:updated', { orderId, orderKind, wsState: 'delivered' });
