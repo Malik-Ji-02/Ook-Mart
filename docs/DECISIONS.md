@@ -324,3 +324,11 @@
 ### D-CR2-P7.1: Transactional Auto-Stocking (`qty * retail_units_per_unit`, Inactive `needs_price` New SKUs)
 - **Decision**: Extracted `applyWholesaleStockCreditInTrx` in `wholesaleStockHelper.ts` and invoked it automatically inside the same transaction as `deliver` (`WholesaleOwnerService.transitionOrder`) and `counter` bill creation (`WholesaleOwnerService.createCounterOrRawBill`, strictly excluding `raw` orders), multiplying `qty * retail_units_per_unit`, preserving existing retail prices on existing SKUs, creating new SKUs with `is_active = 0` (`needs_price`) until the shopkeeper prices & activates them, and replacing manual `Add to My Stock` buttons in `ShopkeeperWholesalePanel` and `ShopkeeperBuyGoodsPage` (`/shopkeeper/buy-goods`) with `"Auto-stocked"` status.
 - **Why**: Eliminates double-entry restocking errors and guarantees new bulk SKUs never go live to customers at unreviewed default prices.
+
+---
+
+## CR2-P8: Final Audit & Documentation Sign-off
+
+### D-CR2-P8.1: Cross-Profile Connection Closure & Oracle Status
+- **Decision**: Verified every row in `docs/CONNECTIONS.md` as `connected` across multi-context Playwright (`test:propagation` `8/8`) and API tests (`test:api` `62/62`), documented migrations `019`–`023` in `docs/PLAN.md` and `docs/MANUAL_TEST.md`, and recorded `Oracle: pending` because `ORACLE_*` variables are not set in `.env`.
+- **Why**: Closes Change Request 2 with a complete trace from requirements to automated gates and manual test scenarios.

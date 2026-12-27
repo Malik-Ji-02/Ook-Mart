@@ -58,8 +58,8 @@
 
 | Action | Performed By | DB Change | Who Must See It & Where | Mechanism | Status | Proving Test |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Wholesale catalogue change | Wholesaler | `shop_inventory` (`shop_id=wsShopId`) | Shopkeeper Buy Goods / Wholesalers tab | SSE `wholesale.catalog` | **broken** (No SSE) | `P2` / `P6` |
-| Wholesale order placed / accepted / rejected / dispatched / delivered / paid | Wholesaler / Shopkeeper | `ws_order`, `ws_order_line`, `shop_inventory` (on accept/deliver) | Wholesaler Orders & Shopkeeper My Purchases | SSE `ws_order.updated` | **broken** (No SSE on wholesale order transitions) | `P2` / `P4` / `P7` |
+| Wholesale catalogue change | Wholesaler | `shop_inventory` (`shop_id=wsShopId`) | Shopkeeper Buy Goods / Wholesalers tab | SSE `wholesale:updated` | **connected** (`WholesaleOwnerService.updateCatalogueItem` emits `wholesale:updated` + `useLiveResource`) | `tests/api/cr2P6WholesalerCat.test.ts` |
+| Wholesale order placed / accepted / rejected / dispatched / delivered / paid | Wholesaler / Shopkeeper | `ws_order`, `ws_order_line`, `shop_inventory` (on accept/deliver/counter) | Wholesaler Orders & Shopkeeper My Purchases (`raw` isolated) | SSE `wholesale:updated` + `inventory.updated` | **connected** (`applyWholesaleStockCreditInTrx` auto-stocks `qty * retail_units_per_unit`; `raw` excluded from `listBuyerOrders`) | `tests/api/cr2P4Wholesaler.test.ts`, `tests/api/cr2P5WholesalerBill.test.ts`, `tests/api/cr2P7BuyGoods.test.ts` |
 | Driver online / offline | Driver | `driver_profile.is_online` | Dispatch eligibility & Admin Drivers list | DB read on dispatch | **connected** | `test:api` (`deliveryDispatch.test.ts`) |
 | Driver offer accepted / delivered | Driver | `delivery_job.deliv_state`, `bill_doc` | Shopkeeper Order Detail & Customer Tracking | SSE `delivery:updated` | **connected** (Verified in `smoke.spec.ts` Test 28) | `test:propagation` |
 | Driver location ping | Driver | `driver_loc_ping` | Customer Tracking & Shopkeeper Order Detail (never Admin) | SSE `delivery:location` | **connected** (Verified in `liveTracking.test.ts`) | `test:api` |

@@ -42,14 +42,21 @@
    - Step 1: Attach customer via Phone lookup or QR Scanner, or enter Walk-in phone.
    - Step 2: Add items, confirm HSN if needed, apply manual discount.
    - Step 3: Collect **Cash** (enter tendered amount to see change due) or **Generate UPI QR**.
-7. **Catalogue (`/#/shopkeeper/catalogue`)**: toggle **Products | Services** (`ShopkeeperServicesTab`: toggle `sellsProducts` / `offersServices`, select professions, add a service, accept/complete requests).
-8. **Store Profile (`/#/shopkeeper/account`)**: edit store details (`StoreProfileEditor`) and pin location (`MapPinPicker`); verify the 3/day location update counter.
+7. **Catalogue (`/#/shopkeeper/catalogue`)**:
+   - Every product card has an **Edit** button (never customer cart `Add`) opening the inventory & photo upload modal; newly auto-stocked SKUs appear with **Needs Price (Inactive)**.
+   - Click **Buy Goods** (`/#/shopkeeper/buy-goods`) to browse distance-sorted wholesalers, manage per-wholesaler carts, and inspect **My Purchases** (with **Auto-stocked** status).
+8. **Store Profile (`/#/shopkeeper/account`)**: view **My Business QR** (`OOKBIZ:...`), edit store details (`StoreProfileEditor`), and pin location (`MapPinPicker`).
 
 ---
 
-## 5. Driver & Wholesaler Flows (`P6`)
+## 5. Driver & Wholesaler Flows (`P6`, `CR2 P4–P6`)
 - **Driver (`/#/driver/account`)**: verify `DriverProfileEditor` updates `vehicleKind` and `vehicleReg`.
-- **Wholesaler (`/#/wholesaler/account`)**: verify `StoreProfileEditor` + `MapPinPicker` update wholesale store details & location.
+- **Wholesaler 5-Tab Flow**:
+  - **Dashboard (`/#/wholesaler/dashboard`)**: analytics KPIs with `Today | 7D | 30D | 90D` filter.
+  - **Orders (`/#/wholesaler/orders`)** & **History (`/#/wholesaler/orders/history`)**: 5 state tabs, detail view (`/#/wholesaler/orders/:id`) allowing line qty adjustments ONLY on `pickup`/`counter` orders (`409` locked on `delivery`), and **Export CSV**.
+  - **Create Bill (`/#/wholesaler/create-bill`)**: scan/lookup Business QR or phone -> issue `counter` (syncs to buyer Purchases) or `raw` (isolated) bill -> **Cash / UPI / Pay Later**.
+  - **Catalogue (`/#/wholesaler/catalogue`)**: toggle Cards/Table, edit `selling_unit`, `retail_units_per_unit`, `min_order_qty`, upload photo.
+  - **Store (`/#/wholesaler/store`)**: read-only compliance + **Request Compliance Change** + View/Edit toggle for `StoreProfileEditor` & `MapPinPicker`.
 
 ---
 
