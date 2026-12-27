@@ -292,3 +292,11 @@
 ### D-CR2-P3.1: `sharp` WebP Pipeline (`1000px` main + `300px` thumb), Immutable Media Endpoint, & Shopkeeper Inventory Edit Modal
 - **Decision**: Added migration `020_cr2_p3_product_photos.ts` (`img_key`, `img_thumb`, `img_status`, `img_reject_rsn`, `img_by_shop` on `global_catalog`/`shop_inventory`), re-encoded all uploads with `sharp` (auto-orient `.rotate()`, strip EXIF/metadata, `1000px` inside main + `300px` cover thumb in WebP), served via `GET /api/media/products/:file` with `Content-Type: image/webp`, `X-Content-Type-Options: nosniff`, and `Cache-Control: public, max-age=31536000, immutable`, enforced precedence (`approved shop photo -> approved catalog photo -> placeholder`), added Admin Photo Moderation queue with `Approve + Promote to Catalog`, and replaced `<ProductCardsGrid />` `Add` buttons on `ShopkeeperCataloguePage` with per-item `Edit` buttons opening `ShopkeeperInventoryEditModal`.
 - **Why**: Prevents XSS/EXIF leaks in user-uploaded product photos while keeping catalog names/brands/packs normalized and editable only at inventory-level (price, MRP, stock, tax, photo) by shopkeepers.
+
+---
+
+## CR2-P4: Wholesaler Analytics Dashboard, 5-Tab Bottom Bar, Orders, Detail & CSV History Decisions
+
+### D-CR2-P4.1: Split Wholesaler Pages + Pickup/Counter-Only Order Edit Guard (`409`)
+- **Decision**: Added migration `021_cr2_p4_ws_orders.ts` (`fulfill_mode` and `order_kind` on `ws_order`), created `WholesaleAnalyticsService` (`GET /api/wholesale/analytics?range=today|7d|30d|90d` and `GET /api/wholesale/orders/export`), added `getOrderDetail` (with `buyerHistory`) and `adjustOrderLines` in `WholesaleOwnerService` (returning `409 WS_DELIVERY_EDIT_FORBIDDEN` for `online`/`delivery` orders), and split `WholesalerDashboardPage` (analytics-only), `WholesalerOrdersPage` (5 state tabs + live counts), `WholesalerOrderDetailPage`, `WholesalerBillHistoryPage`, and the 5-tab wholesaler bottom bar (`MobileBottomNav.tsx`).
+- **Why**: Aligns wholesaler UX with shopkeeper order management while enforcing server-side immutability for delivery orders and preserving GST recomputation on pickup/counter adjustments.

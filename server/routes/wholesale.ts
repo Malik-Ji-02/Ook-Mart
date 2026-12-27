@@ -14,6 +14,7 @@ import {
   type AuthMiddlewareSet,
 } from '../middleware/auth.js';
 import type { BuyerShopContext, WholesaleBuyerService } from '../services/wholesale/wholesaleBuyerService.js';
+import type { WholesaleAnalyticsService } from '../services/wholesale/wholesaleAnalyticsService.js';
 import type { WholesaleOwnerService } from '../services/wholesale/wholesaleOwnerService.js';
 
 interface WholesaleReq extends AuthenticatedRequest {
@@ -26,6 +27,7 @@ export function createWholesaleRouter(
   buyerSvc: WholesaleBuyerService,
   ownerSvc: WholesaleOwnerService,
   auth: AuthMiddlewareSet,
+  analyticsSvc?: WholesaleAnalyticsService,
 ): Router {
   const router = Router();
 
@@ -166,9 +168,67 @@ export function createWholesaleRouter(
   });
 
   // Wholesaler Dashboard & Lifecycle Endpoints
+  router.get('/wholesale/analytics', auth.requireAuth, requireApprovedWholesaler, async (req: WholesaleReq, res) => {
+    try {
+      if (!analyticsSvc) {
+        sendApiError(res, 501, 'NOT_CONFIGURED', 'Wholesale analytics service not configured.');
+        return;
+      }
+      const range = typeof req.query.range === 'string' ? req.query.range : undefined;
+      const data = await analyticsSvc.getAnalytics(req.approvedWholesaleShopId!, range);
+      res.json({ success: true, data });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  router.get('/wholesale/orders/export', auth.requireAuth, requireApprovedWholesaler, async (req: WholesaleReq, res) => {
+    try {
+      if (!analyticsSvc) {
+        sendApiError(res, 501, 'NOT_CONFIGURED', 'Wholesale analytics service not configured.');
+        return;
+      }
+      const csv = await analyticsSvc.exportOrdersCsv(req.approvedWholesaleShopId!, req.auth!.userId, {
+        state: typeof req.query.state === 'string' ? req.query.state : undefined,
+        kind: typeof req.query.kind === 'string' ? req.query.kind : undefined,
+        from: typeof req.query.from === 'string' ? req.query.from : undefined,
+        to: typeof req.query.to === 'string' ? req.query.to : undefined,
+      });
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="wholesale-orders.csv"');
+      res.status(200).send(csv);
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
   router.get('/wholesale/me/dashboard', auth.requireAuth, requireApprovedWholesaler, async (req: WholesaleReq, res) => {
     try {
       const data = await ownerSvc.getDashboard(req.approvedWholesaleShopId!);
+      res.json({ success: true, data });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  router.get('/wholesale/me/orders/:id', auth.requireAuth, requireApprovedWholesaler, async (req: WholesaleReq, res) => {
+    try {
+      const data = await ownerSvc.getOrderDetail(req.approvedWholesaleShopId!, String(req.params.id ?? ''));
+      res.json({ success: true, data });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  router.patch('/wholesale/me/orders/:id/lines', auth.requireAuth, requireApprovedWholesaler, async (req: WholesaleReq, res) => {
+    try {
+      const lines = Array.isArray(req.body?.lines) ? req.body.lines : [];
+      const data = await ownerSvc.adjustOrderLines(
+        req.approvedWholesaleShopId!,
+        req.auth!.userId,
+        String(req.params.id ?? ''),
+        lines,
+      );
       res.json({ success: true, data });
     } catch (err) {
       handleRouteError(res, err);

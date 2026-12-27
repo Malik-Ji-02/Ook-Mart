@@ -13,6 +13,7 @@ import {
 import { validateGstin } from '../onboarding/validators.js';
 import { AuthError } from '../otpService.js';
 import type { SseHub } from '../sseHub.js';
+import { computeWholesaleOrder } from './wholesaleMoneyEngine.js';
 import { attachLinesToWholesaleOrders } from './wholesaleOrderMapper.js';
 import { assignNextWholesaleSeq } from './wholesaleSeq.js';
 import { assertWholesaleTransition, type WholesaleOrderState } from './wholesaleStateMachine.js';
@@ -254,7 +255,160 @@ export class WholesaleOwnerService {
         created_utc: now,
       });
 
+      const buyerShopId = mapString(pickCol(order, 'buyer_shop_id'), 'buyer_shop_id');
+      this.sseHub?.emitToShop(buyerShopId, 'wholesale:updated', { orderId: cleanOrderId, payState: 'paid' });
+      this.sseHub?.emitToShop(cleanWsId, 'wholesale:updated', { orderId: cleanOrderId, payState: 'paid' });
       return { orderId: cleanOrderId, payState: 'paid', paidUtc: now.toISOString() };
+    });
+  }
+
+  async getOrderDetail(wsShopId: string, orderId: string) {
+    const cleanWsId = assertUuid36(wsShopId, 'wsShopId');
+    const cleanOrderId = assertUuid36(orderId, 'orderId');
+    const row = await this.db('ws_order as w')
+      .join('shop_store as bs', 'w.buyer_shop_id', 'bs.id')
+      .select('w.*', 'bs.store_name as buyer_name')
+      .where('w.id', cleanOrderId)
+      .first();
+    if (!row) throw new AuthError(404, 'ORDER_NOT_FOUND', 'Wholesale order not found.');
+    if (mapString(pickCol(row, 'ws_shop_id'), 'ws_shop_id') !== cleanWsId) {
+      throw new AuthError(403, 'ORDER_FORBIDDEN', 'Wholesale order belongs to another wholesaler.');
+    }
+    const [order] = await attachLinesToWholesaleOrders(this.db, [row]);
+    const histRows = await this.db('ws_order')
+      .where({ ws_shop_id: cleanWsId, buyer_shop_id: order.buyerShopId })
+      .whereNot('ws_state', 'cancelled')
+      .whereNot('ws_state', 'rejected');
+
+    let totalSpendPaise = 0;
+    let unpaidPaise = 0;
+    let deliveredOrders = 0;
+    for (const h of histRows) {
+      const tot = mapMoney(pickCol(h, 'total_paise'), 'total_paise');
+      totalSpendPaise += tot;
+      if ((mapOptionalString(pickCol(h, 'pay_state')) || 'unpaid') !== 'paid') unpaidPaise += tot;
+      if (mapString(pickCol(h, 'ws_state'), 'ws_state') === 'delivered') deliveredOrders += 1;
+    }
+
+    return {
+      order,
+      buyerHistory: {
+        buyerShopId: order.buyerShopId,
+        buyerName: order.buyerName || '',
+        totalOrders: histRows.length,
+        deliveredOrders,
+        totalSpendPaise,
+        unpaidPaise,
+      },
+    };
+  }
+
+  async adjustOrderLines(
+    wsShopId: string,
+    actorUserId: string,
+    orderId: string,
+    linesPatch: Array<{ lineId: string; qty: number }>,
+  ) {
+    const cleanWsId = assertUuid36(wsShopId, 'wsShopId');
+    const cleanOrderId = assertUuid36(orderId, 'orderId');
+    if (!Array.isArray(linesPatch) || linesPatch.length === 0) {
+      throw new AuthError(400, 'EMPTY_PATCH', 'At least one line adjustment is required.');
+    }
+
+    return withTransaction(this.db, async (trx) => {
+      const order = await trx('ws_order').where({ id: cleanOrderId }).forUpdate().first();
+      if (!order) throw new AuthError(404, 'ORDER_NOT_FOUND', 'Wholesale order not found.');
+      if (mapString(pickCol(order, 'ws_shop_id'), 'ws_shop_id') !== cleanWsId) {
+        throw new AuthError(403, 'ORDER_FORBIDDEN', 'Wholesale order belongs to another wholesaler.');
+      }
+      const fulfillMode = mapOptionalString(pickCol(order, 'fulfill_mode')) || 'delivery';
+      const orderKind = mapOptionalString(pickCol(order, 'order_kind')) || 'online';
+      if (orderKind === 'online' && fulfillMode === 'delivery') {
+        throw new AuthError(
+          409,
+          'WS_DELIVERY_EDIT_FORBIDDEN',
+          'Delivery orders cannot be edited after submission; only pickup or counter orders can be adjusted.',
+        );
+      }
+      const curState = mapString(pickCol(order, 'ws_state'), 'ws_state');
+      if (!['submitted', 'accepted'].includes(curState)) {
+        throw new AuthError(409, 'ORDER_LOCKED', 'Order can no longer be edited in its current state.');
+      }
+      if ((mapOptionalString(pickCol(order, 'pay_state')) || 'unpaid') === 'paid') {
+        throw new AuthError(409, 'ORDER_PAID', 'Paid orders cannot be edited.');
+      }
+
+      const ws = await trx('shop_store').where({ id: cleanWsId }).first();
+      const wsGstin = mapOptionalString(pickCol(ws!, 'gstin_code'));
+      const wsStateCode = mapOptionalString(pickCol(ws!, 'state_code'));
+      const posStateCode = mapOptionalString(pickCol(order, 'pos_state_code'));
+      const existingLines = await trx('ws_order_line').where({ ws_order_id: cleanOrderId });
+      const patchMap = new Map(linesPatch.map((p) => [assertUuid36(p.lineId, 'lineId'), Math.floor(Number(p.qty))]));
+
+      const updatedInputs = existingLines.map((l) => {
+        const lid = mapString(pickCol(l, 'id'), 'id');
+        const nextQty = patchMap.has(lid) ? patchMap.get(lid)! : mapNumber(pickCol(l, 'qty'), 'qty', { isInteger: true });
+        if (!Number.isInteger(nextQty) || nextQty <= 0) {
+          throw new AuthError(400, 'INVALID_QTY', 'Adjusted line quantity must be >= 1.');
+        }
+        return {
+          invItemId: mapString(pickCol(l, 'inv_item_id'), 'inv_item_id'),
+          catItemId: mapOptionalString(pickCol(l, 'cat_item_id')) || '',
+          itemTitle: mapString(pickCol(l, 'item_title'), 'item_title'),
+          qty: nextQty,
+          unitPaise: mapMoney(pickCol(l, 'unit_paise'), 'unit_paise'),
+          priceInclTax: mapFlag(pickCol(l, 'price_incl_tax')),
+          gstBps: mapNumber(pickCol(l, 'gst_bps'), 'gst_bps', { isInteger: true }),
+          lineId: lid,
+        };
+      });
+
+      const computed = computeWholesaleOrder({
+        wsGstin,
+        wsStateCode,
+        buyerGstin: mapOptionalString(pickCol(order, 'buyer_gstin')),
+        posStateCode,
+        minOrderPaise: 0,
+        requireBuyerGstinForGst: false,
+        lines: updatedInputs,
+      });
+
+      const now = new Date();
+      for (let i = 0; i < existingLines.length; i += 1) {
+        const lid = updatedInputs[i].lineId;
+        const cl = computed.lines[i];
+        await trx('ws_order_line').where({ id: lid }).update({
+          qty: cl.qty,
+          tax_paise: cl.taxPaise,
+          line_tot_paise: cl.lineTotPaise,
+        });
+      }
+
+      await trx('ws_order').where({ id: cleanOrderId }).update({
+        subtotal_paise: computed.subtotalPaise,
+        taxable_paise: computed.taxablePaise,
+        cgst_paise: computed.cgstPaise,
+        sgst_paise: computed.sgstPaise,
+        igst_paise: computed.igstPaise,
+        gst_paise: computed.gstPaise,
+        total_paise: computed.totalPaise,
+        updated_utc: now,
+      });
+
+      await trx('audit_event').insert({
+        id: newUuid(),
+        actor_user_id: actorUserId,
+        entity_kind: 'ws_order',
+        entity_id: cleanOrderId,
+        action_code: 'wholesale.lines_adjusted',
+        payload_json: JSON.stringify({ linesPatch, totalPaise: computed.totalPaise }),
+        created_utc: now,
+      });
+
+      const buyerShopId = mapString(pickCol(order, 'buyer_shop_id'), 'buyer_shop_id');
+      this.sseHub?.emitToShop(buyerShopId, 'wholesale:updated', { orderId: cleanOrderId, totalPaise: computed.totalPaise });
+      this.sseHub?.emitToShop(cleanWsId, 'wholesale:updated', { orderId: cleanOrderId, totalPaise: computed.totalPaise });
+      return { orderId: cleanOrderId, totalPaise: computed.totalPaise };
     });
   }
 }

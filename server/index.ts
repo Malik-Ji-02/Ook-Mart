@@ -49,6 +49,7 @@ import { startDispatchSweeper } from './services/delivery/dispatchSweeper.js';
 import { LocationTrackingService } from './services/delivery/locationTrackingService.js';
 import { WholesaleBuyerService } from './services/wholesale/wholesaleBuyerService.js';
 import { WholesaleOwnerService } from './services/wholesale/wholesaleOwnerService.js';
+import { WholesaleAnalyticsService } from './services/wholesale/wholesaleAnalyticsService.js';
 import { ForecastService } from './services/intelligence/forecastService.js';
 import { HouseholdListService } from './services/intelligence/householdListService.js';
 import { RoleMapService } from './services/intelligence/roleMapService.js';
@@ -232,6 +233,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const locationTrackingService = new LocationTrackingService(knexDb, sseHub, rateLimiter, env);
     const wholesaleBuyerService = new WholesaleBuyerService(knexDb, sseHub);
     const wholesaleOwnerService = new WholesaleOwnerService(knexDb, sseHub);
+    const wholesaleAnalyticsService = new WholesaleAnalyticsService(knexDb);
     const smartCartService = new SmartCartService(knexDb, billService, env);
     const forecastService = new ForecastService(knexDb, env);
     const householdListService = new HouseholdListService(knexDb);
@@ -250,7 +252,7 @@ export function createApp(options: CreateAppOptions = {}) {
     app.use('/api', createOnboardingRouter(onboardingService, onboardingDocService, authMw));
     app.use('/api', createDriverStatusRouter(driverStatusService, authMw));
     app.use('/api', createDeliveryRouter(dispatchService, deliveryLifecycleService, deliveryQueryService, locationTrackingService, authMw));
-    app.use('/api', createWholesaleRouter(knexDb, wholesaleBuyerService, wholesaleOwnerService, authMw));
+    app.use('/api', createWholesaleRouter(knexDb, wholesaleBuyerService, wholesaleOwnerService, authMw, wholesaleAnalyticsService));
     app.use('/api', createIntelligenceRouter(smartCartService, forecastService, householdListService, roleMapService, authMw));
     app.use('/api', createAdminRouter(adminService, adminActionService, authMw));
     app.use('/api', createAdminConsoleRouter(knexDb, authMw, env, sseHub));

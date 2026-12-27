@@ -373,15 +373,15 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
 
     await switchRoleViaAccount(page, 'Wholesale Shopkeeper');
     await expect(page).toHaveURL(/#\/wholesaler\/dashboard$/);
-    await expect(page.getByRole('heading', { name: /Wholesale Supply & Bulk Trading/i })).toBeVisible();
+    await expect(page.getByTestId('wholesaler-dashboard-page')).toBeVisible();
     await snap(page, '50-wholesaler-dashboard');
 
-    await page.getByRole('button', { name: 'Add bulk SKU' }).click();
-    await expect(page.getByRole('heading', { name: 'Add New Product' })).toBeVisible();
-    await closeTopModal(page);
+    await page.locator('.mobile-bottom-nav button', { hasText: 'Catalogue' }).click();
+    await expect(page).toHaveURL(/#\/wholesaler\/catalogue$/);
+    await expect(page.getByTestId('wholesaler-catalogue-page')).toBeVisible();
 
     await page.locator('.mobile-bottom-nav button', { hasText: 'Store' }).click();
-    await expect(page).toHaveURL(/#\/wholesaler\/account$/);
+    await expect(page).toHaveURL(/#\/wholesaler\/(store|account)$/);
     await expect(page.getByRole('heading', { name: 'Bharat Testuser' })).toBeVisible();
     await snap(page, '51-wholesaler-profile');
 
@@ -1031,18 +1031,22 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await page.getByRole('button', { name: /Submit B2B Order/i }).click();
     await expect(page.getByText(/Wholesale B2B order submitted cleanly/i)).toBeVisible({ timeout: 10000 });
 
-    // 2. Wholesaler opens Dashboard -> sees live B2B order -> Accept -> Dispatch -> Deliver -> Mark Paid
+    // 2. Wholesaler opens Orders -> opens live B2B order detail -> Accept -> Dispatch -> Deliver -> Mark Paid
     await switchRoleViaAccount(page, 'Wholesale Shopkeeper');
     await expect(page).toHaveURL(/#\/wholesaler\/dashboard$/);
-    await expect(page.getByTestId('wholesaler-dashboard-root')).toBeVisible({ timeout: 10000 });
-    await page.getByRole('button', { name: /Accept & Issue Invoice/i }).first().click();
-    await expect(page.getByText(/Order accepted & B2B invoice assigned/i)).toBeVisible({ timeout: 10000 });
-    await page.getByRole('button', { name: /Mark Dispatched/i }).first().click();
-    await expect(page.getByRole('button', { name: /Mark Delivered/i }).first()).toBeVisible({ timeout: 10000 });
-    await page.getByRole('button', { name: /Mark Delivered/i }).first().click();
-    await expect(page.getByText(/Order marked delivered/i)).toBeVisible({ timeout: 10000 });
-    await page.getByRole('button', { name: /Mark Payment Received/i }).first().click();
-    await expect(page.getByText(/Marked offline B2B payment received/i)).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('wholesaler-dashboard-page')).toBeVisible({ timeout: 10000 });
+    await page.locator('.mobile-bottom-nav button', { hasText: /Orders|ऑर्डर/i }).click();
+    await expect(page.getByTestId('wholesaler-orders-page')).toBeVisible({ timeout: 10000 });
+    await page.locator('[data-testid^="ws-order-card-"]').first().click();
+    await expect(page.getByTestId('wholesaler-order-detail-page')).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: /^Accept$/i }).click();
+    await expect(page.getByRole('button', { name: /Mark Dispatched/i })).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: /Mark Dispatched/i }).click();
+    await expect(page.getByRole('button', { name: /Mark Delivered/i })).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: /Mark Delivered/i }).click();
+    await expect(page.getByText(/Order deliver completed/i)).toBeVisible({ timeout: 10000 });
+    await page.getByRole('button', { name: /^Mark Paid$/i }).click();
+    await expect(page.getByText(/Marked paid/i)).toBeVisible({ timeout: 10000 });
 
     // 3. Shopkeeper clicks "Add to My Stock" on delivered B2B order
     await switchRoleViaAccount(page, 'Shopkeeper');
@@ -1056,7 +1060,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await page.getByRole('button', { name: /Switch app language|ऐप की भाषा बदलें/i }).click();
     await switchRoleViaAccount(page, 'Wholesale Shopkeeper');
     await expect(page).toHaveURL(/#\/wholesaler\/dashboard$/);
-    await expect(page.getByRole('heading', { name: /थोक आपूर्ति एवं B2B व्यापार/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('wholesaler-dashboard-page')).toBeVisible({ timeout: 10000 });
     const wsHiOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(wsHiOverflow).toBeLessThanOrEqual(2);
     await page.goto('/#/landing');

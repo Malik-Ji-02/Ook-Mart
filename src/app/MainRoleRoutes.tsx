@@ -27,6 +27,10 @@ const ShopkeeperCreateBillWizard = lazy(() => import('../roles/shopkeeper/pages/
 const ShopkeeperCataloguePage = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperCataloguePage').then((m) => ({ default: m.ShopkeeperCataloguePage })));
 const ShopkeeperProfilePage = lazy(() => import('../roles/shopkeeper/pages/ShopkeeperProfilePage').then((m) => ({ default: m.ShopkeeperProfilePage })));
 const WholesalerDashboardPage = lazy(() => import('../roles/wholesaler/pages/WholesalerDashboardPage').then((m) => ({ default: m.WholesalerDashboardPage })));
+const WholesalerOrdersPage = lazy(() => import('../roles/wholesaler/pages/WholesalerOrdersPage').then((m) => ({ default: m.WholesalerOrdersPage })));
+const WholesalerOrderDetailPage = lazy(() => import('../roles/wholesaler/pages/WholesalerOrderDetailPage').then((m) => ({ default: m.WholesalerOrderDetailPage })));
+const WholesalerBillHistoryPage = lazy(() => import('../roles/wholesaler/pages/WholesalerBillHistoryPage').then((m) => ({ default: m.WholesalerBillHistoryPage })));
+const WholesalerCatalogueLegacyPage = lazy(() => import('../roles/wholesaler/pages/WholesalerCatalogueLegacyPage').then((m) => ({ default: m.WholesalerCatalogueLegacyPage })));
 const WholesalerProfilePage = lazy(() => import('../roles/wholesaler/pages/WholesalerProfilePage').then((m) => ({ default: m.WholesalerProfilePage })));
 const OnboardingPortalPage = lazy(() => import('../roles/onboarding/pages/OnboardingPortalPage').then((m) => ({ default: m.OnboardingPortalPage })));
 const AdminDashboardPage = lazy(() => import('../roles/admin/pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })));
@@ -258,9 +262,13 @@ export function MainRoleRoutes() {
 
       {/* Wholesaler routes */}
       <Route path="/wholesaler/dashboard" element={wrapWholesaler(<WholesalerDashboardPage />)} />
-      <Route path="/wholesaler/orders" element={wrapWholesaler(<WholesalerDashboardPage />)} />
-      <Route path="/wholesaler/catalogue" element={wrapWholesaler(<WholesalerDashboardPage />)} />
-      <Route path="/wholesaler/search" element={wrapWholesaler(<WholesalerDashboardPage />)} />
+      <Route path="/wholesaler/orders" element={wrapWholesaler(<WholesalerOrdersPage />)} />
+      <Route path="/wholesaler/orders/history" element={wrapWholesaler(<WholesalerBillHistoryPage />)} />
+      <Route path="/wholesaler/orders/:orderId" element={wrapWholesaler(<WholesalerOrderDetailPage />)} />
+      <Route path="/wholesaler/create-bill" element={wrapWholesaler(<WholesalerOrdersPage />)} />
+      <Route path="/wholesaler/catalogue" element={wrapWholesaler(<WholesalerCatalogueLegacyPage />)} />
+      <Route path="/wholesaler/search" element={wrapWholesaler(<WholesalerCatalogueLegacyPage />)} />
+      <Route path="/wholesaler/store" element={wrapWholesaler(<WholesalerProfilePage />)} />
       <Route path="/wholesaler/account" element={wrapWholesaler(<WholesalerProfilePage />)} />
 
       {/* Onboarding (available to any authenticated user) */}

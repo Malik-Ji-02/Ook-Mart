@@ -176,3 +176,48 @@ export function markWholesalerOrderPaidApi(orderId: string, payTerms?: string) {
     body: JSON.stringify({ payTerms }),
   });
 }
+
+export interface WholesaleAnalyticsDto {
+  range: 'today' | '7d' | '30d' | '90d';
+  ordersCount: number;
+  pendingCount: number;
+  revenuePaise: number;
+  paidPaise: number;
+  unpaidPaise: number;
+  aovPaise: number;
+  activeBuyersCount: number;
+  fulfillmentSplit: { delivery: number; pickup: number; counter: number; raw: number };
+  topProducts: Array<{ title: string; qty: number; revenuePaise: number }>;
+  dailySeries: Array<{ date: string; orders: number; revenuePaise: number }>;
+}
+
+export function fetchWholesalerAnalyticsApi(range: 'today' | '7d' | '30d' | '90d'): Promise<WholesaleAnalyticsDto> {
+  return apiJson(`/api/wholesale/analytics?range=${encodeURIComponent(range)}`);
+}
+
+export function fetchWholesalerOrderDetailApi(orderId: string): Promise<{
+  order: WholesaleOrderDto & { fulfillMode: 'delivery' | 'pickup'; orderKind: 'online' | 'counter' | 'raw' };
+  buyerHistory: { buyerShopId: string; buyerName: string; totalOrders: number; deliveredOrders: number; totalSpendPaise: number; unpaidPaise: number };
+}> {
+  return apiJson(`/api/wholesale/me/orders/${encodeURIComponent(orderId)}`);
+}
+
+export function adjustWholesalerOrderLinesApi(
+  orderId: string,
+  lines: Array<{ lineId: string; qty: number }>,
+): Promise<{ orderId: string; totalPaise: number }> {
+  return apiJson(`/api/wholesale/me/orders/${encodeURIComponent(orderId)}/lines`, {
+    method: 'PATCH',
+    body: JSON.stringify({ lines }),
+  });
+}
+
+export function getWholesalerOrdersCsvUrl(filters: { state?: string; kind?: string; from?: string; to?: string }): string {
+  const qs = new URLSearchParams();
+  if (filters.state) qs.set('state', filters.state);
+  if (filters.kind) qs.set('kind', filters.kind);
+  if (filters.from) qs.set('from', filters.from);
+  if (filters.to) qs.set('to', filters.to);
+  const s = qs.toString();
+  return `/api/wholesale/orders/export${s ? `?${s}` : ''}`;
+}

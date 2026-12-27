@@ -59,6 +59,15 @@ export function pathToPage(pathname: string): string {
   if (pathname === '/shopkeeper/create-bill') {
     return 'CreateBill';
   }
+  if (pathname === '/wholesaler/orders' || pathname.startsWith('/wholesaler/orders/')) {
+    return 'WsOrders';
+  }
+  if (pathname === '/wholesaler/create-bill') {
+    return 'WsCreateBill';
+  }
+  if (pathname === '/wholesaler/store') {
+    return 'Account';
+  }
   if (pathname.endsWith('/search')) return 'Search';
   if (pathname === '/customer/smart-cart') return 'Smart Cart AI';
   if (pathname === '/customer/cart') return 'Cart';
@@ -96,7 +105,9 @@ export function pageToPath(role: CanonicalRole, page: string): string {
   }
 
   if (role === 'wholesaler') {
-    if (page === 'Account') return '/wholesaler/account';
+    if (page === 'Account') return '/wholesaler/store';
+    if (page === 'WsOrders') return '/wholesaler/orders';
+    if (page === 'WsCreateBill') return '/wholesaler/create-bill';
     if (page === 'Nearby shops') return '/wholesaler/catalogue';
     if (page === 'Search') return '/wholesaler/search';
     return '/wholesaler/dashboard';

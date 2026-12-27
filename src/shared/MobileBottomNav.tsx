@@ -32,7 +32,8 @@ export function MobileBottomNav() {
           : role === 'wholesaler'
             ? [
                 ['chart', 'Discover', t('nav.dashboard')],
-                ['bag', 'Discover', t('nav.orders')],
+                ['bag', 'WsOrders', t('nav.orders')],
+                ['plus', 'WsCreateBill', t('nav.createBill')],
                 ['shop', 'Nearby shops', t('nav.catalogue')],
                 ['profile', 'Account', t('nav.store')],
               ]

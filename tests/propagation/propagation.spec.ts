@@ -131,4 +131,20 @@ test.describe('CR2 Cross-Profile Propagation (2+ Browser Contexts)', () => {
 
     await shop.context.close();
   });
+
+  test('P4: Wholesaler Analytics Dashboard, 5-tab nav, Orders & Bill History render cleanly', async ({ browser }) => {
+    const ws = await loginRealContext(browser, '+919000000041', 'app_user:ws-owner-1', 'wholesaler');
+    await ws.page.goto('/#/wholesaler/dashboard');
+    await expect(ws.page.getByTestId('wholesaler-dashboard-page')).toBeVisible({ timeout: 10000 });
+    await expect(ws.page.getByTestId('ws-range-30d')).toBeVisible();
+    await ws.page.getByTestId('ws-range-30d').click();
+    await expect(ws.page.locator('.mobile-bottom-nav button')).toHaveCount(5);
+
+    await ws.page.goto('/#/wholesaler/orders');
+    await expect(ws.page.getByTestId('wholesaler-orders-page')).toBeVisible({ timeout: 10000 });
+    await ws.page.getByTestId('ws-history-nav-btn').click();
+    await expect(ws.page.getByTestId('wholesaler-history-page')).toBeVisible({ timeout: 10000 });
+
+    await ws.context.close();
+  });
 });

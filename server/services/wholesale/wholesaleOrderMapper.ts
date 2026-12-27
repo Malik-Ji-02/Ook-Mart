@@ -49,6 +49,8 @@ export async function attachLinesToWholesaleOrders(
       buyerName: mapOptionalString(pickCol(o, 'buyer_name')) || undefined,
       buyerGstin: mapOptionalString(pickCol(o, 'buyer_gstin')),
       wsState: mapString(pickCol(o, 'ws_state'), 'ws_state') as WholesaleOrderState,
+      fulfillMode: (mapOptionalString(pickCol(o, 'fulfill_mode')) || 'delivery') as 'delivery' | 'pickup',
+      orderKind: (mapOptionalString(pickCol(o, 'order_kind')) || 'online') as 'online' | 'counter' | 'raw',
       payState: mapOptionalString(pickCol(o, 'pay_state')) || 'unpaid',
       payTerms: mapOptionalString(pickCol(o, 'pay_terms')),
       paidUtc: mapOptionalUtcIso(pickCol(o, 'paid_utc')),
