@@ -12,6 +12,9 @@ export type Product = {
   mrpPaise?: number;
   sellPaise?: number;
   catItemId?: string;
+  imageUrl?: string | null;
+  thumbUrl?: string | null;
+  photoSource?: 'shop' | 'catalog' | 'none';
   img: string;
   brand: string;
   category: string;

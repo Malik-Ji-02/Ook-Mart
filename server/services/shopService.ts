@@ -15,6 +15,7 @@ import {
 import type { ShopStoreRecord } from '../repositories/interfaces.js';
 import { ShopRepo } from '../repositories/ShopRepo.js';
 import { AuthError } from './authService.js';
+import { resolveProductImageUrls } from './productMediaService.js';
 import { computeShopEligibility } from './shopEligibility.js';
 import { validateUpiVpa } from './billing/moneyEngine.js';
 import { TIER_ORDER, type TierCode, type TierConfigInput } from './suggestionProvider.js';
@@ -210,6 +211,10 @@ export class ShopService {
         'inv.hsn_conf',
         'inv.gst_bps_ovrd',
         'inv.is_active',
+        'inv.img_key as inv_img_key',
+        'inv.img_thumb as inv_img_thumb',
+        'inv.img_status as inv_img_status',
+        'inv.img_reject_rsn as inv_img_reject_rsn',
         'inv.updated_utc',
         'g.item_name',
         'g.brand_name',
@@ -220,6 +225,9 @@ export class ShopService {
         'g.gst_bps',
         'g.verify_state as cat_verify_state',
         'g.barcode_ean',
+        'g.img_key as cat_img_key',
+        'g.img_thumb as cat_img_thumb',
+        'g.img_status as cat_img_status',
       )
       .where('inv.shop_id', cleanId)
       .orderBy('g.item_name', 'asc');
@@ -240,6 +248,17 @@ export class ShopService {
       const unit = mapString(pickCol(r, 'pack_unit'), 'pack_unit');
       const ovrdBps = mapOptionalNumber(pickCol(r, 'gst_bps_ovrd'), 'gst_bps_ovrd', true);
       const baseBps = mapNumber(pickCol(r, 'gst_bps'), 'gst_bps');
+      const invImgKey = mapOptionalString(pickCol(r, 'inv_img_key'));
+      const invImgThumb = mapOptionalString(pickCol(r, 'inv_img_thumb'));
+      const invImgStatus = mapOptionalString(pickCol(r, 'inv_img_status')) || 'none';
+      const resolvedMedia = resolveProductImageUrls({
+        invImgKey,
+        invImgThumb,
+        invImgStatus,
+        catImgKey: mapOptionalString(pickCol(r, 'cat_img_key')),
+        catImgThumb: mapOptionalString(pickCol(r, 'cat_img_thumb')),
+        catImgStatus: mapOptionalString(pickCol(r, 'cat_img_status')),
+      });
 
       return {
         id: mapString(pickCol(r, 'inv_id'), 'inv_id'),
@@ -264,6 +283,16 @@ export class ShopService {
         isActive: mapFlag(pickCol(r, 'is_active')),
         catVerifyState: mapString(pickCol(r, 'cat_verify_state'), 'cat_verify_state'),
         barcodeEan: mapOptionalString(pickCol(r, 'barcode_ean')),
+        imageUrl: resolvedMedia.imageUrl,
+        thumbUrl: resolvedMedia.thumbUrl,
+        photoSource: resolvedMedia.photoSource,
+        ...(opts.publicOnly
+          ? {}
+          : {
+              ownImgStatus: invImgStatus,
+              ownImgRejectReason: mapOptionalString(pickCol(r, 'inv_img_reject_rsn')),
+              ownPreviewUrl: invImgKey ? `/api/media/products/${invImgKey}` : null,
+            }),
         img: PRODUCT_IMAGE_POOL[cat] || 'photo-1542838132-92c53300491e',
         updatedUtc: parseDbTimestampToUtcIso(pickCol(r, 'updated_utc')),
       };
@@ -283,11 +312,17 @@ export class ShopService {
         'inv.stock_qty',
         'inv.resv_qty',
         'inv.hsn_conf',
+        'inv.img_key as inv_img_key',
+        'inv.img_thumb as inv_img_thumb',
+        'inv.img_status as inv_img_status',
         'g.item_name',
         'g.brand_name',
         'g.pack_qty',
         'g.pack_unit',
         'g.category_code',
+        'g.img_key as cat_img_key',
+        'g.img_thumb as cat_img_thumb',
+        'g.img_status as cat_img_status',
         's.store_name',
         's.is_open',
         's.is_deliv_now',
@@ -319,6 +354,14 @@ export class ShopService {
       const availableQty = Math.max(0, stockQty - resvQty);
       const mrpPaise = mapMoney(pickCol(r, 'mrp_paise'), 'mrp_paise');
       const sellPaise = mapMoney(pickCol(r, 'sell_paise'), 'sell_paise');
+      const resolvedMedia = resolveProductImageUrls({
+        invImgKey: mapOptionalString(pickCol(r, 'inv_img_key')),
+        invImgThumb: mapOptionalString(pickCol(r, 'inv_img_thumb')),
+        invImgStatus: mapOptionalString(pickCol(r, 'inv_img_status')),
+        catImgKey: mapOptionalString(pickCol(r, 'cat_img_key')),
+        catImgThumb: mapOptionalString(pickCol(r, 'cat_img_thumb')),
+        catImgStatus: mapOptionalString(pickCol(r, 'cat_img_status')),
+      });
       return {
         id: mapString(pickCol(r, 'inv_id'), 'inv_id'),
         shopId: mapString(pickCol(r, 'shop_id'), 'shop_id'),
@@ -337,6 +380,9 @@ export class ShopService {
         availableQty,
         inStock: availableQty > 0,
         hsnConf: mapFlag(pickCol(r, 'hsn_conf')),
+        imageUrl: resolvedMedia.imageUrl,
+        thumbUrl: resolvedMedia.thumbUrl,
+        photoSource: resolvedMedia.photoSource,
         img: PRODUCT_IMAGE_POOL[cat] || 'photo-1542838132-92c53300491e',
       };
     });

@@ -924,5 +924,20 @@
   "profileEdit.vehicleRegPlaceholder": "Vehicle registration (e.g. HR06AB1234)",
   "profileEdit.driverSaved": "Driver profile updated.",
   "profileEdit.saveBtn": "Save Changes",
-  "profileEdit.saveError": "Could not save profile changes."
+  "profileEdit.saveError": "Could not save profile changes.",
+  "catalogue.editBtn": "Edit",
+  "catalogue.editModalTitle": "Edit Product & Photo",
+  "catalogue.sellPriceLabel": "Selling Price (₹)",
+  "catalogue.mrpLabel": "MRP (₹)",
+  "catalogue.stockQtyLabel": "Stock Quantity",
+  "catalogue.lowThreshLabel": "Low-stock Alert Threshold",
+  "catalogue.activeToggle": "Visible in store",
+  "catalogue.photoUploadLabel": "Product Photo (JPG, PNG, WEBP up to 5 MB)",
+  "catalogue.photoStatusLabel": "Photo moderation status: {{status}}",
+  "catalogue.photoUploaded": "Photo uploaded for admin moderation.",
+  "catalogue.savedToast": "Inventory item updated.",
+  "catalogue.emptyInventory": "No inventory items yet. Add your first product above.",
+  "catalogue.inactiveTag": "Inactive",
+  "catalogue.reservedLabel": "Reserved: {{count}}",
+  "catalogue.catalogReadOnlyNote": "Brand, product name, and pack size follow the shared catalog to prevent duplicates."
 }

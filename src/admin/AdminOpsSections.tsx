@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminDownloadCsv, adminReq, formatInr } from './adminApi';
+import { AdminPhotoModerationPanel } from './AdminPhotoModerationPanel';
 
 interface Props {
   section: string;
@@ -113,7 +114,9 @@ export function AdminOpsSections({ section, runDestructive, notify }: Props) {
 
   if (section === 'catalog') {
     return (
-      <div className="adm-table-wrap">
+      <div>
+        <AdminPhotoModerationPanel notify={notify} />
+        <div className="adm-table-wrap">
         <table className="adm-table">
           <thead><tr><th>Brand / Item</th><th>Pack</th><th>HSN</th><th>GST %</th><th>Verify</th><th>Action</th></tr></thead>
           <tbody>
@@ -133,6 +136,7 @@ export function AdminOpsSections({ section, runDestructive, notify }: Props) {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
     );
   }

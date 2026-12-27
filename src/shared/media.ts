@@ -1,6 +1,16 @@
 export const photo = (id: string, w = 700) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=85`;
 
+export const resolveProductPhotoSrc = (
+  item: { thumbUrl?: string | null; imageUrl?: string | null; img?: string },
+  w = 350,
+): string => {
+  if (w <= 400 && item.thumbUrl) return item.thumbUrl;
+  if (item.imageUrl) return item.imageUrl;
+  if (item.thumbUrl) return item.thumbUrl;
+  return photo(item.img || 'photo-1542838132-92c53300491e', w);
+};
+
 // MOCK: replaced in WP-5
 export const categories = [
   ['All essentials', 'photo-1542838132-92c53300491e'],

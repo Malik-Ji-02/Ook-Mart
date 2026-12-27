@@ -114,4 +114,21 @@ test.describe('CR2 Cross-Profile Propagation (2+ Browser Contexts)', () => {
     await cust.context.close();
     await shop.context.close();
   });
+
+  test('P3: Shopkeeper Catalogue renders Edit button instead of customer Add buttons and edits inventory', async ({ browser }) => {
+    const shop = await loginRealContext(browser, '+919000000031', 'app_user:retail-owner-1', 'shopkeeper');
+    await shop.page.goto('/#/shopkeeper/catalogue');
+    const grid = shop.page.getByTestId('shopkeeper-inventory-grid');
+    await expect(grid).toBeVisible({ timeout: 10000 });
+    await expect(grid.locator('button:has-text("Edit")').first()).toBeVisible();
+    await expect(grid.locator('button:has-text("Add +")')).toHaveCount(0);
+
+    await grid.locator('button:has-text("Edit")').first().click();
+    await expect(shop.page.getByTestId('inventory-edit-modal')).toBeVisible({ timeout: 5000 });
+    await shop.page.getByTestId('edit-stock-input').fill('42');
+    await shop.page.getByTestId('save-inv-edit-btn').click();
+    await expect(shop.page.getByTestId('inventory-edit-modal')).toHaveCount(0, { timeout: 5000 });
+
+    await shop.context.close();
+  });
 });

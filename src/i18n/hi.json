@@ -924,5 +924,20 @@
   "profileEdit.vehicleRegPlaceholder": "वाहन नंबर (जैसे HR06AB1234)",
   "profileEdit.driverSaved": "ड्राइवर प्रोफ़ाइल अपडेट हो गई।",
   "profileEdit.saveBtn": "बदलाव सहेजें",
-  "profileEdit.saveError": "प्रोफ़ाइल सहेजी नहीं जा सकी।"
+  "profileEdit.saveError": "प्रोफ़ाइल सहेजी नहीं जा सकी।",
+  "catalogue.editBtn": "संपादित करें",
+  "catalogue.editModalTitle": "उत्पाद और फ़ोटो संपादित करें",
+  "catalogue.sellPriceLabel": "बिक्री मूल्य (₹)",
+  "catalogue.mrpLabel": "अधिकतम खुदरा मूल्य (₹)",
+  "catalogue.stockQtyLabel": "स्टॉक मात्रा",
+  "catalogue.lowThreshLabel": "कम-स्टॉक चेतावनी सीमा",
+  "catalogue.activeToggle": "दुकान में सक्रिय",
+  "catalogue.photoUploadLabel": "उत्पाद फ़ोटो (JPG, PNG, WEBP अधिकतम 5 MB)",
+  "catalogue.photoStatusLabel": "फ़ोटो समीक्षा स्थिति: {{status}}",
+  "catalogue.photoUploaded": "फ़ोटो एडमिन समीक्षा के लिए अपलोड हो गई।",
+  "catalogue.savedToast": "इन्वेंटरी आइटम अपडेट हो गया।",
+  "catalogue.emptyInventory": "अभी कोई उत्पाद नहीं है। ऊपर से पहला उत्पाद जोड़ें।",
+  "catalogue.inactiveTag": "निष्क्रिय",
+  "catalogue.reservedLabel": "आरक्षित: {{count}}",
+  "catalogue.catalogReadOnlyNote": "डुप्लीकेट से बचने के लिए ब्रांड, उत्पाद नाम और पैक आकार साझा कैटलॉग से नियंत्रित होते हैं।"
 }

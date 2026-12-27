@@ -1,7 +1,7 @@
 import { useAppContext } from '../app/AppContext';
 import { useI18n } from '../i18n/I18nContext';
 import { Icon } from './Icon';
-import { photo } from './media';
+import { resolveProductPhotoSrc } from './media';
 
 export function ProductCardsGrid({ limit }: { limit?: number }) {
   const { products, search, setModal, setQualityModalProduct, add, cart } = useAppContext();
@@ -18,7 +18,7 @@ export function ProductCardsGrid({ limit }: { limit?: number }) {
               setModal(p.name);
             }}
           >
-            <img src={photo(p.img, 350)} alt={p.name} />
+            <img src={resolveProductPhotoSrc(p, 350)} alt={p.name} />
             <span className="tiny-badge">{t('common.inStock')}</span>
           </button>
           <small>{p.brand}</small>

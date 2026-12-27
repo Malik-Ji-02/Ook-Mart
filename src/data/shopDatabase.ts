@@ -43,6 +43,12 @@ export interface ShopInventoryItemDto {
   effectiveGstBps: number;
   isActive: boolean;
   catVerifyState: string;
+  imageUrl?: string | null;
+  thumbUrl?: string | null;
+  photoSource?: 'shop' | 'catalog' | 'none';
+  ownImgStatus?: string;
+  ownImgRejectReason?: string | null;
+  ownPreviewUrl?: string | null;
   barcodeEan: string | null;
   img: string;
   updatedUtc: string;
@@ -399,6 +405,23 @@ export async function reportCatalogItemApi(catItemId: string, reason: string): P
   return apiJson(`/api/catalog/${encodeURIComponent(catItemId)}/report`, {
     method: 'POST',
     body: JSON.stringify({ reason }),
+  });
+}
+
+export async function uploadInventoryPhotoApi(
+  invItemId: string,
+  fileBase64: string,
+): Promise<{
+  invItemId: string;
+  imgStatus: string;
+  imgKey: string;
+  imgThumb: string;
+  previewUrl: string;
+  thumbUrl: string;
+}> {
+  return apiJson(`/api/shop/inventory/${encodeURIComponent(invItemId)}/photo`, {
+    method: 'POST',
+    body: JSON.stringify({ fileBase64 }),
   });
 }
 

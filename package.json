@@ -68,7 +68,8 @@
         "qrcode": "^1.5.4",
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
-        "react-router-dom": "^7.18.7"
+        "react-router-dom": "^7.18.7",
+        "sharp": "^0.35.6"
     },
     "devDependencies": {
         "@capacitor/cli": "^8.6.0",

@@ -284,3 +284,11 @@
 ### D-CR2-P2.1: Single `computeShopEligibility` + `useLiveResource` + `Cache-Control: no-store`
 - **Decision**: Extracted `computeShopEligibility` in `server/services/shopEligibility.ts` as the single source of truth for `isOpen`, `isDelivNow`, `isDeliverable`, `isSusp`, `isApproved`, and `isWholesale`; added `Cache-Control: no-store` on all `/api` GETs (excluding `/events/stream` and `/media/`); created `useLiveResource` + `window` focus/visibility listeners + `emitPublicRetail` in `SseHub`; and enforced `is_susp` guards (`409 SHOP_SUSPENDED`) on `BillService.transitionState` and `BillPaymentService.createPaymentQr` plus a suspended banner on `ShopkeeperAnalyticsDashboard`.
 - **Why**: Eliminates drift between server eligibility, customer `Delivery` vs `Visit store` filtering (`ShopCardsGrid`), and browser/proxy caches so shopkeeper/admin changes propagate live within 3 seconds and across reloads.
+
+---
+
+## CR2-P3: Hardened Product Photos (`sharp` EXIF Strip + WebP + Admin Moderation) & Shopkeeper Catalogue Edit Decisions
+
+### D-CR2-P3.1: `sharp` WebP Pipeline (`1000px` main + `300px` thumb), Immutable Media Endpoint, & Shopkeeper Inventory Edit Modal
+- **Decision**: Added migration `020_cr2_p3_product_photos.ts` (`img_key`, `img_thumb`, `img_status`, `img_reject_rsn`, `img_by_shop` on `global_catalog`/`shop_inventory`), re-encoded all uploads with `sharp` (auto-orient `.rotate()`, strip EXIF/metadata, `1000px` inside main + `300px` cover thumb in WebP), served via `GET /api/media/products/:file` with `Content-Type: image/webp`, `X-Content-Type-Options: nosniff`, and `Cache-Control: public, max-age=31536000, immutable`, enforced precedence (`approved shop photo -> approved catalog photo -> placeholder`), added Admin Photo Moderation queue with `Approve + Promote to Catalog`, and replaced `<ProductCardsGrid />` `Add` buttons on `ShopkeeperCataloguePage` with per-item `Edit` buttons opening `ShopkeeperInventoryEditModal`.
+- **Why**: Prevents XSS/EXIF leaks in user-uploaded product photos while keeping catalog names/brands/packs normalized and editable only at inventory-level (price, MRP, stock, tax, photo) by shopkeepers.
