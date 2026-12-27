@@ -34,6 +34,7 @@
         "check:secrets": "tsx scripts/check-secrets.ts",
         "check:sql": "tsx scripts/check-raw-sql.ts",
         "test:smoke": "playwright test",
+        "test:propagation": "playwright test -c playwright.propagation.config.ts && tsx --test tests/api/propagation.test.ts",
         "test:smoke:update": "playwright test --update-snapshots",
         "preview": "vite preview",
         "format": "oxfmt",
