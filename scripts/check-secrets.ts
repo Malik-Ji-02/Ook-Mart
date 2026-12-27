@@ -66,6 +66,9 @@ function scanText(fileLabel: string, content: string, envSecrets: string[]): str
         hits.push(`${fileLabel}:${i + 1} contains a sensitive value configured in .env`);
       }
     }
+    if (fileLabel.startsWith('src/') && /(?:\+91)?9000000\d{3}\b/.test(line)) {
+      hits.push(`${fileLabel}:${i + 1} contains hardcoded seeded phone number`);
+    }
   }
   return hits;
 }

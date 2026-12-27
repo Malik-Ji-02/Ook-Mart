@@ -327,11 +327,15 @@ export class AuthService {
       created_utc: now,
     });
 
+    const uRow = await trx('app_user').select('sessions_valid_after').where({ id: user.id }).first();
+    const validAfterRaw = uRow ? (uRow as Record<string, unknown>).sessions_valid_after : null;
+    const minIatSec = validAfterRaw ? Math.ceil(new Date(validAfterRaw as string | Date).getTime() / 1000) : undefined;
     const expiresInSec = this.accessTtlSec(activeRole);
     const accessToken = signAccessJwt(
       { sub: user.id, activeRole, roles },
       resolveJwtSecret(this.env),
       expiresInSec,
+      minIatSec,
     );
     return { accessToken, refreshToken, expiresInSec, activeRole, roles, needsName: false, user };
   }

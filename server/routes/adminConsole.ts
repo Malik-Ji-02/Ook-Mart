@@ -11,16 +11,18 @@ import { AdminOverviewService } from '../services/admin/adminOverviewService.js'
 import { parsePageQuery } from '../services/admin/adminTypes.js';
 import { AdminUserService } from '../services/admin/adminUserService.js';
 import { AuthError } from '../services/otpService.js';
+import type { SseHub } from '../services/sseHub.js';
 
 export function createAdminConsoleRouter(
   db: Knex,
   auth: AuthMiddlewareSet,
   env: NodeJS.ProcessEnv = process.env,
+  sseHub?: SseHub,
 ): Router {
   const router = Router();
   const guard = [auth.requireAuth, auth.requireAdmin];
   const overview = new AdminOverviewService(db);
-  const users = new AdminUserService(db);
+  const users = new AdminUserService(db, sseHub);
   const ops = new AdminOpsService(db);
   const catOps = new AdminCatalogOpsService(db);
 
@@ -75,6 +77,14 @@ export function createAdminConsoleRouter(
   router.post('/admin/users/:userId/force-reset', ...guard, async (req: AuthenticatedRequest, res) => {
     try {
       res.json({ success: true, data: await users.forcePasswordReset(req.auth!.userId, String(req.params.userId ?? ''), req.body?.reason) });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
+  router.post('/admin/users/:userId/cancel-force-reset', ...guard, async (req: AuthenticatedRequest, res) => {
+    try {
+      res.json({ success: true, data: await users.cancelForcedReset(req.auth!.userId, String(req.params.userId ?? ''), req.body?.reason) });
     } catch (err) {
       handleRouteError(res, err);
     }

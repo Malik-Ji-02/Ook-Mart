@@ -248,7 +248,7 @@ export function createApp(options: CreateAppOptions = {}) {
     app.use('/api', createWholesaleRouter(knexDb, wholesaleBuyerService, wholesaleOwnerService, authMw));
     app.use('/api', createIntelligenceRouter(smartCartService, forecastService, householdListService, roleMapService, authMw));
     app.use('/api', createAdminRouter(adminService, adminActionService, authMw));
-    app.use('/api', createAdminConsoleRouter(knexDb, authMw, env));
+    app.use('/api', createAdminConsoleRouter(knexDb, authMw, env, sseHub));
     app.use('/api', createRoleScopeRouter(knexDb, authMw));
     const shopAnalyticsService = new ShopAnalyticsService(knexDb);
     const shopServicesService = new ShopServicesService(knexDb);

@@ -50,8 +50,9 @@ export function signAccessJwt(
   payload: { sub: string; activeRole: CanonicalRoleCode; roles: CanonicalRoleCode[] },
   secret: string,
   ttlSec = 900,
+  minIatSec?: number,
 ): string {
-  const nowSec = Math.floor(Date.now() / 1000);
+  const nowSec = Math.max(Math.floor(Date.now() / 1000), minIatSec ?? 0);
   const fullClaims: AccessTokenClaims = {
     sub: payload.sub,
     activeRole: payload.activeRole,

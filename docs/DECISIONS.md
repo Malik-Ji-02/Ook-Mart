@@ -264,3 +264,15 @@
 ### D-CR1-P6.1: Audited 3/Day Store Location Limit with Admin Override
 - **Decision**: Added `ProfileService` + `/api/{me,shop,driver}/profile` and `/api/shop/location` (plus `PATCH /api/admin/shops/:shopId/location` gated by `requireAdmin` + `assertRecentReauth`), enforcing a max of 3 UTC-day store location updates per shop via `audit_event` (`shop.location_updated`), and built reusable `<MapPinPicker />` (Leaflet + OpenStreetMap/CARTO attribution) + `<StoreProfileEditor />` shared across `ShopkeeperProfilePage` and `WholesalerProfilePage`.
 - **Why**: Prevents abuse/spoofing of shop geolocation while giving store owners and admins a single source of truth for store profile fields and compliance badges (`billCat`, `gstinCode`, `fssaiCode`, `verifyState` remain read-only for store owners).
+
+---
+
+## CR2-P1: Auth Prefill Fix, Single-Field Admin Identity Modal, Force Reset & Shop Inventory Cards Decisions
+
+### D-CR2-P1.1: `sessions_valid_after` + `minIatSec` Token Invalidation & Preserved Hash on Force Reset
+- **Decision**: Added `app_user.sessions_valid_after` and `user_credential.force_reset_utc` / `force_reset_by` via migration `019_cr2_p1_auth_sessions.ts`, enforced `is_active` + `sessions_valid_after` + active `user_role_link` inside `requireAuth` on every request, kept `pw_hash` intact on `forcePasswordReset` (blocking login via `must_set_pw` / `force_reset_utc`), closed user SSE streams via `SseHub.closeUserConnections(userId)`, and added `POST /api/admin/users/:userId/cancel-force-reset` + `minIatSec` on `signAccessJwt` so new tokens issued after a reset/login in the same second are immediately valid.
+- **Why**: Ensures existing JWTs and SSE connections are invalidated immediately on force reset/suspension/role removal while allowing admins to cancel an accidental forced reset without destroying the user's previous credential hash.
+
+### D-CR2-P1.2: Two-Step Single-Password `"Confirm it's you"` Admin Modal
+- **Decision**: Separated the audit reason step from the `"Confirm it's you"` modal (`AdminConfirmModal.tsx`), which renders strictly one `type="password"` input (`autoComplete="off"`, `name="adm_reauth_pw_verify"`, no phone/username field), throttled to 5 wrong attempts / 15-minute lock (`429 REAUTH_LOCKED`), while keeping non-destructive toggles (`Toggle Open`, `Approve`) free of password prompts.
+- **Why**: Eliminates browser password-manager autofill of saved non-admin credentials into admin re-auth dialogs.

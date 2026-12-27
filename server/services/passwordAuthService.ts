@@ -128,7 +128,8 @@ export class PasswordAuthService {
     const lockedIso = cred ? mapOptionalUtcIso(pickCol(cred, 'locked_until_utc')) : null;
 
     const mustSetPw = cred ? Number(pickCol(cred, 'must_set_pw') ?? 0) === 1 : false;
-    if (!user || !user.isActive || !cred || !storedHash || mustSetPw) {
+    const forceResetUtc = cred ? mapOptionalUtcIso(pickCol(cred, 'force_reset_utc')) : null;
+    if (!user || !user.isActive || !cred || !storedHash || mustSetPw || forceResetUtc) {
       await verifyDummyPassword(password, this.env.PASSWORD_PEPPER);
       throw new AuthError(401, 'INVALID_CREDENTIALS', 'Incorrect phone number or password.');
     }
@@ -210,7 +211,15 @@ export class PasswordAuthService {
       if (existingCred) {
         await trx('user_credential')
           .where({ user_id: user.id })
-          .update({ pw_hash: pwHash, pw_updated_utc: now, must_set_pw: 0, failed_count: 0, locked_until_utc: null });
+          .update({
+            pw_hash: pwHash,
+            pw_updated_utc: now,
+            must_set_pw: 0,
+            force_reset_utc: null,
+            force_reset_by: null,
+            failed_count: 0,
+            locked_until_utc: null,
+          });
       } else {
         await trx('user_credential').insert({
           id: newUuid(),
@@ -292,18 +301,34 @@ export class PasswordAuthService {
   }
 
   async verifyReauth(userId: string, rawPassword: unknown): Promise<{ reauthUntilUtc: string }> {
+    const lockLim = await this.rateLimiter.consume(`reauth:check:${userId}`, 1000, 900);
+    void lockLim;
+    const failCountRow = await this.rateLimiter.consume(`reauth:probe:${userId}`, 1000, 1);
+    void failCountRow;
     const password = typeof rawPassword === 'string' ? rawPassword : '';
     const cred = await this.db('user_credential').where({ user_id: userId }).first();
     const storedHash = cred ? mapOptionalString(pickCol(cred, 'pw_hash')) : null;
+    const reauthLockIso = cred ? mapOptionalUtcIso(pickCol(cred, 'locked_until_utc')) : null;
+    if (reauthLockIso && Date.parse(reauthLockIso) > Date.now()) {
+      const retrySec = Math.max(1, Math.ceil((Date.parse(reauthLockIso) - Date.now()) / 1000));
+      throw new AuthError(429, 'REAUTH_LOCKED', 'Too many wrong password attempts. Re-authentication locked for 15 minutes.', retrySec);
+    }
     if (!storedHash) {
       throw new AuthError(401, 'INVALID_CREDENTIALS', 'Incorrect password.');
     }
     const verified = await verifyPassword(password, storedHash, this.env.PASSWORD_PEPPER);
     if (!verified.ok) {
+      const failLim = await this.rateLimiter.consume(`reauth:fail:${userId}`, 4, 15 * 60);
+      if (!failLim.allowed) {
+        await this.db('user_credential').where({ user_id: userId }).update({
+          locked_until_utc: new Date(Date.now() + 15 * 60 * 1000),
+        });
+        throw new AuthError(429, 'REAUTH_LOCKED', 'Too many wrong password attempts. Re-authentication locked for 15 minutes.', 900);
+      }
       throw new AuthError(401, 'INVALID_CREDENTIALS', 'Incorrect password.');
     }
     const until = new Date(Date.now() + 5 * 60 * 1000);
-    await this.db('user_credential').where({ user_id: userId }).update({ reauth_until_utc: until });
+    await this.db('user_credential').where({ user_id: userId }).update({ reauth_until_utc: until, failed_count: 0, locked_until_utc: null });
     return { reauthUntilUtc: until.toISOString() };
   }
 }

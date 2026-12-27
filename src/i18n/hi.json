@@ -356,7 +356,7 @@
   "scanner.permissionDenied": "कैमरा अनुमति अस्वीकृत या अनुपलब्ध है। नीचे मैन्युअल प्रविष्टि उपयोग करें।",
   "scanner.cameraUnsupported": "इस ब्राउज़र में कैमरा स्कैनर उपलब्ध नहीं है। नीचे मैन्युअल प्रविष्टि उपयोग करें।",
   "scanner.manualCustLabel": "ग्राहक QR टोकन या 10-अंकीय मोबाइल",
-  "scanner.manualCustPlaceholder": "उदा. OOK-SEED-QR-001 या 9000000011",
+  "scanner.manualCustPlaceholder": "उदा. OOK-SEED-QR-001 या 98XXXXXX10",
   "scanner.manualBarcodeLabel": "बारकोड EAN या खोज शब्द",
   "scanner.manualBarcodePlaceholder": "उदा. 2000000000015",
   "scanner.applyManualBtn": "लागू करें",

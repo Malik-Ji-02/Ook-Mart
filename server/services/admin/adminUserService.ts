@@ -13,12 +13,13 @@ import {
 } from '../../db/rowMapper.js';
 import type { CanonicalRoleCode } from '../../repositories/interfaces.js';
 import { AuthError } from '../otpService.js';
+import type { SseHub } from '../sseHub.js';
 import { assertAdminReason, assertRecentReauth, type PageQuery, recordAdminAudit } from './adminTypes.js';
 
 const NON_ADMIN_ROLES: CanonicalRoleCode[] = ['customer', 'shopkeeper', 'driver', 'wholesaler'];
 
 export class AdminUserService {
-  constructor(private readonly db: Knex) {}
+  constructor(private readonly db: Knex, private readonly sseHub?: SseHub) {}
 
   async listUsers(query: PageQuery & { role?: string; status?: string }) {
     const users = await this.db('app_user')
@@ -107,7 +108,7 @@ export class AdminUserService {
 
     const [roles, cred, addresses, bills, ticketCount] = await Promise.all([
       this.db('user_role_link').select('id', 'role_code', 'is_active', 'pend_activ', 'created_utc').where({ user_id: userId }),
-      this.db('user_credential').select('last_login_utc', 'must_set_pw', 'pw_updated_utc', 'failed_count').where({ user_id: userId }).first(),
+      this.db('user_credential').select('last_login_utc', 'must_set_pw', 'force_reset_utc', 'pw_updated_utc', 'failed_count').where({ user_id: userId }).first(),
       this.db('cust_address').select('id', 'label', 'addr_line', 'pincode', 'is_default').where({ user_id: userId }),
       this.db('bill_doc').select('id', 'bill_no', 'bill_state', 'bill_cat', 'total_paise', 'created_utc').where({ cust_user_id: userId }).orderBy('created_utc', 'desc').limit(30),
       this.db('support_ticket').where({ user_id: userId }).count({ cnt: '*' }).first(),
@@ -127,6 +128,7 @@ export class AdminUserService {
         createdUtc: parseDbTimestampToUtcIso(pickCol(u, 'created_utc')),
         lastLoginUtc: cred ? mapOptionalUtcIso(pickCol(cred, 'last_login_utc')) : null,
         mustSetPw: cred ? mapFlag(pickCol(cred, 'must_set_pw')) : false,
+        forceResetUtc: cred ? mapOptionalUtcIso(pickCol(cred, 'force_reset_utc')) : null,
         failedCount: cred ? mapNumber(pickCol(cred, 'failed_count'), 'failed_count', { isInteger: true }) : 0,
       },
       roles: roles.map((r) => ({
@@ -158,11 +160,11 @@ export class AdminUserService {
     await assertRecentReauth(this.db, adminUserId);
     const reason = assertAdminReason(rawReason);
     if (adminUserId === userId) throw new AuthError(400, 'SELF_ACTION_BLOCKED', 'Cannot suspend your own admin account.');
-    return withTransaction(this.db, async (trx) => {
+    const res = await withTransaction(this.db, async (trx) => {
       const u = await trx('app_user').where({ id: userId }).first();
       if (!u) throw new AuthError(404, 'USER_NOT_FOUND', 'User not found.');
       const now = new Date();
-      await trx('app_user').where({ id: userId }).update({ is_active: 0, susp_reason: reason, susp_utc: now });
+      await trx('app_user').where({ id: userId }).update({ is_active: 0, susp_reason: reason, susp_utc: now, sessions_valid_after: now });
       await trx('auth_refresh_token').where({ user_id: userId }).whereNull('revoked_utc').update({ revoked_utc: now });
       await recordAdminAudit(trx, {
         actorUserId: adminUserId,
@@ -175,6 +177,8 @@ export class AdminUserService {
       });
       return { suspended: true };
     });
+    this.sseHub?.closeUserConnections(userId);
+    return res;
   }
 
   async unsuspendUser(adminUserId: string, userId: string, rawReason: unknown) {
@@ -202,13 +206,18 @@ export class AdminUserService {
   async forcePasswordReset(adminUserId: string, userId: string, rawReason: unknown) {
     await assertRecentReauth(this.db, adminUserId);
     const reason = assertAdminReason(rawReason);
-    return withTransaction(this.db, async (trx) => {
+    const res = await withTransaction(this.db, async (trx) => {
       const u = await trx('app_user').where({ id: userId }).first();
       if (!u) throw new AuthError(404, 'USER_NOT_FOUND', 'User not found.');
       const now = new Date();
+      await trx('app_user').where({ id: userId }).update({ sessions_valid_after: now });
       const cred = await trx('user_credential').where({ user_id: userId }).first();
       if (cred) {
-        await trx('user_credential').where({ user_id: userId }).update({ must_set_pw: 1, pw_hash: null });
+        await trx('user_credential').where({ user_id: userId }).update({
+          must_set_pw: 1,
+          force_reset_utc: now,
+          force_reset_by: adminUserId,
+        });
       }
       await trx('auth_refresh_token').where({ user_id: userId }).whereNull('revoked_utc').update({ revoked_utc: now });
       await recordAdminAudit(trx, {
@@ -217,8 +226,36 @@ export class AdminUserService {
         entityId: userId,
         actionCode: 'admin.user_force_reset',
         reason,
+        after: { resetPending: true, forceResetUtc: now.toISOString() },
       });
-      return { forcedReset: true };
+      return { forcedReset: true, resetPending: true, forceResetUtc: now.toISOString() };
+    });
+    this.sseHub?.closeUserConnections(userId);
+    return res;
+  }
+
+  async cancelForcedReset(adminUserId: string, userId: string, rawReason: unknown) {
+    await assertRecentReauth(this.db, adminUserId);
+    const reason = assertAdminReason(rawReason);
+    return withTransaction(this.db, async (trx) => {
+      const u = await trx('app_user').where({ id: userId }).first();
+      if (!u) throw new AuthError(404, 'USER_NOT_FOUND', 'User not found.');
+      const cred = await trx('user_credential').where({ user_id: userId }).first();
+      if (!cred) throw new AuthError(409, 'NO_CREDENTIAL', 'User has no credential record.');
+      await trx('user_credential').where({ user_id: userId }).update({
+        must_set_pw: 0,
+        force_reset_utc: null,
+        force_reset_by: null,
+      });
+      await recordAdminAudit(trx, {
+        actorUserId: adminUserId,
+        entityKind: 'app_user',
+        entityId: userId,
+        actionCode: 'admin.user_cancel_force_reset',
+        reason,
+        after: { resetPending: false },
+      });
+      return { forcedReset: false, resetPending: false };
     });
   }
 
@@ -263,7 +300,9 @@ export class AdminUserService {
           await trx('user_role_link').insert({ id: newUuid(), user_id: userId, role_code: roleCode, is_active: 1, pend_activ: 0, created_utc: new Date() });
         }
       } else if (existing) {
+        const now = new Date();
         await trx('user_role_link').where({ id: existing.id }).update({ is_active: 0 });
+        await trx('app_user').where({ id: userId }).update({ sessions_valid_after: now });
       }
       await recordAdminAudit(trx, {
         actorUserId: adminUserId,
@@ -289,6 +328,7 @@ export class AdminUserService {
         is_active: 0,
         deact_utc: now,
         susp_reason: reason,
+        sessions_valid_after: now,
       });
       await trx('auth_refresh_token').where({ user_id: userId }).whereNull('revoked_utc').update({ revoked_utc: now });
       await recordAdminAudit(trx, {

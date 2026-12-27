@@ -1,5 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react';
-import { adminLogin, adminReauth, setAdminToken } from './adminApi';
+import { adminLogin, setAdminToken } from './adminApi';
+import { AdminConfirmModal } from './AdminConfirmModal';
 import { AdminOpsSections } from './AdminOpsSections';
 import { AdminOverviewSection } from './AdminOverviewSection';
 import { AdminDriversSection, AdminShopsSection, AdminUsersSection } from './AdminPeopleSections';
@@ -32,9 +33,6 @@ export function AdminApp() {
     label: string;
     fn: (reason: string) => Promise<void>;
   } | null>(null);
-  const [reauthPw, setReauthPw] = useState('');
-  const [reasonInput, setReasonInput] = useState('');
-  const [reauthErr, setReauthErr] = useState('');
 
   const notify = useCallback((msg: string) => {
     setToast(msg);
@@ -54,25 +52,8 @@ export function AdminApp() {
   };
 
   const runDestructive = useCallback((label: string, fn: (reason: string) => Promise<void>) => {
-    setReauthPw('');
-    setReasonInput('');
-    setReauthErr('');
     setReauthPrompt({ label, fn });
   }, []);
-
-  const confirmDestructive = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!reauthPrompt) return;
-    setReauthErr('');
-    try {
-      await adminReauth(reauthPw);
-      await reauthPrompt.fn(reasonInput);
-      setReauthPrompt(null);
-      notify(`${reauthPrompt.label} completed.`);
-    } catch (err) {
-      setReauthErr(err instanceof Error ? err.message : 'Authorization failed.');
-    }
-  };
 
   if (!adminUser) {
     return (
@@ -90,7 +71,8 @@ export function AdminApp() {
               id="admin-phone-input"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="+919000000001"
+              placeholder="+91 98XXXXXX10"
+              autoComplete="tel"
               required
             />
           </label>
@@ -160,35 +142,15 @@ export function AdminApp() {
       </main>
 
       {reauthPrompt && (
-        <div className="adm-modal-bg" onClick={() => setReauthPrompt(null)}>
-          <form className="adm-modal" onClick={(e) => e.stopPropagation()} onSubmit={confirmDestructive}>
-            <h2 style={{ margin: '0 0 8px', fontSize: '17px' }}>Confirm: {reauthPrompt.label}</h2>
-            <p style={{ fontSize: '12.5px', color: '#5c6e5e' }}>Enter a reason and re-enter your admin password.</p>
-            <input
-              className="adm-input"
-              style={{ width: '100%', marginBottom: '10px' }}
-              placeholder="Reason (3–240 chars)"
-              value={reasonInput}
-              onChange={(e) => setReasonInput(e.target.value)}
-              required
-              minLength={3}
-            />
-            <input
-              className="adm-input"
-              style={{ width: '100%', marginBottom: '10px' }}
-              type="password"
-              placeholder="Admin password"
-              value={reauthPw}
-              onChange={(e) => setReauthPw(e.target.value)}
-              required
-            />
-            {reauthErr && <p role="alert" style={{ color: '#b42318', fontSize: '12px' }}>{reauthErr}</p>}
-            <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-              <button type="button" className="adm-btn outline" onClick={() => setReauthPrompt(null)}>Cancel</button>
-              <button type="submit" className="adm-btn danger">Confirm</button>
-            </div>
-          </form>
-        </div>
+        <AdminConfirmModal
+          actionLabel={reauthPrompt.label}
+          onCancel={() => setReauthPrompt(null)}
+          onConfirmed={async (reason) => {
+            await reauthPrompt.fn(reason);
+            setReauthPrompt(null);
+            notify(`${reauthPrompt.label} completed.`);
+          }}
+        />
       )}
     </div>
   );

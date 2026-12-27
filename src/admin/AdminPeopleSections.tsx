@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminDownloadCsv, adminReq, formatInr } from './adminApi';
+import { AdminShopInventoryCards } from './AdminShopInventoryCards';
 
 interface ActionHelper {
   runDestructive: (label: string, fn: (reason: string) => Promise<void>) => void;
@@ -74,7 +75,12 @@ export function AdminUsersSection({ runDestructive, notify }: ActionHelper) {
         <div className="adm-drawer-bg" onClick={() => setDetail(null)}>
           <div className="adm-drawer" onClick={(e) => e.stopPropagation()}>
             <h2>{detail.user.fullName}</h2>
-            <p>{detail.user.phoneE164} · {detail.user.emailAddr || 'No email'}</p>
+            <p>
+              {detail.user.phoneE164} · {detail.user.emailAddr || 'Not provided'}
+              {(detail.user.mustSetPw || detail.user.forceResetUtc) && (
+                <> · <span className="adm-badge warn" data-testid="admin-user-reset-pending">Reset pending</span></>
+              )}
+            </p>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
               {detail.user.isActive ? (
                 <button className="adm-btn danger" onClick={() => runDestructive('Suspend user', async (reason) => {
@@ -87,10 +93,18 @@ export function AdminUsersSection({ runDestructive, notify }: ActionHelper) {
                   setDetail(null); load();
                 })}>Unsuspend</button>
               )}
-              <button className="adm-btn outline" onClick={() => runDestructive('Force password reset', async (reason) => {
-                await adminReq(`/api/admin/users/${detail.user.id}/force-reset`, { method: 'POST', body: JSON.stringify({ reason }) });
-                notify('Password reset forced & sessions revoked.');
-              })}>Force Password Reset</button>
+              {(detail.user.mustSetPw || detail.user.forceResetUtc) ? (
+                <button className="adm-btn outline" data-testid="admin-cancel-force-reset-btn" onClick={() => runDestructive('Cancel forced reset', async (reason) => {
+                  await adminReq(`/api/admin/users/${detail.user.id}/cancel-force-reset`, { method: 'POST', body: JSON.stringify({ reason }) });
+                  await openDetail(detail.user.id); load();
+                })}>Cancel forced reset</button>
+              ) : (
+                <button className="adm-btn outline" data-testid="admin-force-reset-btn" onClick={() => runDestructive('Force password reset', async (reason) => {
+                  await adminReq(`/api/admin/users/${detail.user.id}/force-reset`, { method: 'POST', body: JSON.stringify({ reason }) });
+                  await openDetail(detail.user.id); load();
+                  notify('Password reset forced & sessions revoked.');
+                })}>Force Password Reset</button>
+              )}
               <button className="adm-btn danger" onClick={() => runDestructive('Deactivate user', async (reason) => {
                 await adminReq(`/api/admin/users/${detail.user.id}/deactivate`, { method: 'POST', body: JSON.stringify({ reason }) });
                 setDetail(null); load();
@@ -163,20 +177,16 @@ export function AdminShopsSection({ runDestructive, notify }: ActionHelper) {
         <div className="adm-drawer-bg" onClick={() => setDetail(null)}>
           <div className="adm-drawer" onClick={(e) => e.stopPropagation()}>
             <h2>{detail.shop.store_name}</h2>
-            <p>Category: {detail.shop.bill_cat} · GSTIN: {detail.shop.gstin_code || 'None'} · Radius: {detail.shop.deliv_rad_km} km</p>
+            <p>Category: {detail.shop.bill_cat} · GSTIN: {detail.shop.gstin_code || 'Not provided'} · Radius: {detail.shop.deliv_rad_km ?? 5} km</p>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
               <button className="adm-btn" onClick={() => void adminReq(`/api/admin/shops/${detail.shop.id}/decision`, { method: 'POST', body: JSON.stringify({ decision: 'approve', billCat: detail.shop.gstin_code ? 'gst' : 'local' }) }).then(() => { setDetail(null); load(); })}>Approve</button>
               <button className="adm-btn danger" onClick={() => runDestructive('Suspend shop', async (note) => {
                 await adminReq(`/api/admin/shops/${detail.shop.id}/decision`, { method: 'POST', body: JSON.stringify({ decision: 'suspend', note }) });
                 setDetail(null); load();
               })}>Suspend</button>
-              <button className="adm-btn outline" onClick={() => runDestructive('Toggle shop open override', async (reason) => {
-                await adminReq(`/api/admin/shops/${detail.shop.id}/compliance`, { method: 'PATCH', body: JSON.stringify({ isOpen: !detail.shop.is_open, reason }) });
-                setDetail(null); load();
-              })}>Toggle Open</button>
+              <button className="adm-btn outline" onClick={() => void adminReq(`/api/admin/shops/${detail.shop.id}/compliance`, { method: 'PATCH', body: JSON.stringify({ isOpen: !detail.shop.is_open, reason: 'Admin open status toggle' }) }).then(() => { setDetail(null); load(); notify('Updated shop open status.'); })}>Toggle Open</button>
             </div>
-            <h3>Inventory ({detail.inventory.length})</h3>
-            <ul>{detail.inventory.slice(0, 12).map((i: any) => <li key={i.id}>{i.brand} {i.item_name} · {formatInr(i.sell_paise)} (qty {i.stock_qty})</li>)}</ul>
+            <AdminShopInventoryCards items={detail.inventory || []} summary={detail.inventorySummary} />
             <button className="adm-btn outline" onClick={() => setDetail(null)}>Close</button>
           </div>
         </div>

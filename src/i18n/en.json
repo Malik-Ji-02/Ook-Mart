@@ -356,7 +356,7 @@
   "scanner.permissionDenied": "Camera permission denied or unavailable. Use manual entry below.",
   "scanner.cameraUnsupported": "Camera scanner is unavailable in this browser. Use manual entry below.",
   "scanner.manualCustLabel": "Customer QR Token or 10-digit Mobile",
-  "scanner.manualCustPlaceholder": "e.g. OOK-SEED-QR-001 or 9000000011",
+  "scanner.manualCustPlaceholder": "e.g. OOK-SEED-QR-001 or 98XXXXXX10",
   "scanner.manualBarcodeLabel": "Barcode EAN or Keyword",
   "scanner.manualBarcodePlaceholder": "e.g. 2000000000015",
   "scanner.applyManualBtn": "Apply",

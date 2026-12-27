@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppContext } from '../app/AppContext';
 import {
   loginWithPasswordApi,
@@ -42,12 +42,20 @@ export function AuthPage() {
   function switchMode(next: 'login' | 'signup' | 'reset') {
     setAuthMode(next);
     setOtpStage('phone');
+    setAuthPhone('');
     setPassword('');
     setConfirmPassword('');
     setOtpCode('');
     setProofToken('');
     setErrorMsg('');
   }
+
+  useEffect(() => {
+    setAuthPhone('');
+    setPassword('');
+    setConfirmPassword('');
+    setOtpCode('');
+  }, [setAuthPhone]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -192,7 +200,9 @@ export function AuthPage() {
                 <span className="auth-input-prefix">+91</span>
                 <input
                   id="auth-phone-input"
+                  data-testid="auth-phone-input"
                   type="tel"
+                  autoComplete="tel"
                   className="auth-input with-prefix"
                   value={authPhone}
                   onChange={(e) => setAuthPhone(e.target.value)}
@@ -207,7 +217,9 @@ export function AuthPage() {
               <label htmlFor="auth-password-input"><strong>{t('auth.passwordLabel')}</strong></label>
               <input
                 id="auth-password-input"
+                data-testid="auth-password-input"
                 type="password"
+                autoComplete="current-password"
                 className="auth-input"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -243,7 +255,9 @@ export function AuthPage() {
                 <span className="auth-input-prefix">+91</span>
                 <input
                   id="auth-phone-input"
+                  data-testid="auth-phone-input"
                   type="tel"
+                  autoComplete="tel"
                   className="auth-input with-prefix"
                   value={authPhone}
                   onChange={(e) => setAuthPhone(e.target.value)}
@@ -272,6 +286,7 @@ export function AuthPage() {
                 id="auth-otp-input"
                 type="text"
                 inputMode="numeric"
+                autoComplete="one-time-code"
                 className="auth-input"
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value)}
@@ -327,6 +342,7 @@ export function AuthPage() {
               <input
                 id="auth-newpw-input"
                 type="password"
+                autoComplete="new-password"
                 className="auth-input"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -339,6 +355,7 @@ export function AuthPage() {
               <input
                 id="auth-confirmpw-input"
                 type="password"
+                autoComplete="new-password"
                 className="auth-input"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

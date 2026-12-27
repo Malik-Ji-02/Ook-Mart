@@ -3,6 +3,7 @@ import type { Knex } from 'knex';
 import type { CanonicalRoleCode, ShopStoreRecord } from '../repositories/interfaces.js';
 import { ShopRepo } from '../repositories/ShopRepo.js';
 import { AuthError, extractBearerToken } from '../services/authService.js';
+import { mapFlag, mapOptionalUtcIso, mapString, pickCol } from '../db/rowMapper.js';
 import { resolveJwtSecret, verifyAccessJwt } from '../services/tokenService.js';
 import { ConsoleErrorReporter, type IErrorReporter } from '../services/errorReporter.js';
 
@@ -45,7 +46,7 @@ export function handleRouteError(res: Response, err: unknown, reporter: IErrorRe
 export function createAuthMiddleware(db: Knex, env: NodeJS.ProcessEnv = process.env) {
   const shops = new ShopRepo(db);
 
-  const requireAuth = (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+  const requireAuth = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     const token = extractBearerToken(req.headers.authorization);
     if (!token) {
       sendApiError(res, 401, 'UNAUTHENTICATED', 'Authentication required.');
@@ -53,10 +54,38 @@ export function createAuthMiddleware(db: Knex, env: NodeJS.ProcessEnv = process.
     }
     try {
       const claims = verifyAccessJwt(token, resolveJwtSecret(env));
+      const userRow = await db('app_user')
+        .select('id', 'is_active', 'deact_utc', 'sessions_valid_after')
+        .where({ id: claims.sub })
+        .first();
+      if (!userRow) {
+        sendApiError(res, 401, 'INVALID_TOKEN', 'Invalid or expired access token.');
+        return;
+      }
+      const ur = userRow as Record<string, unknown>;
+      const isActive = mapFlag(pickCol(ur, 'is_active'));
+      const deactUtc = mapOptionalUtcIso(pickCol(ur, 'deact_utc'));
+      if (!isActive || deactUtc) {
+        sendApiError(res, 401, 'ACCOUNT_SUSPENDED', 'Account is suspended or deactivated.');
+        return;
+      }
+      const validAfter = mapOptionalUtcIso(pickCol(ur, 'sessions_valid_after'));
+      if (validAfter && claims.iat * 1000 < Date.parse(validAfter)) {
+        sendApiError(res, 401, 'SESSION_REVOKED', 'Session has been invalidated. Please log in again.');
+        return;
+      }
+      const roleRows = await db('user_role_link')
+        .select('role_code', 'is_active')
+        .where({ user_id: claims.sub, is_active: 1 });
+      const activeRoles = roleRows.map((r) => mapString(pickCol(r as Record<string, unknown>, 'role_code'), 'role_code') as CanonicalRoleCode);
+      if (!activeRoles.includes(claims.activeRole)) {
+        sendApiError(res, 403, 'ROLE_REVOKED', 'Active role is no longer enabled on this account.');
+        return;
+      }
       req.auth = {
         userId: claims.sub,
         activeRole: claims.activeRole,
-        roles: claims.roles,
+        roles: activeRoles,
       };
       next();
     } catch {

@@ -100,7 +100,7 @@ function useAppState() {
     setRole(session.activeRole);
     setAuthRole(session.activeRole);
     setAuthName(session.user.fullName);
-    setAuthPhone(session.user.phoneE164.replace(/^\+91/, ''));
+    setAuthPhone('');
     setNeedsName(Boolean(session.needsName));
     if (redirectPage && !session.needsName) {
       go(redirectPage, session.activeRole);
@@ -132,6 +132,7 @@ function useAppState() {
     setCartMeta({});
     setAuthUser(null);
     setAuthRoles([]);
+    setAuthPhone('');
     setRole('customer');
     setAuthRole('customer');
     setNeedsName(false);

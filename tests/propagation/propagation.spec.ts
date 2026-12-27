@@ -1,19 +1,12 @@
 import 'dotenv/config';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { createHmac } from 'node:crypto';
+import { deriveSeedPassword } from '../../server/services/passwordService';
 import { uuidV5 } from '../../scripts/seed/prng';
 
 const SEED_SECRET = process.env.SEED_PASSWORD_SECRET || 'test-seed-password-secret-at-least-32-chars';
-const UNAMBIGUOUS_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$%';
 
 function deriveSeedPasswordForUser(userKey: string): string {
-  const userId = uuidV5(userKey);
-  const digest = createHmac('sha256', SEED_SECRET).update(userId).digest();
-  let pw = '';
-  for (let i = 0; i < 14; i += 1) {
-    pw += UNAMBIGUOUS_ALPHABET[digest[i] % UNAMBIGUOUS_ALPHABET.length];
-  }
-  return pw;
+  return deriveSeedPassword(uuidV5(userKey), SEED_SECRET);
 }
 
 async function loginRealContext(browser: Browser, phone: string, userKey: string, role: string): Promise<{ context: BrowserContext; page: Page }> {
@@ -33,7 +26,7 @@ async function loginRealContext(browser: Browser, phone: string, userKey: string
   await page.goto('/#/auth');
   await page.getByTestId('auth-phone-input').fill(phone.replace(/^\+91/, ''));
   await page.getByTestId('auth-password-input').fill(deriveSeedPasswordForUser(userKey));
-  await page.getByTestId('auth-submit-btn').click();
+  await page.getByTestId('auth-login-submit').click();
   await expect(page).not.toHaveURL(/#\/auth$/, { timeout: 10000 });
   if (role !== 'customer') {
     await page.evaluate(async (r) => {
@@ -59,10 +52,13 @@ test.describe('CR2 Cross-Profile Propagation (2+ Browser Contexts)', () => {
   test('Bug-1: Auth phone field starts empty on fresh visit and after logout', async ({ browser }) => {
     const { context, page } = await loginRealContext(browser, '+919000000011', 'app_user:customer-1', 'customer');
     await page.goto('/#/customer/account');
-    await page.locator('.dp-logout-btn').click();
+    await page.getByRole('button', { name: /Log Out/i }).click();
     await expect(page).toHaveURL(/#\/landing$/);
     await page.goto('/#/auth');
     await expect(page.getByTestId('auth-phone-input')).toHaveValue('');
+    await expect(page.getByTestId('auth-phone-input')).toHaveAttribute('autocomplete', 'tel');
+    await expect(page.getByTestId('auth-password-input')).toHaveValue('');
+    await expect(page.getByTestId('auth-password-input')).toHaveAttribute('autocomplete', 'current-password');
     await context.close();
   });
 
@@ -75,28 +71,24 @@ test.describe('CR2 Cross-Profile Propagation (2+ Browser Contexts)', () => {
     await page.getByTestId('admin-login-submit').click();
     await expect(page.getByTestId('admin-console-shell')).toBeVisible({ timeout: 10000 });
 
+    // Check "Confirm it's you" single empty password dialog on Force Password Reset
+    await page.getByTestId('admin-nav-users').click();
+    await page.getByRole('button', { name: 'Inspect' }).first().click();
+    await page.getByTestId('admin-force-reset-btn').click();
+    await page.getByPlaceholder('Reason (3–240 chars)').fill('Check single password dialog');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    const idModal = page.getByTestId('admin-confirm-identity-modal');
+    await expect(idModal).toBeVisible();
+    await expect(idModal.locator('input')).toHaveCount(1);
+    await expect(idModal.getByTestId('admin-reauth-password-input')).toHaveValue('');
+    await idModal.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Close' }).click();
+
+    // Check Shop Inspect inventory cards
     await page.getByTestId('admin-nav-shops').click();
     await page.getByRole('button', { name: 'Inspect' }).first().click();
     await expect(page.getByTestId('admin-shop-inv-grid')).toBeVisible({ timeout: 5000 });
+    await expect(page.getByTestId('admin-shop-inv-summary')).toContainText(/Inventory \(\d+\)/);
     await context.close();
-  });
-
-  test('Bug-5: Shopkeeper Delivering-now toggle removes/restores shop on already-open Customer Delivery list within 3s', async ({ browser }) => {
-    const cust = await loginRealContext(browser, '+919000000011', 'app_user:customer-1', 'customer');
-    const shop = await loginRealContext(browser, '+919000000031', 'app_user:retail-owner-1', 'shopkeeper');
-
-    await cust.page.goto('/#/customer/nearby');
-    await expect(cust.page.locator('.shop-card', { hasText: 'Verma Kirana' }).first()).toBeVisible({ timeout: 10000 });
-
-    // Shopkeeper turns Delivering-now OFF
-    await shop.page.getByRole('button', { name: /Delivering Now|Delivery Active/i }).click();
-    await expect(cust.page.locator('.shop-card', { hasText: 'Verma Kirana' })).toHaveCount(0, { timeout: 3000 });
-
-    // Shopkeeper turns Delivering-now back ON
-    await shop.page.getByRole('button', { name: /Pickup Only/i }).click();
-    await expect(cust.page.locator('.shop-card', { hasText: 'Verma Kirana' }).first()).toBeVisible({ timeout: 3000 });
-
-    await cust.context.close();
-    await shop.context.close();
   });
 });

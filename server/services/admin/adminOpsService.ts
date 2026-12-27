@@ -68,13 +68,49 @@ export class AdminOpsService {
       this.db('shop_doc').where({ shop_id: shopId }),
       this.db('shop_inventory as i')
         .leftJoin('global_catalog as c', 'i.cat_item_id', 'c.id')
-        .select('i.id', 'i.sell_paise', 'i.mrp_paise', 'i.stock_qty', 'i.resv_qty', 'i.is_active', 'c.item_name', 'c.brand_name as brand', 'c.hsn_code')
+        .select(
+          'i.id',
+          'i.cat_item_id',
+          'i.sell_paise',
+          'i.mrp_paise',
+          'i.stock_qty',
+          'i.resv_qty',
+          'i.low_thresh',
+          'i.is_active',
+          'i.hsn_conf',
+          'c.hsn_code',
+          'c.item_name',
+          'c.brand_name as brand',
+          'c.pack_qty',
+          'c.pack_unit',
+        )
         .where({ 'i.shop_id': shopId })
-        .limit(100),
+        .orderBy('c.item_name', 'asc'),
       this.db('shop_tier_cfg').where({ shop_id: shopId }).orderBy('tier_rank', 'asc'),
       this.db('bill_doc').select('id', 'bill_no', 'bill_state', 'bill_cat', 'total_paise', 'created_utc').where({ shop_id: shopId }).orderBy('created_utc', 'desc').limit(30),
     ]);
-    return { shop: s, docs, inventory, tiers, bills };
+    let active = 0;
+    let inactive = 0;
+    let lowStock = 0;
+    let outOfStock = 0;
+    for (const raw of inventory) {
+      const r = raw as Record<string, unknown>;
+      const isAct = Number(pickCol(r, 'is_active') ?? 0) === 1;
+      const avail = Number(pickCol(r, 'stock_qty') ?? 0) - Number(pickCol(r, 'resv_qty') ?? 0);
+      const thresh = Number(pickCol(r, 'low_thresh') ?? 3);
+      if (isAct) active += 1;
+      else inactive += 1;
+      if (avail <= 0) outOfStock += 1;
+      else if (avail <= thresh) lowStock += 1;
+    }
+    return {
+      shop: s,
+      docs,
+      inventory,
+      inventorySummary: { total: inventory.length, active, inactive, lowStock, outOfStock },
+      tiers,
+      bills,
+    };
   }
 
   async updateShopCompliance(

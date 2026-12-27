@@ -196,4 +196,21 @@ export class SseHub {
   clientCount(): number {
     return this.clients.size;
   }
+
+  closeUserConnections(userId: string): number {
+    let closed = 0;
+    for (const [id, client] of this.clients.entries()) {
+      if (client.userId === userId) {
+        clearInterval(client.heartbeatTimer);
+        try {
+          client.res.end();
+        } catch {
+          // ignore
+        }
+        this.clients.delete(id);
+        closed += 1;
+      }
+    }
+    return closed;
+  }
 }
