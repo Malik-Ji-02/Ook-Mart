@@ -90,13 +90,19 @@ export function useAppEffects({
   useEffect(() => {
     const refreshLiveCatalog = () => {
       fetchShopsFromApi().then((dbShops) => {
-        if (dbShops && dbShops.length > 0) setShops(dbShops);
+        if (dbShops) setShops(dbShops);
       });
       fetchProductsFromApi().then((prods) => {
         if (prods && prods.length > 0) setProducts(prods);
       });
       setRealtimeTick((n) => n + 1);
     };
+    const onFocus = () => refreshLiveCatalog();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') refreshLiveCatalog();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
     const unsubscribe = subscribeRealtimeEvents({
       onShopStatus: () => refreshLiveCatalog(),
       onInventoryUpdated: () => refreshLiveCatalog(),
@@ -104,10 +110,15 @@ export function useAppEffects({
       onBillEvent: () => setRealtimeTick((n) => n + 1),
       onDeliveryEvent: () => setRealtimeTick((n) => n + 1),
       onWholesaleUpdated: () => setRealtimeTick((n) => n + 1),
+      onAnyUpdate: () => refreshLiveCatalog(),
       onPollTick: refreshLiveCatalog,
     });
-    return unsubscribe;
-  }, [authUser?.id]);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+      unsubscribe();
+    };
+  }, [authUser?.id, role]);
 
   useEffect(() => {
     function syncLegacyHash() {

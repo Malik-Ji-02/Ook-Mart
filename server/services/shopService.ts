@@ -15,6 +15,7 @@ import {
 import type { ShopStoreRecord } from '../repositories/interfaces.js';
 import { ShopRepo } from '../repositories/ShopRepo.js';
 import { AuthError } from './authService.js';
+import { computeShopEligibility } from './shopEligibility.js';
 import { validateUpiVpa } from './billing/moneyEngine.js';
 import { TIER_ORDER, type TierCode, type TierConfigInput } from './suggestionProvider.js';
 
@@ -77,7 +78,15 @@ export function mapPublicShopDto(shop: ShopStoreRecord, origin: { lat: number; l
   const feeRupees = Math.round(shop.minDelivFeePaise / 100);
   const minOrderRupees = Math.round(shop.minOrderPaise / 100);
   const delivRadKm = Math.round((shop.delivRadM ?? 5000) / 100) / 10;
-  const isDeliverable = shop.isOpen && shop.isDelivNow && roadKm <= delivRadKm;
+  const { isDeliverable } = computeShopEligibility({
+    storeKind: shop.storeKind,
+    verifyState: shop.verifyState,
+    isSusp: shop.isSusp,
+    isOpen: shop.isOpen,
+    isDelivNow: shop.isDelivNow,
+    roadKm,
+    delivRadKm,
+  });
 
   return {
     id: shop.id,

@@ -276,3 +276,11 @@
 ### D-CR2-P1.2: Two-Step Single-Password `"Confirm it's you"` Admin Modal
 - **Decision**: Separated the audit reason step from the `"Confirm it's you"` modal (`AdminConfirmModal.tsx`), which renders strictly one `type="password"` input (`autoComplete="off"`, `name="adm_reauth_pw_verify"`, no phone/username field), throttled to 5 wrong attempts / 15-minute lock (`429 REAUTH_LOCKED`), while keeping non-destructive toggles (`Toggle Open`, `Approve`) free of password prompts.
 - **Why**: Eliminates browser password-manager autofill of saved non-admin credentials into admin re-auth dialogs.
+
+---
+
+## CR2-P2: Shared Shop Eligibility, `no-store` API Caching & Live Cross-Profile SSE Propagation Decisions
+
+### D-CR2-P2.1: Single `computeShopEligibility` + `useLiveResource` + `Cache-Control: no-store`
+- **Decision**: Extracted `computeShopEligibility` in `server/services/shopEligibility.ts` as the single source of truth for `isOpen`, `isDelivNow`, `isDeliverable`, `isSusp`, `isApproved`, and `isWholesale`; added `Cache-Control: no-store` on all `/api` GETs (excluding `/events/stream` and `/media/`); created `useLiveResource` + `window` focus/visibility listeners + `emitPublicRetail` in `SseHub`; and enforced `is_susp` guards (`409 SHOP_SUSPENDED`) on `BillService.transitionState` and `BillPaymentService.createPaymentQr` plus a suspended banner on `ShopkeeperAnalyticsDashboard`.
+- **Why**: Eliminates drift between server eligibility, customer `Delivery` vs `Visit store` filtering (`ShopCardsGrid`), and browser/proxy caches so shopkeeper/admin changes propagate live within 3 seconds and across reloads.

@@ -15,6 +15,7 @@ export function ShopkeeperAnalyticsDashboard() {
   const [range, setRange] = useState<'today' | '7d' | '30d'>('7d');
   const [storeName, setStoreName] = useState('');
   const [billCat, setBillCat] = useState<'local' | 'gst'>('local');
+  const [isSusp, setIsSusp] = useState(false);
   const [analytics, setAnalytics] = useState<ShopAnalyticsDto | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -31,6 +32,7 @@ export function ShopkeeperAnalyticsDashboard() {
         if (me.shop) {
           setStoreName(me.shop.storeName);
           setBillCat(me.shop.billCat);
+          setIsSusp(Boolean(me.shop.isSusp));
         }
         setAnalytics(an);
       })
@@ -62,6 +64,12 @@ export function ShopkeeperAnalyticsDashboard() {
           </button>
         </div>
       </div>
+
+      {isSusp && (
+        <div role="alert" data-testid="shop-suspended-banner" style={{ background: '#fdecec', border: '1.5px solid #e5a3a3', borderRadius: '12px', padding: '12px 14px', marginBottom: '14px', color: '#8a1f1f', fontSize: '13px', fontWeight: 600 }}>
+          Your shop is suspended. Customer orders, payments, and public listings are paused until an admin unsuspends your store.
+        </div>
+      )}
 
       {/* Range filter */}
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px', alignItems: 'center', justifyContent: 'space-between' }}>

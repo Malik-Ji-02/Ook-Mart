@@ -12,6 +12,7 @@ import {
   pickCol,
 } from '../db/rowMapper.js';
 import { AuthError } from './authService.js';
+import type { SseHub } from './sseHub.js';
 
 export interface ServiceCategoryDto {
   id: string;
@@ -77,7 +78,7 @@ function mapCategory(raw: unknown): ServiceCategoryDto {
 }
 
 export class ShopServicesService {
-  constructor(private readonly db: Knex) {}
+  constructor(private readonly db: Knex, private readonly sseHub?: SseHub) {}
 
   async listCategories(): Promise<ServiceCategoryDto[]> {
     const rows = await this.db('service_category')
@@ -224,6 +225,7 @@ export class ShopServicesService {
         created_utc: new Date(),
       });
     });
+    this.sseHub?.emitPublicRetail('services.updated', { shopId });
   }
 
   async createShopService(
@@ -249,6 +251,7 @@ export class ShopServicesService {
       created_utc: new Date(),
     });
     const prof = await this.getShopServicesProfile(shopId);
+    this.sseHub?.emitPublicRetail('services.updated', { shopId });
     return prof.services.find((s) => s.id === id)!;
   }
 
@@ -304,7 +307,9 @@ export class ShopServicesService {
       updated_utc: now,
     });
     const list = await this.listCustomerRequests(custUserId);
-    return list.find((r) => r.id === id)!;
+    const created = list.find((r) => r.id === id)!;
+    this.sseHub?.emitPublicRetail('service_request.updated', { reqId: id, shopId: input.shopId, reqState: 'requested' });
+    return created;
   }
 
   async listCustomerRequests(custUserId: string): Promise<ServiceRequestDto[]> {
@@ -366,6 +371,7 @@ export class ShopServicesService {
     const list = params.actorRole === 'customer'
       ? await this.listCustomerRequests(custUserId)
       : await this.listShopRequests(shopId);
+    this.sseHub?.emitPublicRetail('service_request.updated', { reqId: params.reqId, shopId, reqState: params.toState });
     return list.find((it) => it.id === params.reqId)!;
   }
 

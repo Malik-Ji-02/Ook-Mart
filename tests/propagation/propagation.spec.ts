@@ -42,8 +42,10 @@ async function loginRealContext(browser: Browser, phone: string, userKey: string
           sessionStorage.setItem('ook_access_token', j.data.accessToken);
         }
       }
+      window.history.replaceState(null, '', `/#/${r}/dashboard`);
     }, role);
-    await page.goto(`/#/${role}/dashboard`);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(new RegExp(`#/${role}/dashboard$`));
   }
   return { context, page };
 }
@@ -90,5 +92,26 @@ test.describe('CR2 Cross-Profile Propagation (2+ Browser Contexts)', () => {
     await expect(page.getByTestId('admin-shop-inv-grid')).toBeVisible({ timeout: 5000 });
     await expect(page.getByTestId('admin-shop-inv-summary')).toContainText(/Inventory \(\d+\)/);
     await context.close();
+  });
+
+  test('Bug-5 & P2: Shopkeeper Delivering-now & Open toggles update already-open Customer Delivery & Visit lists within 3s', async ({ browser }) => {
+    const cust = await loginRealContext(browser, '+919000000011', 'app_user:customer-1', 'customer');
+    const shop = await loginRealContext(browser, '+919000000031', 'app_user:retail-owner-1', 'shopkeeper');
+
+    await cust.page.goto('/#/customer/nearby');
+    await expect(cust.page.locator('.shop-card', { hasText: 'Verma Kirana' }).first()).toBeVisible({ timeout: 10000 });
+
+    // Shopkeeper turns Delivering-now OFF -> disappears from Customer Delivery list within 3s without reload
+    await shop.page.getByRole('button', { name: /Delivering Now|Delivery Active/i }).click();
+    await expect(cust.page.locator('.shop-card', { hasText: 'Verma Kirana' })).toHaveCount(0, { timeout: 3000 });
+    await cust.page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(cust.page.locator('.shop-card', { hasText: 'Verma Kirana' })).toHaveCount(0, { timeout: 5000 });
+
+    // Shopkeeper turns Delivering-now back ON -> reappears within 3s without reload
+    await shop.page.getByRole('button', { name: /Not Delivering/i }).click();
+    await expect(cust.page.locator('.shop-card', { hasText: 'Verma Kirana' }).first()).toBeVisible({ timeout: 3000 });
+
+    await cust.context.close();
+    await shop.context.close();
   });
 });

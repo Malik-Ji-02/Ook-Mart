@@ -125,6 +125,9 @@ export class BillPaymentService {
 
       const shop = await trx('shop_store').where({ id: billShopId }).first();
       if (!shop) throw new BillingRuleError(404, 'SHOP_NOT_FOUND', 'Shop not found.');
+      if (Number(pickCol(shop, 'is_susp') ?? 0) === 1) {
+        throw new BillingRuleError(409, 'SHOP_SUSPENDED', 'This shop is currently suspended.');
+      }
 
       const lines = await trx('bill_line').where({ bill_id: cleanId });
       if (!lines.length) throw new BillingRuleError(400, 'EMPTY_BILL', 'Cannot request payment for empty bill.');

@@ -14,6 +14,7 @@ import {
 import { AuthError } from './authService.js';
 import { assertRecentReauth } from './admin/adminTypes.js';
 import { validateUpiVpa } from './billing/moneyEngine.js';
+import type { SseHub } from './sseHub.js';
 
 export interface CustomerProfileDto {
   id: string;
@@ -57,7 +58,7 @@ export interface DriverProfileDto {
 }
 
 export class ProfileService {
-  constructor(private readonly db: Knex) {}
+  constructor(private readonly db: Knex, private readonly sseHub?: SseHub) {}
 
   async getCustomerProfile(userId: string): Promise<CustomerProfileDto> {
     const row = await this.db('app_user')
@@ -207,7 +208,11 @@ export class ProfileService {
         });
       });
     }
-    return this.getStoreProfile(shopId);
+    const updated = await this.getStoreProfile(shopId);
+    if (updated.storeKind === 'retail' && updated.verifyState === 'verified') {
+      this.sseHub?.emitPublicRetail('shop.status', { shopId: updated.id, storeName: updated.storeName, delivRadM: updated.delivRadM });
+    }
+    return updated;
   }
 
   async updateStoreLocation(params: {
@@ -261,7 +266,9 @@ export class ProfileService {
       });
     });
 
-    return this.getStoreProfile(params.shopId);
+    const updated = await this.getStoreProfile(params.shopId);
+    this.sseHub?.emitPublicRetail('shop.status', { shopId: updated.id, latDec: updated.latDec, lngDec: updated.lngDec });
+    return updated;
   }
 
   async getDriverProfile(userId: string): Promise<DriverProfileDto> {

@@ -16,7 +16,12 @@ export type SseEventType =
   | 'delivery:updated'
   | 'delivery:failed'
   | 'delivery:location'
-  | 'wholesale:updated';
+  | 'wholesale:updated'
+  | 'services.updated'
+  | 'service_request.updated'
+  | 'ticket.updated'
+  | 'catalog.updated'
+  | 'config.updated';
 
 export interface SseClient {
   id: string;
@@ -81,7 +86,7 @@ export class SseHub {
     return cleanup;
   }
 
-  emitPublicRetail(event: 'shop.status' | 'inventory.updated', payload: Record<string, unknown>): void {
+  emitPublicRetail(event: SseEventType, payload: Record<string, unknown>): void {
     const line = `event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`;
     for (const client of this.clients.values()) {
       try {

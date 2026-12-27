@@ -12,6 +12,7 @@ export function ShopCardsGrid({ limit }: { limit?: number }) {
     (s) =>
       (!search || s.name.toLowerCase().includes(search.toLowerCase())) &&
       (page !== 'Favourites' || saved.includes(s.name)) &&
+      (delivery !== 'Delivery' || page === 'Favourites' || (s.isOpen !== false && s.isDelivNow !== false && s.isDeliverable !== false)) &&
       (shopFilter !== 'Free delivery' || s.fee === 'Free') &&
       (shopFilter !== 'Top rated' || Number(s.rating) >= 4.7) &&
       (shopFilter !== 'Open now' || s.isOpen !== false),

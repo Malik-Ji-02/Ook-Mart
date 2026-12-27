@@ -378,7 +378,10 @@ export class BillService {
       const upd: Record<string, unknown> = { bill_state: params.toState };
       if (params.toState === 'submitted') {
         const shopRow = await trx('shop_store').where({ id: billShopId }).first();
-        if (!shopRow || !mapFlag(pickCol(shopRow, 'is_open'))) {
+        if (!shopRow || mapFlag(pickCol(shopRow, 'is_susp') ?? 0)) {
+          throw new BillingRuleError(409, 'SHOP_SUSPENDED', 'This shop is currently suspended.');
+        }
+        if (!mapFlag(pickCol(shopRow, 'is_open'))) {
           throw new BillingRuleError(409, 'SHOP_CLOSED', 'Shop closed before checkout submit.');
         }
         if (mapOptionalString(pickCol(b, 'fulfill_mode')) === 'delivery' && !mapFlag(pickCol(shopRow, 'is_deliv_now'))) {

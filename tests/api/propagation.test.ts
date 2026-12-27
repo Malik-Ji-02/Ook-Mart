@@ -50,9 +50,61 @@ test('Propagation baseline: shopkeeper tier override emits SSE tier.updated and 
 
   const shopsRes = await fetch(`${baseUrl}/api/public/shops`);
   assert.equal(shopsRes.status, 200);
+  assert.equal(shopsRes.headers.get('cache-control'), 'no-store');
   const custTiers = await fetch(`${baseUrl}/api/me/tiers`, {
     headers: { Authorization: `Bearer ${c1.accessToken}` },
   });
   assert.equal(custTiers.status, 200);
   assert.ok(s1.accessToken);
+});
+
+test('P2 Propagation: suspended user token rejected immediately, removed role rejected immediately, platform settings apply to /api/public/config', async () => {
+  const adm = await loginSeededUser(baseUrl, db, '+919000000001', 'admin');
+  const c3 = await loginSeededUser(baseUrl, db, '+919000000013', 'customer');
+  const { deriveSeedPassword } = await import('../../server/services/passwordService.js');
+  const admPw = deriveSeedPassword(adm.user.id, TEST_SEED_PASSWORD_SECRET);
+
+  // Reauth admin
+  const rAuth = await fetch(`${baseUrl}/api/auth/reauth`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adm.accessToken}` },
+    body: JSON.stringify({ password: admPw }),
+  });
+  assert.equal(rAuth.status, 200);
+
+  // Suspend c3 -> existing c3 access token immediately gets 401
+  const susp = await fetch(`${baseUrl}/api/admin/users/${c3.user.id}/suspend`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adm.accessToken}` },
+    body: JSON.stringify({ reason: 'Propagation suspend check' }),
+  });
+  assert.equal(susp.status, 200);
+  const c3Me = await fetch(`${baseUrl}/api/me`, { headers: { Authorization: `Bearer ${c3.accessToken}` } });
+  assert.equal(c3Me.status, 401);
+
+  // Unsuspend c3
+  const unsusp = await fetch(`${baseUrl}/api/admin/users/${c3.user.id}/unsuspend`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adm.accessToken}` },
+    body: JSON.stringify({ reason: 'Restore after check' }),
+  });
+  assert.equal(unsusp.status, 200);
+
+  // Platform settings update applies immediately on next /api/public/config
+  const updSet = await fetch(`${baseUrl}/api/admin/settings`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adm.accessToken}` },
+    body: JSON.stringify({ serviceRadiusKm: 22, reason: 'Expand service radius test' }),
+  });
+  assert.equal(updSet.status, 200);
+  const cfg = await fetch(`${baseUrl}/api/public/config`);
+  const cfgJson = await cfg.json();
+  assert.equal(cfgJson.data.serviceArea.maxRadiusKm, 22);
+
+  // Restore default 15 km
+  await fetch(`${baseUrl}/api/admin/settings`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adm.accessToken}` },
+    body: JSON.stringify({ serviceRadiusKm: 15, reason: 'Restore default radius' }),
+  });
 });

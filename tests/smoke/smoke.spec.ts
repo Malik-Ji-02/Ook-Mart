@@ -686,8 +686,9 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await page.getByTestId('cancel-customer-order-btn').click();
     await expect(page.getByText(/Cancelled by customer/i)).toBeVisible({ timeout: 10000 });
 
-    // Check closed-shop banner & disabled Add button on Verma Kirana
+    // Check closed-shop banner & disabled Add button on Verma Kirana (switch to Visit store since Delivery hides closed shops)
     await page.goto('/#/customer/nearby');
+    await page.getByRole('button', { name: /Visit store/i }).click();
     await page.locator('.shop-card', { hasText: 'Verma Kirana' }).first().click();
     await expect(page.getByTestId('shop-closed-banner')).toBeVisible({ timeout: 10000 });
     const closedAddBtn = page.locator('.products button.add').first();
@@ -912,7 +913,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await page.locator('.mobile-bottom-nav button', { hasText: 'Orders' }).click();
     await expect(page).toHaveURL(/#\/shopkeeper\/orders$/);
     await page.getByTestId('orders-tab-paid').click();
-    await page.getByRole('button', { name: /Open Details/i }).first().click();
+    await page.locator('[data-testid^="shop-order-card-"]', { hasText: 'delivery' }).first().getByRole('button', { name: /Open Details/i }).click();
     await expect(page.getByTestId('shopkeeper-delivery-panel')).toBeVisible({ timeout: 10000 });
     await page.getByRole('button', { name: /^Broadcast to Drivers$/i }).first().click();
     await expect(page.getByText(/Broadcast sent/i)).toBeVisible({ timeout: 10000 });

@@ -155,8 +155,11 @@ export function createApp(options: CreateAppOptions = {}) {
     }),
   );
 
-  // Global IP API rate limit
+  // Global IP API rate limit & no-store on dynamic API responses
   app.use('/api', async (req: Request, res: Response, next: NextFunction) => {
+    if (req.method === 'GET' && !req.path.startsWith('/events/stream') && !req.path.startsWith('/media/')) {
+      res.setHeader('Cache-Control', 'no-store');
+    }
     const ip = req.ip || req.socket.remoteAddress || '127.0.0.1';
     const result = await rateLimiter.consume(`global:${ip}`, rlConfig.globalRateLimitMax, 60);
     if (!result.allowed) {
@@ -239,7 +242,7 @@ export function createApp(options: CreateAppOptions = {}) {
       startDispatchSweeper(knexDb, dispatchService, sseHub, Number(env.DISPATCH_SWEEP_MS) || 30_000, env);
     }
 
-    app.use('/api', createPublicShopsRouter(shopService, env));
+    app.use('/api', createPublicShopsRouter(shopService, env, knexDb));
     app.use('/api', createCatalogRouter(knexDb, catalogMatcher, enrichWorker, authMw));
     app.use('/api', createAuthRouter(authService, authMw, env));
     app.use('/api', createOnboardingRouter(onboardingService, onboardingDocService, authMw));
@@ -251,8 +254,8 @@ export function createApp(options: CreateAppOptions = {}) {
     app.use('/api', createAdminConsoleRouter(knexDb, authMw, env, sseHub));
     app.use('/api', createRoleScopeRouter(knexDb, authMw));
     const shopAnalyticsService = new ShopAnalyticsService(knexDb);
-    const shopServicesService = new ShopServicesService(knexDb);
-    const profileService = new ProfileService(knexDb);
+    const shopServicesService = new ShopServicesService(knexDb, sseHub);
+    const profileService = new ProfileService(knexDb, sseHub);
     app.use('/api', createShopOwnerRouter(shopService, authMw, sseHub, suggestionProvider, shopAnalyticsService));
     app.use('/api', createServicesRouter(shopServicesService, authMw));
     app.use('/api', createProfilesRouter(profileService, authMw));

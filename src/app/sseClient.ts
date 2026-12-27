@@ -7,6 +7,7 @@ export interface SseHandlers {
   onBillEvent?: (eventName: 'bill:submitted' | 'bill:updated' | 'bill:payment_pending' | 'bill:paid', payload: { billId?: string; shopId?: string; custUserId?: string; billState?: string }) => void;
   onDeliveryEvent?: (eventName: 'delivery:offer' | 'delivery:updated' | 'delivery:failed' | 'delivery:location', payload: { jobId?: string; billId?: string; shopId?: string; driverUserId?: string; state?: string; latestLat?: number; latestLng?: number }) => void;
   onWholesaleUpdated?: (payload: { orderId?: string; wsState?: string }) => void;
+  onAnyUpdate?: (eventName: string, payload: unknown) => void;
   onPollTick?: () => void;
 }
 
@@ -83,6 +84,16 @@ export function subscribeRealtimeEvents(handlers: SseHandlers): () => void {
               handlers.onDeliveryEvent?.(eventName, payload);
             } else if (eventName === 'wholesale:updated') {
               handlers.onWholesaleUpdated?.(payload);
+            } else if (
+              eventName === 'application.updated' ||
+              eventName === 'driver.status' ||
+              eventName === 'services.updated' ||
+              eventName === 'service_request.updated' ||
+              eventName === 'ticket.updated' ||
+              eventName === 'catalog.updated' ||
+              eventName === 'config.updated'
+            ) {
+              handlers.onAnyUpdate?.(eventName, payload);
             }
           } catch {
             // ignore malformed event payload

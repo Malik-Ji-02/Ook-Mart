@@ -1,5 +1,7 @@
 import { Router, type Request, type Response } from 'express';
+import type { Knex } from 'knex';
 import { handleRouteError } from '../middleware/auth.js';
+import { AdminCatalogOpsService } from '../services/admin/adminCatalogOpsService.js';
 import { readServiceAreaConfig, type ShopService } from '../services/shopService.js';
 
 function parseCoord(raw: unknown): number | undefined {
@@ -8,11 +10,37 @@ function parseCoord(raw: unknown): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
-export function createPublicShopsRouter(shopService: ShopService, env: NodeJS.ProcessEnv = process.env): Router {
+export function createPublicShopsRouter(
+  shopService: ShopService,
+  env: NodeJS.ProcessEnv = process.env,
+  db?: Knex,
+): Router {
   const router = Router();
 
-  router.get('/public/config', (_req: Request, res: Response) => {
+  router.get('/public/config', async (_req: Request, res: Response) => {
     const area = readServiceAreaConfig(env);
+    if (db) {
+      try {
+        const s = await new AdminCatalogOpsService(db).getSettings(env);
+        res.status(200).json({
+          success: true,
+          data: {
+            serviceArea: {
+              ...area,
+              centerLat: s.centerLat,
+              centerLng: s.centerLng,
+              maxRadiusKm: s.serviceRadiusKm,
+              cityCode: s.cityCode,
+              defaultDelivRadiusKm: s.defaultDelivRadiusKm,
+              adsKillSwitch: s.adsKillSwitch,
+            },
+          },
+        });
+        return;
+      } catch {
+        // fall back to env config
+      }
+    }
     res.status(200).json({ success: true, data: { serviceArea: area } });
   });
 

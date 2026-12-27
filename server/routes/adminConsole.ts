@@ -140,7 +140,10 @@ export function createAdminConsoleRouter(
 
   router.patch('/admin/shops/:shopId/compliance', ...guard, async (req: AuthenticatedRequest, res) => {
     try {
-      res.json({ success: true, data: await ops.updateShopCompliance(req.auth!.userId, String(req.params.shopId ?? ''), req.body || {}) });
+      const shopId = String(req.params.shopId ?? '');
+      const data = await ops.updateShopCompliance(req.auth!.userId, shopId, req.body || {});
+      sseHub?.emitPublicRetail('shop.status', { shopId });
+      res.json({ success: true, data });
     } catch (err) {
       handleRouteError(res, err);
     }
@@ -191,7 +194,11 @@ export function createAdminConsoleRouter(
 
   router.post('/admin/bills/:billId/cancel', ...guard, async (req: AuthenticatedRequest, res) => {
     try {
-      res.json({ success: true, data: await ops.cancelNonPaidBill(req.auth!.userId, String(req.params.billId ?? ''), req.body?.reason) });
+      const billId = String(req.params.billId ?? '');
+      const data = await ops.cancelNonPaidBill(req.auth!.userId, billId, req.body?.reason);
+      sseHub?.emitPublicRetail('inventory.updated', { billId });
+      sseHub?.emitPublicRetail('bill:updated', { billId, billState: 'cancelled' });
+      res.json({ success: true, data });
     } catch (err) {
       handleRouteError(res, err);
     }
@@ -289,7 +296,10 @@ export function createAdminConsoleRouter(
 
   router.patch('/admin/tickets/:ticketId', ...guard, async (req: AuthenticatedRequest, res) => {
     try {
-      res.json({ success: true, data: await catOps.updateTicket(req.auth!.userId, String(req.params.ticketId ?? ''), req.body || {}) });
+      const ticketId = String(req.params.ticketId ?? '');
+      const data = await catOps.updateTicket(req.auth!.userId, ticketId, req.body || {});
+      sseHub?.emitPublicRetail('ticket.updated', { ticketId });
+      res.json({ success: true, data });
     } catch (err) {
       handleRouteError(res, err);
     }
