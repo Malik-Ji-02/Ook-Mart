@@ -311,5 +311,37 @@ export function createCatalogRouter(
     }
   });
 
+  router.get('/catalog/enrichment-status', mw.requireAuth, mw.requireShopOwner, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const shopId = req.ownedShop!.id;
+      const jobs = await db('cat_enrich_job as j')
+        .join('shop_inventory as si', 'j.cat_item_id', 'si.cat_item_id')
+        .where('si.shop_id', shopId)
+        .select('j.id', 'j.cat_item_id', 'j.job_state', 'j.created_utc')
+        .orderBy('j.created_utc', 'desc')
+        .limit(25);
+
+      const pendingCount = jobs.filter((j) => ['queued', 'running', 'pending'].includes(String(pickCol(j, 'job_state')))).length;
+      const completedCount = jobs.filter((j) => ['done', 'completed'].includes(String(pickCol(j, 'job_state')))).length;
+      const failedCount = jobs.filter((j) => String(pickCol(j, 'job_state')) === 'failed').length;
+
+      res.json({
+        success: true,
+        data: {
+          pendingCount,
+          completedCount,
+          failedCount,
+          latestJobs: jobs.slice(0, 10).map((j) => ({
+            id: mapString(pickCol(j, 'id'), 'id'),
+            catItemId: mapString(pickCol(j, 'cat_item_id'), 'cat_item_id'),
+            jobState: mapString(pickCol(j, 'job_state'), 'job_state'),
+          })),
+        },
+      });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
   return router;
 }

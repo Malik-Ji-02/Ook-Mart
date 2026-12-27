@@ -306,5 +306,30 @@ export function createWholesaleRouter(
     }
   });
 
+  router.patch('/wholesale/me/catalogue/:invItemId', auth.requireAuth, requireApprovedWholesaler, async (req: WholesaleReq, res) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const data = await ownerSvc.updateCatalogueItem(
+        req.approvedWholesaleShopId!,
+        req.auth!.userId,
+        String(req.params.invItemId ?? ''),
+        {
+          unitPaise: typeof body.unitPaise === 'number' ? body.unitPaise : undefined,
+          mrpPaise: typeof body.mrpPaise === 'number' ? body.mrpPaise : undefined,
+          stockQty: typeof body.stockQty === 'number' ? body.stockQty : undefined,
+          lowThresh: typeof body.lowThresh === 'number' ? body.lowThresh : undefined,
+          isActive: typeof body.isActive === 'boolean' ? body.isActive : undefined,
+          sellingUnit: typeof body.sellingUnit === 'string' ? body.sellingUnit : undefined,
+          retailUnitsPerUnit: typeof body.retailUnitsPerUnit === 'number' ? body.retailUnitsPerUnit : undefined,
+          minOrderQty: typeof body.minOrderQty === 'number' ? body.minOrderQty : undefined,
+          gstBpsOvrd: body.gstBpsOvrd === null || typeof body.gstBpsOvrd === 'number' ? body.gstBpsOvrd : undefined,
+        },
+      );
+      res.json({ success: true, data });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
   return router;
 }

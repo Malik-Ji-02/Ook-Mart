@@ -308,3 +308,11 @@
 ### D-CR2-P5.1: Business QR (`OOKBIZ:<token>`), Counter Tax Invoices & Isolated Raw Memos
 - **Decision**: Added migration `022_cr2_p5_ws_counter.ts` (`setNullable('buyer_shop_id')`, `raw_buyer_name`, `raw_buyer_phone` on `ws_order`), added `POST /api/wholesale/buyer-lookup` resolving `OOKBIZ:<cust_qr_token>` or phone to approved retail shops, added `POST /api/wholesale/me/counter-bills` (`counter` GST invoice vs `raw` memo), excluded `order_kind = 'raw'` from `WholesaleBuyerService.listBuyerOrders`, built `WholesalerCreateBillPage` (`/wholesaler/create-bill`), and rendered `"My Business QR"` on `ShopkeeperProfilePage` using local `qrcode.toDataURL`.
 - **Why**: Lets wholesalers issue instant GST counter bills or raw memos using cash/UPI/pay-later while guaranteeing raw walk-in memos never leak into a retail shopkeeper's shared purchase history or retail restock queue.
+
+---
+
+## CR2-P6: Wholesaler Catalogue (`selling_unit`, `retail_units_per_unit`, `min_order_qty`) & Store Profile Decisions
+
+### D-CR2-P6.1: Pack Conversion Fields, Enrichment Status & View/Edit Store Profile
+- **Decision**: Added migration `023_cr2_p6_ws_pack_units.ts` (`selling_unit`, `retail_units_per_unit`, `min_order_qty` on `shop_inventory` with `>= 1` CHECK constraints), added `GET /api/catalog/enrichment-status` and `PATCH /api/wholesale/me/catalogue/:invItemId`, enforced `min_order_qty` in `WholesaleBuyerService.createWholesaleOrder`, built `WholesalerCataloguePage` (cards/rows view, Edit modal, enrichment banner), and upgraded `WholesalerProfilePage` with read-only compliance + `"Request Compliance Change"` ticket action and View/Edit toggle for `StoreProfileEditor`.
+- **Why**: Gives wholesalers explicit bulk-to-retail pack conversion ratios and minimum order quantities needed for automated retail restocking in P7, while protecting verified compliance fields behind admin review.

@@ -31,7 +31,7 @@ const WholesalerOrdersPage = lazy(() => import('../roles/wholesaler/pages/Wholes
 const WholesalerOrderDetailPage = lazy(() => import('../roles/wholesaler/pages/WholesalerOrderDetailPage').then((m) => ({ default: m.WholesalerOrderDetailPage })));
 const WholesalerBillHistoryPage = lazy(() => import('../roles/wholesaler/pages/WholesalerBillHistoryPage').then((m) => ({ default: m.WholesalerBillHistoryPage })));
 const WholesalerCreateBillPage = lazy(() => import('../roles/wholesaler/pages/WholesalerCreateBillPage').then((m) => ({ default: m.WholesalerCreateBillPage })));
-const WholesalerCatalogueLegacyPage = lazy(() => import('../roles/wholesaler/pages/WholesalerCatalogueLegacyPage').then((m) => ({ default: m.WholesalerCatalogueLegacyPage })));
+const WholesalerCataloguePage = lazy(() => import('../roles/wholesaler/pages/WholesalerCataloguePage').then((m) => ({ default: m.WholesalerCataloguePage })));
 const WholesalerProfilePage = lazy(() => import('../roles/wholesaler/pages/WholesalerProfilePage').then((m) => ({ default: m.WholesalerProfilePage })));
 const OnboardingPortalPage = lazy(() => import('../roles/onboarding/pages/OnboardingPortalPage').then((m) => ({ default: m.OnboardingPortalPage })));
 const AdminDashboardPage = lazy(() => import('../roles/admin/pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })));
@@ -267,8 +267,8 @@ export function MainRoleRoutes() {
       <Route path="/wholesaler/orders/history" element={wrapWholesaler(<WholesalerBillHistoryPage />)} />
       <Route path="/wholesaler/orders/:orderId" element={wrapWholesaler(<WholesalerOrderDetailPage />)} />
       <Route path="/wholesaler/create-bill" element={wrapWholesaler(<WholesalerCreateBillPage />)} />
-      <Route path="/wholesaler/catalogue" element={wrapWholesaler(<WholesalerCatalogueLegacyPage />)} />
-      <Route path="/wholesaler/search" element={wrapWholesaler(<WholesalerCatalogueLegacyPage />)} />
+      <Route path="/wholesaler/catalogue" element={wrapWholesaler(<WholesalerCataloguePage />)} />
+      <Route path="/wholesaler/search" element={wrapWholesaler(<WholesalerCataloguePage />)} />
       <Route path="/wholesaler/store" element={wrapWholesaler(<WholesalerProfilePage />)} />
       <Route path="/wholesaler/account" element={wrapWholesaler(<WholesalerProfilePage />)} />
 

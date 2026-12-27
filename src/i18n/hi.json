@@ -963,5 +963,10 @@
   "shopkeeper.businessQrSub": "तुरंत B2B काउंटर बिलिंग के लिए थोक विक्रेता को यह QR दिखाएँ।",
   "wsBill.heading": "थोक बिल बनाएँ",
   "wsBill.lookupBtn": "खरीदार खोजें",
-  "wsBill.createBtn": "बिल बनाएँ"
+  "wsBill.createBtn": "बिल बनाएँ",
+  "wsCat.heading": "थोक कैटलॉग",
+  "wsCat.sellingUnitLabel": "बिक्री इकाई (जैसे पेटी, बोरी)",
+  "wsCat.retailUnitsLabel": "प्रति पैक खुदरा इकाइयाँ",
+  "wsCat.minOrderQtyLabel": "न्यूनतम ऑर्डर मात्रा",
+  "wsProfile.requestChange": "अनुपालन बदलाव अनुरोध"
 }

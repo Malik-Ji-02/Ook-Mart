@@ -80,7 +80,7 @@ export class WholesaleBuyerService {
       .join('global_catalog as gc', 'si.cat_item_id', 'gc.id')
       .select(
         'si.id', 'si.cat_item_id', 'si.mrp_paise', 'si.sell_paise', 'si.stock_qty', 'si.resv_qty',
-        'si.gst_bps_ovrd', 'si.hsn_conf',
+        'si.gst_bps_ovrd', 'si.hsn_conf', 'si.selling_unit', 'si.retail_units_per_unit', 'si.min_order_qty',
         'gc.item_name', 'gc.brand_name', 'gc.pack_qty', 'gc.pack_unit', 'gc.category_code',
         'gc.hsn_code', 'gc.gst_bps', 'gc.barcode_ean',
       )
@@ -110,6 +110,9 @@ export class WholesaleBuyerService {
           availableQty: Math.max(0, stockQty - resvQty),
           gstBps,
           priceInclTax: wsPriceInclTax,
+          sellingUnit: mapOptionalString(pickCol(r, 'selling_unit')) || 'pack',
+          retailUnitsPerUnit: mapNumber(pickCol(r, 'retail_units_per_unit') ?? 1, 'retail_units_per_unit', { isInteger: true }),
+          minOrderQty: mapNumber(pickCol(r, 'min_order_qty') ?? 1, 'min_order_qty', { isInteger: true }),
         };
       })
       .filter((it) => !term || `${it.itemName} ${it.brandName} ${it.category} ${it.barcodeEan || ''}`.toLowerCase().includes(term));
@@ -164,6 +167,10 @@ export class WholesaleBuyerService {
         if (!inv) throw new AuthError(404, 'ITEM_NOT_FOUND', `Bulk item ${cleanInvId} not found at this wholesaler.`);
         const avail = mapNumber(pickCol(inv, 'stock_qty'), 'stock_qty', { isInteger: true }) -
           mapNumber(pickCol(inv, 'resv_qty'), 'resv_qty', { isInteger: true });
+        const minQty = mapNumber(pickCol(inv, 'min_order_qty') ?? 1, 'min_order_qty', { isInteger: true });
+        if (reqItem.qty < minQty) {
+          throw new AuthError(400, 'MIN_ITEM_QTY_NOT_MET', `Minimum order quantity is ${minQty} for ${pickCol(inv, 'item_name')}.`);
+        }
         if (reqItem.qty > avail) {
           throw new AuthError(409, 'INSUFFICIENT_WHOLESALE_STOCK', `Requested ${reqItem.qty} exceeds available stock (${avail}) for ${pickCol(inv, 'item_name')}.`);
         }

@@ -39,7 +39,7 @@ export class WholesaleOwnerService {
     const invRows = await this.db('shop_inventory as si')
       .join('global_catalog as gc', 'si.cat_item_id', 'gc.id')
       .select('si.*', 'gc.item_name', 'gc.brand_name', 'gc.pack_qty', 'gc.pack_unit', 'gc.hsn_code', 'gc.gst_bps')
-      .where({ 'si.shop_id': cleanWsId, 'si.is_active': 1 })
+      .where({ 'si.shop_id': cleanWsId })
       .orderBy('gc.item_name', 'asc');
 
     const inventory = invRows.map((r) => {
@@ -48,6 +48,8 @@ export class WholesaleOwnerService {
       const lowThresh = mapNumber(pickCol(r, 'low_thresh') ?? 3, 'low_thresh', { isInteger: true });
       const ovrd = pickCol<number | null>(r, 'gst_bps_ovrd');
       const gstBps = ovrd !== null && ovrd !== undefined ? mapNumber(ovrd, 'gst_bps_ovrd', { isInteger: true }) : mapNumber(pickCol(r, 'gst_bps'), 'gst_bps', { isInteger: true });
+      const imgKey = mapOptionalString(pickCol(r, 'img_key'));
+      const imgStatus = mapOptionalString(pickCol(r, 'img_status')) || 'none';
       return {
         id: mapString(pickCol(r, 'id'), 'id'),
         catItemId: mapString(pickCol(r, 'cat_item_id'), 'cat_item_id'),
@@ -60,8 +62,14 @@ export class WholesaleOwnerService {
         availableQty: Math.max(0, stockQty - resvQty),
         lowThresh,
         isLowStock: stockQty - resvQty <= lowThresh,
+        isActive: mapFlag(pickCol(r, 'is_active') ?? 1),
         hsnCode: mapOptionalString(pickCol(r, 'hsn_code')),
         gstBps,
+        sellingUnit: mapOptionalString(pickCol(r, 'selling_unit')) || 'pack',
+        retailUnitsPerUnit: mapNumber(pickCol(r, 'retail_units_per_unit') ?? 1, 'retail_units_per_unit', { isInteger: true }),
+        minOrderQty: mapNumber(pickCol(r, 'min_order_qty') ?? 1, 'min_order_qty', { isInteger: true }),
+        ownImgStatus: imgStatus,
+        ownPreviewUrl: imgKey ? `/api/media/products/${imgKey}` : null,
       };
     });
 
@@ -659,6 +667,97 @@ export class WholesaleOwnerService {
         orderKind,
         payState,
         totalPaise: computed.totalPaise,
+      };
+    });
+  }
+
+  async updateCatalogueItem(
+    wsShopId: string,
+    actorUserId: string,
+    invItemId: string,
+    patch: {
+      unitPaise?: number;
+      mrpPaise?: number;
+      stockQty?: number;
+      lowThresh?: number;
+      isActive?: boolean;
+      sellingUnit?: string;
+      retailUnitsPerUnit?: number;
+      minOrderQty?: number;
+      gstBpsOvrd?: number | null;
+    },
+  ) {
+    const cleanWsId = assertUuid36(wsShopId, 'wsShopId');
+    const cleanInvId = assertUuid36(invItemId, 'invItemId');
+
+    return withTransaction(this.db, async (trx) => {
+      const existing = await trx('shop_inventory').where({ id: cleanInvId }).first();
+      if (!existing) throw new AuthError(404, 'INVENTORY_NOT_FOUND', 'Wholesale item not found.');
+      if (mapString(pickCol(existing, 'shop_id'), 'shop_id') !== cleanWsId) {
+        throw new AuthError(403, 'FORBIDDEN_SHOP_ITEM', 'Item belongs to another wholesale store.');
+      }
+
+      const nextMrp = patch.mrpPaise ?? mapMoney(pickCol(existing, 'mrp_paise'), 'mrp_paise');
+      const nextSell = patch.unitPaise ?? mapMoney(pickCol(existing, 'sell_paise'), 'sell_paise');
+      const nextStock = patch.stockQty ?? mapNumber(pickCol(existing, 'stock_qty'), 'stock_qty', { isInteger: true });
+      const nextLow = patch.lowThresh ?? mapNumber(pickCol(existing, 'low_thresh') ?? 3, 'low_thresh', { isInteger: true });
+      const nextActive = patch.isActive ?? mapFlag(pickCol(existing, 'is_active') ?? 1);
+      const nextUnit = patch.sellingUnit !== undefined ? String(patch.sellingUnit).trim().slice(0, 32) || null : mapOptionalString(pickCol(existing, 'selling_unit'));
+      const nextRetUnits = patch.retailUnitsPerUnit ?? mapNumber(pickCol(existing, 'retail_units_per_unit') ?? 1, 'retail_units_per_unit', { isInteger: true });
+      const nextMinOrd = patch.minOrderQty ?? mapNumber(pickCol(existing, 'min_order_qty') ?? 1, 'min_order_qty', { isInteger: true });
+
+      if (!Number.isInteger(nextMrp) || nextMrp <= 0) throw new AuthError(400, 'INVALID_MRP', 'MRP must be > 0 paise.');
+      if (!Number.isInteger(nextSell) || nextSell <= 0 || nextSell > nextMrp) {
+        throw new AuthError(400, 'INVALID_SELL_PRICE', 'Selling price must be > 0 and <= MRP.');
+      }
+      if (!Number.isInteger(nextStock) || nextStock < 0) throw new AuthError(400, 'INVALID_STOCK', 'Stock must be >= 0.');
+      if (!Number.isInteger(nextRetUnits) || nextRetUnits < 1) {
+        throw new AuthError(400, 'INVALID_RETAIL_UNITS', 'retailUnitsPerUnit must be >= 1.');
+      }
+      if (!Number.isInteger(nextMinOrd) || nextMinOrd < 1) {
+        throw new AuthError(400, 'INVALID_MIN_ORDER_QTY', 'minOrderQty must be >= 1.');
+      }
+
+      const now = new Date();
+      const updates: Record<string, unknown> = {
+        mrp_paise: nextMrp,
+        sell_paise: nextSell,
+        stock_qty: nextStock,
+        low_thresh: Math.max(0, nextLow),
+        is_active: nextActive ? 1 : 0,
+        selling_unit: nextUnit,
+        retail_units_per_unit: nextRetUnits,
+        min_order_qty: nextMinOrd,
+        updated_utc: now,
+      };
+      if (patch.gstBpsOvrd !== undefined) {
+        if (patch.gstBpsOvrd !== null && (!Number.isInteger(patch.gstBpsOvrd) || patch.gstBpsOvrd < 0 || patch.gstBpsOvrd > 2800)) {
+          throw new AuthError(400, 'INVALID_GST_BPS', 'GST bps must be 0..2800.');
+        }
+        updates.gst_bps_ovrd = patch.gstBpsOvrd;
+      }
+
+      await trx('shop_inventory').where({ id: cleanInvId }).update(updates);
+      await trx('audit_event').insert({
+        id: newUuid(),
+        actor_user_id: actorUserId,
+        entity_kind: 'shop_inventory',
+        entity_id: cleanInvId,
+        action_code: 'wholesale.catalogue_updated',
+        payload_json: JSON.stringify({ wsShopId: cleanWsId, sellingUnit: nextUnit, retailUnitsPerUnit: nextRetUnits, minOrderQty: nextMinOrd, nextSell, nextStock }),
+        created_utc: now,
+      });
+
+      this.sseHub?.emitToShop(cleanWsId, 'wholesale:updated', { invItemId: cleanInvId });
+      return {
+        id: cleanInvId,
+        sellingUnit: nextUnit || 'pack',
+        retailUnitsPerUnit: nextRetUnits,
+        minOrderQty: nextMinOrd,
+        unitPaise: nextSell,
+        mrpPaise: nextMrp,
+        stockQty: nextStock,
+        isActive: nextActive,
       };
     });
   }

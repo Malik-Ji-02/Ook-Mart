@@ -963,5 +963,10 @@
   "shopkeeper.businessQrSub": "Show this QR to wholesalers for instant B2B counter billing.",
   "wsBill.heading": "Create Wholesale Bill",
   "wsBill.lookupBtn": "Lookup Buyer",
-  "wsBill.createBtn": "Create Bill"
+  "wsBill.createBtn": "Create Bill",
+  "wsCat.heading": "Wholesale Catalogue",
+  "wsCat.sellingUnitLabel": "Selling Unit (e.g. case, sack)",
+  "wsCat.retailUnitsLabel": "Retail Units per Pack",
+  "wsCat.minOrderQtyLabel": "Min Order Qty",
+  "wsProfile.requestChange": "Request Compliance Change"
 }

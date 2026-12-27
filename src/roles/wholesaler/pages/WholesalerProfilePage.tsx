@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { apiJson } from '../../../app/authClient';
 import { useAppContext } from '../../../app/AppContext';
 import { fetchWholesalerDashboardApi, type WholesalerDashboardDto } from '../../../data/wholesaleApi';
 import { useI18n } from '../../../i18n/I18nContext';
@@ -11,6 +12,7 @@ export function WholesalerProfilePage() {
   const { authName, go, setModal, logout, notify, isAuthenticated, realtimeTick } = useAppContext();
   const { locale, setLocale, formatPaise, t } = useI18n();
   const [data, setData] = useState<WholesalerDashboardDto | null>(null);
+  const [editMode, setEditMode] = useState(false);
 
   const load = useCallback(async () => {
     if (!isAuthenticated) return;
@@ -115,7 +117,43 @@ export function WholesalerProfilePage() {
         </button>
       </div>
 
-      <StoreProfileEditor />
+      <div className="card" style={{ margin: '12px 0' }} data-testid="ws-compliance-card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+          <div>
+            <strong>Compliance &amp; Registration (Read-Only)</strong>
+            <div style={{ fontSize: '13px', color: '#475569', marginTop: '4px' }}>
+              GSTIN: <code>{data?.shop.gstinCode || 'Not set'}</code> · State Code: <code>{data?.shop.stateCode || '—'}</code> · Min Order: {formatPaise(data?.shop.minOrderPaise ?? 0)}
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="outline"
+              data-testid="ws-request-compliance-btn"
+              onClick={async () => {
+                const msg = window.prompt('Describe compliance change requested (e.g. updated GSTIN or FSSAI):', 'Update GSTIN / FSSAI details');
+                if (!msg || !msg.trim()) return;
+                try {
+                  await apiJson('/api/support/tickets', {
+                    method: 'POST',
+                    body: JSON.stringify({ subject: 'Wholesale compliance change request', category: 'compliance', description: msg.trim() }),
+                  });
+                  notify('Compliance change request submitted to Admin.');
+                } catch (err) {
+                  notify(err instanceof Error ? err.message : 'Unable to submit request');
+                }
+              }}
+            >
+              {t('wsProfile.requestChange')}
+            </button>
+            <button type="button" className="primary" onClick={() => setEditMode((v) => !v)} data-testid="ws-profile-edit-toggle">
+              {editMode ? t('common.close') : t('catalogue.editBtn')}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {editMode && <StoreProfileEditor />}
       <AccountSecurityPanel />
       <HelpComplaintsPanel notify={notify} />
     </section>

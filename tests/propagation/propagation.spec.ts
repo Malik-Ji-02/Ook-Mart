@@ -165,4 +165,22 @@ test.describe('CR2 Cross-Profile Propagation (2+ Browser Contexts)', () => {
     await expect(ws.page.getByTestId('wholesaler-order-detail-page')).toBeVisible({ timeout: 10000 });
     await ws.context.close();
   });
+
+  test('P6: Wholesaler Catalogue edits pack fields & Store Profile renders compliance + edit mode', async ({ browser }) => {
+    const ws = await loginRealContext(browser, '+919000000041', 'app_user:ws-owner-1', 'wholesaler');
+    await ws.page.goto('/#/wholesaler/catalogue');
+    await expect(ws.page.getByTestId('wholesaler-catalogue-page')).toBeVisible({ timeout: 10000 });
+    await ws.page.locator('[data-testid^="ws-edit-item-"]').first().click();
+    await expect(ws.page.getByTestId('ws-cat-edit-modal')).toBeVisible({ timeout: 5000 });
+    await ws.page.getByTestId('ws-edit-selling-unit').fill('carton');
+    await ws.page.getByTestId('ws-edit-retail-units').fill('10');
+    await ws.page.getByTestId('ws-save-cat-edit-btn').click();
+    await expect(ws.page.getByTestId('ws-cat-edit-modal')).toHaveCount(0, { timeout: 5000 });
+
+    await ws.page.goto('/#/wholesaler/store');
+    await expect(ws.page.getByTestId('ws-compliance-card')).toBeVisible({ timeout: 10000 });
+    await ws.page.getByTestId('ws-profile-edit-toggle').click();
+    await expect(ws.page.getByTestId('store-profile-editor')).toBeVisible({ timeout: 5000 });
+    await ws.context.close();
+  });
 });

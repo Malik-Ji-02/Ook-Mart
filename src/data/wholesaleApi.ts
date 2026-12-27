@@ -99,8 +99,14 @@ export interface WholesalerDashboardDto {
     availableQty: number;
     lowThresh: number;
     isLowStock: boolean;
+    isActive?: boolean;
     hsnCode: string | null;
     gstBps: number;
+    sellingUnit?: string;
+    retailUnitsPerUnit?: number;
+    minOrderQty?: number;
+    ownImgStatus?: string;
+    ownPreviewUrl?: string | null;
   }>;
 }
 
@@ -253,4 +259,32 @@ export function createWholesaleCounterBillApi(body: {
     method: 'POST',
     body: JSON.stringify(body),
   });
+}
+
+export function updateWholesalerCatalogueItemApi(
+  invItemId: string,
+  patch: {
+    unitPaise?: number;
+    mrpPaise?: number;
+    stockQty?: number;
+    lowThresh?: number;
+    isActive?: boolean;
+    sellingUnit?: string;
+    retailUnitsPerUnit?: number;
+    minOrderQty?: number;
+    gstBpsOvrd?: number | null;
+  },
+) {
+  return apiJson(`/api/wholesale/me/catalogue/${encodeURIComponent(invItemId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
+  });
+}
+
+export function fetchCatalogEnrichmentStatusApi(): Promise<{
+  pendingCount: number;
+  completedCount: number;
+  failedCount: number;
+}> {
+  return apiJson('/api/catalog/enrichment-status');
 }
