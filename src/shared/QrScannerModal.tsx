@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { BarcodeScanner } from '@capacitor-mlkit/barcode-scanning';
 import jsQR from 'jsqr';
 import { useI18n } from '../i18n/I18nContext';
+import { Button, Card, Modal, TextField } from '../ui';
 
 interface Props {
   mode: 'customer' | 'barcode';
@@ -133,35 +134,36 @@ export function QrScannerModal({ mode, onDetected, onClose }: Props) {
     }
   };
 
+  const handleClose = () => {
+    stopCamera();
+    onClose();
+  };
+
   return (
-    <div className="modal-backdrop" onClick={() => { stopCamera(); onClose(); }}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '420px' }}>
-        <button className="close" onClick={() => { stopCamera(); onClose(); }} aria-label={t('common.close')}>×</button>
-        <h2 style={{ fontSize: '18px', color: '#1a492c', margin: '0 0 6px 0' }}>
-          {mode === 'customer' ? t('scanner.customerTitle') : t('scanner.barcodeTitle')}
-        </h2>
-        <p style={{ fontSize: '11.5px', color: '#617257', margin: '0 0 12px 0' }}>
+    <Modal
+      onClose={handleClose}
+      title={mode === 'customer' ? t('scanner.customerTitle') : t('scanner.barcodeTitle')}
+      testId="qr-scanner-modal"
+    >
+      <div className="ui-stack">
+        <p className="ui-page-sub">
           {mode === 'customer' ? t('scanner.customerSub') : t('scanner.barcodeSub')}
         </p>
 
         {scanning ? (
-          <div style={{ marginBottom: '12px', textAlign: 'center' }}>
+          <Card className="ui-stack-sm">
             <video ref={videoRef} playsInline muted style={{ width: '100%', maxHeight: '220px', borderRadius: '10px', background: '#111' }} />
-            <button type="button" className="outline" style={{ marginTop: '8px' }} onClick={stopCamera}>
+            <Button variant="secondary" fullWidth onClick={stopCamera}>
               {t('scanner.stopCamBtn')}
-            </button>
-          </div>
+            </Button>
+          </Card>
         ) : (
-          <button type="button" className="primary wide" style={{ marginBottom: '12px' }} onClick={() => { void startScanner(); }}>
+          <Button variant="primary" fullWidth onClick={() => { void startScanner(); }}>
             📷 {t('scanner.startCamBtn')}
-          </button>
+          </Button>
         )}
 
-        {camError && (
-          <div role="alert" style={{ background: '#fff4e5', border: '1px solid #f0b86e', color: '#7c4506', padding: '10px', borderRadius: '8px', fontSize: '11.5px', marginBottom: '12px' }}>
-            {camError}
-          </div>
-        )}
+        {camError && <div className="ui-field-error" role="alert">{camError}</div>}
 
         <form
           onSubmit={(e) => {
@@ -171,23 +173,19 @@ export function QrScannerModal({ mode, onDetected, onClose }: Props) {
             onDetected(parseScannedValue(manualValue));
             onClose();
           }}
-          style={{ display: 'flex', flexDirection: 'column', gap: '8px', borderTop: '1px solid #e6eee0', paddingTop: '12px' }}
+          className="ui-stack-sm"
         >
-          <label style={{ fontSize: '11px', fontWeight: 700, color: '#274d33' }}>
-            {mode === 'customer' ? t('scanner.manualCustLabel') : t('scanner.manualBarcodeLabel')}
-          </label>
-          <input
-            className="field"
-            style={{ margin: 0, padding: '10px 12px' }}
+          <TextField
+            label={mode === 'customer' ? t('scanner.manualCustLabel') : t('scanner.manualBarcodeLabel')}
             placeholder={mode === 'customer' ? t('scanner.manualCustPlaceholder') : t('scanner.manualBarcodePlaceholder')}
             value={manualValue}
             onChange={(e) => setManualValue(e.target.value)}
           />
-          <button type="submit" className="outline wide">
+          <Button type="submit" variant="secondary" fullWidth>
             {t('scanner.applyManualBtn')}
-          </button>
+          </Button>
         </form>
       </div>
-    </div>
+    </Modal>
   );
 }

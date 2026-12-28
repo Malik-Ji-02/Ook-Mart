@@ -71,9 +71,9 @@ export function Modal({ open = true, onClose, title, children, footer, testId }:
   const panelRef = useRef<HTMLDivElement | null>(null);
   useOverlayFocusAndScroll(open, onClose, panelRef);
 
-  if (!open || typeof document === 'undefined') return null;
+  if (!open) return null;
 
-  return createPortal(
+  const content = (
     <div
       className="ui-modal-backdrop"
       onClick={(e) => {
@@ -96,9 +96,10 @@ export function Modal({ open = true, onClose, title, children, footer, testId }:
         <div className="ui-modal-body">{children}</div>
         {footer && <div className="ui-modal-footer">{footer}</div>}
       </div>
-    </div>,
-    document.body,
+    </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 }
 
 export function Drawer({ open = true, onClose, title, children, footer, testId }: ModalProps) {

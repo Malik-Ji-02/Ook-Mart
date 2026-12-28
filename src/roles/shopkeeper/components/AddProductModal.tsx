@@ -8,6 +8,17 @@ import {
   type CatalogItemDto,
 } from '../../../data/shopDatabase';
 import { useI18n } from '../../../i18n/I18nContext';
+import {
+  Badge,
+  Button,
+  ButtonRow,
+  Card,
+  FormGrid,
+  Modal,
+  NumberField,
+  SelectField,
+  TextField,
+} from '../../../ui';
 
 interface Props {
   onClose: () => void;
@@ -157,145 +168,166 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '480px' }}>
-        <button className="close" onClick={onClose} aria-label={t('common.close')}>×</button>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
-          <span style={{ background: '#eaf4e0', color: '#275d39', padding: '4px 10px', borderRadius: '12px', fontSize: '10.5px', fontWeight: 800 }}>
-            {t('addProduct.badge')}
-          </span>
+    <Modal onClose={onClose} title={t('addProduct.title')} testId="add-product-modal">
+      <div className="ui-stack">
+        <div>
+          <Badge tone="info">{t('addProduct.badge')}</Badge>
         </div>
 
-        <h2 style={{ fontSize: '19px', color: '#1a492c', margin: '0 0 6px 0' }}>{t('addProduct.title')}</h2>
-
         {step === 'form' && (
-          <>
-            <p style={{ color: '#74836c', fontSize: '11px', margin: '0 0 14px 0' }}>{t('addProduct.subtitle')}</p>
-            <div style={{ background: '#f6f9f1', border: '1px solid #dce8ce', borderRadius: '10px', padding: '12px', fontSize: '11px', color: '#445f40', marginBottom: '14px', lineHeight: '1.5' }}>
-              <div style={{ fontWeight: 700, color: '#245534', marginBottom: '4px' }}>{t('addProduct.noticeTitle')}</div>
-              {t('addProduct.noticeBody')}
-            </div>
+          <form onSubmit={(e) => { void handleFindOrCreate(e); }} className="ui-stack">
+            <p className="ui-page-sub">{t('addProduct.subtitle')}</p>
+            <Card className="ui-stack-sm">
+              <div className="ui-field-label">{t('addProduct.noticeTitle')}</div>
+              <div className="ui-field-hint">{t('addProduct.noticeBody')}</div>
+            </Card>
 
-            <form onSubmit={(e) => { void handleFindOrCreate(e); }} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>
-                  {t('addProduct.nameLabel')}
-                </label>
-                <input className="field" style={{ margin: 0, padding: '9px 12px' }} placeholder={t('addProduct.namePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} required />
-              </div>
+            <TextField
+              label={t('addProduct.nameLabel').replace(/\s*\*$/, '')}
+              placeholder={t('addProduct.namePlaceholder')}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required
+            />
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>{t('addProduct.brandLabel')}</label>
-                  <input className="field" style={{ margin: 0, padding: '9px 12px' }} placeholder={t('addProduct.brandPlaceholder')} value={brand} onChange={(e) => setBrand(e.target.value)} required />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>{t('addProduct.barcodeLabel')}</label>
-                  <input className="field" style={{ margin: 0, padding: '9px 12px' }} placeholder={t('addProduct.barcodePlaceholder')} value={barcodeEan} onChange={(e) => setBarcodeEan(e.target.value)} />
-                </div>
-              </div>
+            <FormGrid cols={2}>
+              <TextField
+                label={t('addProduct.brandLabel').replace(/\s*\*$/, '')}
+                placeholder={t('addProduct.brandPlaceholder')}
+                value={brand}
+                onChange={(e) => setBrand(e.target.value)}
+                required
+              />
+              <TextField
+                label={t('addProduct.barcodeLabel')}
+                placeholder={t('addProduct.barcodePlaceholder')}
+                value={barcodeEan}
+                onChange={(e) => setBarcodeEan(e.target.value)}
+              />
+              <TextField
+                label={t('addProduct.packQtyLabel')}
+                value={packQty}
+                onChange={(e) => setPackQty(e.target.value)}
+                required
+              />
+              <SelectField
+                label={t('addProduct.unitLabel')}
+                value={packUnit}
+                onChange={(e) => setPackUnit(e.target.value)}
+                options={[
+                  { value: 'kg', label: 'kg' },
+                  { value: 'g', label: 'g' },
+                  { value: 'L', label: 'L' },
+                  { value: 'ml', label: 'ml' },
+                  { value: 'pcs', label: 'pcs' },
+                ]}
+              />
+              <NumberField
+                label={t('addProduct.openingStockLabel')}
+                value={stockQty}
+                onChange={(e) => setStockQty(e.target.value)}
+                required
+              />
+              <SelectField
+                label={t('addProduct.catLabel')}
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                options={[
+                  { value: 'All essentials', label: 'All essentials' },
+                  { value: 'Dairy & eggs', label: 'Dairy & eggs' },
+                  { value: 'Atta, rice & dal', label: 'Atta, rice & dal' },
+                  { value: 'Fruits & vegetables', label: 'Fruits & vegetables' },
+                  { value: 'Snacks & drinks', label: 'Snacks & drinks' },
+                  { value: 'Home essentials', label: 'Home essentials' },
+                  { value: 'Personal care', label: 'Personal care' },
+                ]}
+              />
+              <NumberField
+                label={t('addProduct.mrpLabel').replace(/\s*\*$/, '')}
+                prefix="₹"
+                decimal
+                placeholder="e.g. 660"
+                value={mrp}
+                onChange={(e) => setMrp(e.target.value)}
+                required
+              />
+              <NumberField
+                label={t('addProduct.priceLabel').replace(/\s*\*$/, '')}
+                prefix="₹"
+                decimal
+                placeholder="e.g. 630"
+                value={price}
+                onChange={(e) => setPrice(e.target.value)}
+                required
+              />
+            </FormGrid>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>{t('addProduct.packQtyLabel')}</label>
-                  <input className="field" style={{ margin: 0, padding: '9px 10px' }} value={packQty} onChange={(e) => setPackQty(e.target.value)} required />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>{t('addProduct.unitLabel')}</label>
-                  <select className="field" style={{ margin: 0, padding: '9px 10px' }} value={packUnit} onChange={(e) => setPackUnit(e.target.value)}>
-                    <option value="kg">kg</option><option value="g">g</option><option value="L">L</option><option value="ml">ml</option><option value="pcs">pcs</option>
-                  </select>
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>{t('addProduct.openingStockLabel')}</label>
-                  <input type="number" className="field" style={{ margin: 0, padding: '9px 10px' }} value={stockQty} onChange={(e) => setStockQty(e.target.value)} required />
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>{t('addProduct.mrpLabel')}</label>
-                  <input type="number" className="field" style={{ margin: 0, padding: '9px 12px' }} placeholder="e.g. 660" value={mrp} onChange={(e) => setMrp(e.target.value)} required />
-                </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>{t('addProduct.priceLabel')}</label>
-                  <input type="number" className="field" style={{ margin: 0, padding: '9px 12px' }} placeholder="e.g. 630" value={price} onChange={(e) => setPrice(e.target.value)} required />
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>{t('addProduct.catLabel')}</label>
-                <select className="field" style={{ margin: 0, padding: '9px 10px' }} value={category} onChange={(e) => setCategory(e.target.value)}>
-                  <option value="All essentials">All essentials</option><option value="Dairy & eggs">Dairy & eggs</option><option value="Atta, rice & dal">Atta, rice & dal</option>
-                  <option value="Fruits & vegetables">Fruits & vegetables</option><option value="Snacks & drinks">Snacks & drinks</option><option value="Home essentials">Home essentials</option><option value="Personal care">Personal care</option>
-                </select>
-              </div>
-
-              <button type="submit" className="primary" style={{ width: '100%', padding: '12px', marginTop: '6px', fontSize: '12px' }} disabled={loading}>
-                {loading ? t('addProduct.submittingBtn') : t('addProduct.submitBtn')}
-              </button>
-            </form>
-          </>
+            <Button type="submit" variant="primary" fullWidth loading={loading}>
+              {loading ? t('addProduct.submittingBtn') : t('addProduct.submitBtn')}
+            </Button>
+          </form>
         )}
 
         {step === 'confirm' && (
-          <div>
-            <p style={{ fontSize: '12px', color: '#2b4d32', fontWeight: 700, marginBottom: '10px' }}>
-              {t('addProduct.confirmPrompt')}
-            </p>
-            <div style={{ display: 'grid', gap: '8px', marginBottom: '14px' }}>
+          <div className="ui-stack">
+            <p className="ui-field-label">{t('addProduct.confirmPrompt')}</p>
+            <div className="ui-stack-sm">
               {candidates.map((c) => (
-                <div key={c.catItemId} style={{ background: '#f6f9f1', border: '1px solid #d5e2c6', borderRadius: '10px', padding: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                <Card key={c.catItemId} className="ui-stack-sm">
                   <div>
-                    <strong style={{ fontSize: '12.5px', color: '#1a492c' }}>{c.brandName} {c.itemName}</strong>
-                    <div style={{ fontSize: '11px', color: '#5d6e54' }}>
+                    <strong>{c.brandName} {c.itemName}</strong>
+                    <div className="ui-field-hint">
                       {c.packQty} {c.packUnit} · HSN {c.hsnCode || 'Pending'} · GST {(c.gstBps / 100).toFixed(0)}% · {c.verifyState}
                     </div>
                   </div>
-                  <button type="button" className="primary" disabled={loading} onClick={() => { void handleAttachExisting(c); }}>
+                  <Button variant="primary" loading={loading} onClick={() => { void handleAttachExisting(c); }}>
                     {t('addProduct.attachBtn')}
-                  </button>
-                </div>
+                  </Button>
+                </Card>
               ))}
             </div>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button type="button" className="outline" style={{ flex: 1 }} disabled={loading} onClick={() => { void handleCreateNewCatalog(); }}>
+            <ButtonRow>
+              <Button variant="secondary" onClick={() => setStep('form')}>{t('addProduct.backBtn')}</Button>
+              <Button variant="secondary" loading={loading} onClick={() => { void handleCreateNewCatalog(); }}>
                 {t('addProduct.createNewBtn')}
-              </button>
-              <button type="button" className="outline" onClick={() => setStep('form')}>{t('addProduct.backBtn')}</button>
-            </div>
+              </Button>
+            </ButtonRow>
           </div>
         )}
 
         {step === 'tax' && activeCatalog && (
-          <form onSubmit={(e) => { void handleConfirmTax(e); }} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-            <div style={{ background: '#f6f9f1', border: '1px solid #d5e2c6', borderRadius: '10px', padding: '12px', fontSize: '11.5px' }}>
+          <form onSubmit={(e) => { void handleConfirmTax(e); }} className="ui-stack">
+            <Card className="ui-stack-sm">
               <strong>{activeCatalog.brandName} {activeCatalog.itemName}</strong> ({activeCatalog.packQty} {activeCatalog.packUnit})
-              <div style={{ color: '#64765b', marginTop: '4px' }}>
+              <div className="ui-field-hint">
                 {t('addProduct.provenanceNotice', { state: activeCatalog.verifyState })}
               </div>
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>{t('addProduct.confirmHsnLabel')}</label>
-              <input className="field" style={{ margin: 0, padding: '9px 12px' }} value={hsnCode} onChange={(e) => setHsnCode(e.target.value)} placeholder="e.g. 04012000" required />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '11px', fontWeight: 700, color: '#315438', marginBottom: '4px' }}>{t('addProduct.confirmGstLabel')}</label>
-              <select className="field" style={{ margin: 0, padding: '9px 12px' }} value={gstBps} onChange={(e) => setGstBps(e.target.value)}>
-                <option value="0">{t('addProduct.gstExempt')}</option>
-                <option value="500">{t('addProduct.gstRateOption', { pct: '5' })}</option>
-                <option value="1200">{t('addProduct.gstRateOption', { pct: '12' })}</option>
-                <option value="1800">{t('addProduct.gstRateOption', { pct: '18' })}</option>
-                <option value="2800">{t('addProduct.gstRateOption', { pct: '28' })}</option>
-              </select>
-            </div>
-            <button type="submit" className="primary" style={{ padding: '12px' }} disabled={loading}>
+            </Card>
+            <TextField
+              label={t('addProduct.confirmHsnLabel')}
+              value={hsnCode}
+              onChange={(e) => setHsnCode(e.target.value)}
+              placeholder="e.g. 04012000"
+              required
+            />
+            <SelectField
+              label={t('addProduct.confirmGstLabel')}
+              value={gstBps}
+              onChange={(e) => setGstBps(e.target.value)}
+              options={[
+                { value: '0', label: t('addProduct.gstExempt') },
+                { value: '500', label: t('addProduct.gstRateOption', { pct: '5' }) },
+                { value: '1200', label: t('addProduct.gstRateOption', { pct: '12' }) },
+                { value: '1800', label: t('addProduct.gstRateOption', { pct: '18' }) },
+                { value: '2800', label: t('addProduct.gstRateOption', { pct: '28' }) },
+              ]}
+            />
+            <Button type="submit" variant="primary" fullWidth loading={loading}>
               {loading ? t('addProduct.confirmingBtn') : t('addProduct.confirmTaxBtn')}
-            </button>
+            </Button>
           </form>
         )}
       </div>
-    </div>
+    </Modal>
   );
 }

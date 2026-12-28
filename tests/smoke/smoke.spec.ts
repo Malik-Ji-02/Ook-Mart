@@ -55,7 +55,7 @@ async function snap(page: Page, name: string) {
 }
 
 async function closeTopModal(page: Page) {
-  await page.locator('.modal .close').last().click();
+  await page.locator('.ui-modal-panel [aria-label="Close"], .modal .close').last().click();
 }
 
 type SmokeRole = 'Customer' | 'Shopkeeper' | 'Delivery Guy' | 'Wholesale Shopkeeper' | 'Admin';
@@ -547,7 +547,7 @@ test.describe('Ook Mart UI Smoke & Visual Baseline', () => {
     await expect(page).toHaveURL(/#\/customer\/discover$/);
     await page.locator('.products .product button', { hasText: 'Quality' }).first().click();
     await expect(page.getByRole('button', { name: /Report inaccuracy/i })).toBeVisible();
-    await expect(page.locator('.modal')).toContainText(/(AI-Generated \(Unverified\)|Shopkeeper-Confirmed HSN \/ Tax|Admin Verified Official Data)/);
+    await expect(page.locator('.ui-modal-panel, .modal').last()).toContainText(/(AI-Generated \(Unverified\)|Shopkeeper-Confirmed HSN \/ Tax|Admin Verified Official Data)/);
 
     await assertCleanErrors(pageErrors, consoleErrors);
   });

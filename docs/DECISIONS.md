@@ -348,3 +348,11 @@
 ### D-UI-U1.1: Tokenized CSS Architecture (`src/ui/tokens.css` + `src/ui/components.css`) & Accessible Primitives
 - **Decision**: Extracted brand colors (adjusted `--text-muted` to `#4f6255` and `--text-secondary` to `#3c4f42` for WCAG AA >= 4.5:1 contrast), spacing (`4`–`32`), radii (`12/16/20/999`), typography (`12`–`28`), `--touch-min: 44px`, and `--nav-h: 68px` into `src/ui/tokens.css`, paired with `src/ui/components.css` and typed React components (`Button`, `FormControls`, `Overlay`, `Display`) exported via `src/ui/index.ts`, plus a dev-only `/dev/ui-gallery` route.
 - **Why**: Ensures every form control (`>=44px` height, `>=16px` font, visible border), modal/drawer (portal, opaque surface, focus trap, Escape, focus restore), and card shares one accessible, bilingual-safe implementation before migrating screens in U2–U6.
+
+---
+
+## UI Refresh U2: Modal, Sheet & Dialog Migration Decisions
+
+### D-UI-U2.1: Portal-Based `Modal` / `Drawer` / `ConfirmDialog` Across All 12 Dialog Surfaces & `%` GST Display
+- **Decision**: Migrated all 12 modal/drawer files (`ShopkeeperInventoryEditModal`, `AddProductModal`, `ShopkeeperPaymentModal`, `WholesalerCataloguePage` edit modal, `CustomerPaymentModal`, `CustomerQrModal`, `PaymentSuccessReceiptModal`, `ProductQualityModal`, `QrScannerModal`, `ConsentModal`, `AdminApplicationDetailModal`, `AdminConfirmModal`, `AppModals`) to `src/ui/` `Modal`, `Drawer`, and `ConfirmDialog`, converted GST rate editing/display from `bps` to percentage (`5%`), and avoided nesting `CustomerQrModal` inside `AppModals`'s `<Modal>`.
+- **Why**: Eliminates transparent/unstyled `.modal-card` overlays (D1), guarantees Escape/backdrop dismissal, focus trapping, and 390px mobile bottom-sheet sizing across every modal, and removes internal `bps` jargon from user-visible forms.

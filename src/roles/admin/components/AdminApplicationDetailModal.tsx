@@ -10,6 +10,7 @@ import {
   type ShopApplicationDto,
 } from '../../../data/onboardingAdminApi';
 import { useI18n } from '../../../i18n/I18nContext';
+import { Badge, Button, ButtonRow, Card, Drawer, SelectField, TextArea } from '../../../ui';
 
 interface Props {
   kind: 'shop' | 'driver';
@@ -104,109 +105,103 @@ export function AdminApplicationDetailModal({ kind, id, notify, onClose, onUpdat
   const currentAppState = shop?.appState ?? driver?.appState ?? 'submitted';
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true">
-      <div className="modal" style={{ maxWidth: '640px', maxHeight: '90vh', overflowY: 'auto' }}>
-        <button type="button" className="close" aria-label={t('common.close')} onClick={onClose}>×</button>
-        <h2 style={{ marginTop: 0 }}>
-          {shop ? shop.storeName : owner?.fullName || 'Application Detail'}
-        </h2>
-
-        {loading ? (
-          <p style={{ fontSize: '13px', color: '#68775e' }}>Loading…</p>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '12.5px' }}>
-            <div>
-              <strong>Applicant:</strong> {owner?.fullName} ({owner?.phoneE164}) · <strong>State:</strong> {currentAppState}
-            </div>
-            {shop && (
-              <div style={{ background: '#f8faf5', padding: '10px', borderRadius: '8px', lineHeight: 1.6 }}>
-                <div><strong>Kind:</strong> {shop.storeKind} · <strong>Category:</strong> {shop.categoryCode || '—'}</div>
-                <div><strong>GSTIN:</strong> {shop.gstinCode || '—'} · <strong>FSSAI:</strong> {shop.fssaiCode || '—'}</div>
-                <div><strong>PAN / Bank:</strong> {shop.panMasked || '—'} · {shop.bankIfsc || '—'} {shop.bankAcctMask || ''}</div>
-                <div><strong>Address:</strong> {shop.addrLine || '—'} {shop.pincode || ''}</div>
-              </div>
-            )}
-            {driver && (
-              <div style={{ background: '#f8faf5', padding: '10px', borderRadius: '8px', lineHeight: 1.6 }}>
-                <div><strong>Vehicle:</strong> {driver.vehKind} · {driver.vehRegNo || '—'}</div>
-                <div><strong>DL Number:</strong> {driver.dlNum || '—'}</div>
-                <div><strong>PAN / Bank:</strong> {driver.panMasked || '—'} · {driver.bankIfsc || '—'} {driver.bankAcctMask || ''}</div>
-              </div>
-            )}
-
-            <div>
-              <strong>{t('admin.docsHeading')}</strong>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '6px' }}>
-                {docs.map((doc) => (
-                  <div key={doc.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', border: '1px solid #e1e7d8', padding: '6px 10px', borderRadius: '8px', gap: '8px' }}>
-                    <span>
-                      <strong>{doc.docKind}</strong> · {doc.revState} {doc.expiresUtc ? `· exp ${doc.expiresUtc.slice(0, 10)}` : ''}
-                    </span>
-                    <div style={{ display: 'flex', gap: '6px' }}>
-                      <button type="button" className="outline" style={{ padding: '3px 8px', fontSize: '11px' }} onClick={() => { void openPrivateDoc(doc.downloadUrl); }}>
-                        {t('admin.viewDocBtn')}
-                      </button>
-                      <button type="button" className="outline" style={{ padding: '3px 8px', fontSize: '11px' }} onClick={() => { void handleDocDecision(doc.id, 'approved'); }}>
-                        ✓
-                      </button>
-                      <button type="button" className="outline" style={{ padding: '3px 8px', fontSize: '11px' }} onClick={() => { void handleDocDecision(doc.id, 'rejected'); }}>
-                        ✗
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {previewUrl && (
-              <div style={{ textAlign: 'center', border: '1px solid #dce5cf', padding: '8px', borderRadius: '8px' }}>
-                <img src={previewUrl} alt="Private document preview" style={{ maxWidth: '100%', maxHeight: '220px', objectFit: 'contain' }} />
-              </div>
-            )}
-
-            {shop && currentAppState === 'submitted' && (
-              <label style={{ fontWeight: 700 }}>
-                {t('admin.assignBillCat')}
-                <select className="field" value={billCat} onChange={(e) => setBillCat(e.target.value === 'gst' ? 'gst' : 'local')}>
-                  <option value="local">{t('onboarding.billCatLocal')}</option>
-                  <option value="gst">{t('onboarding.billCatGst')}</option>
-                </select>
-              </label>
-            )}
-
-            <textarea
-              className="field"
-              rows={2}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder={t('admin.notePlaceholder')}
-            />
-
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-              {(currentAppState === 'submitted' || currentAppState === 'rejected') && (
-                <button type="button" className="primary" disabled={busy} onClick={() => { void handleDecision('approve'); }}>
-                  {t('admin.approveBtn')}
-                </button>
-              )}
-              {currentAppState === 'submitted' && (
-                <button type="button" className="outline" disabled={busy} onClick={() => { void handleDecision('reject'); }}>
-                  {t('admin.rejectBtn')}
-                </button>
-              )}
-              {currentAppState === 'approved' && (
-                <button type="button" className="outline" disabled={busy} onClick={() => { void handleDecision('suspend'); }}>
-                  {t('admin.suspendBtn')}
-                </button>
-              )}
-              {currentAppState === 'suspended' && (
-                <button type="button" className="primary" disabled={busy} onClick={() => { void handleDecision('unsuspend'); }}>
-                  {t('admin.unsuspendBtn')}
-                </button>
-              )}
-            </div>
+    <Drawer
+      onClose={onClose}
+      title={shop ? shop.storeName : owner?.fullName || 'Application Detail'}
+      testId="admin-app-detail-drawer"
+      footer={
+        <ButtonRow>
+          <Button variant="secondary" onClick={onClose}>{t('common.close')}</Button>
+          {(currentAppState === 'submitted' || currentAppState === 'rejected') && (
+            <Button variant="primary" loading={busy} onClick={() => void handleDecision('approve')}>
+              {t('admin.approveBtn')}
+            </Button>
+          )}
+          {currentAppState === 'submitted' && (
+            <Button variant="danger" loading={busy} onClick={() => void handleDecision('reject')}>
+              {t('admin.rejectBtn')}
+            </Button>
+          )}
+          {currentAppState === 'approved' && (
+            <Button variant="danger" loading={busy} onClick={() => void handleDecision('suspend')}>
+              {t('admin.suspendBtn')}
+            </Button>
+          )}
+          {currentAppState === 'suspended' && (
+            <Button variant="primary" loading={busy} onClick={() => void handleDecision('unsuspend')}>
+              {t('admin.unsuspendBtn')}
+            </Button>
+          )}
+        </ButtonRow>
+      }
+    >
+      {loading ? (
+        <p className="ui-page-sub">Loading…</p>
+      ) : (
+        <div className="ui-stack">
+          <div>
+            <strong>Applicant:</strong> {owner?.fullName} ({owner?.phoneE164}) <Badge tone="info">{currentAppState}</Badge>
           </div>
-        )}
-      </div>
-    </div>
+          {shop && (
+            <Card className="ui-stack-sm">
+              <div><strong>Kind:</strong> {shop.storeKind} · <strong>Category:</strong> {shop.categoryCode || '—'}</div>
+              <div><strong>GSTIN:</strong> {shop.gstinCode || '—'} · <strong>FSSAI:</strong> {shop.fssaiCode || '—'}</div>
+              <div><strong>PAN / Bank:</strong> {shop.panMasked || '—'} · {shop.bankIfsc || '—'} {shop.bankAcctMask || ''}</div>
+              <div><strong>Address:</strong> {shop.addrLine || '—'} {shop.pincode || ''}</div>
+            </Card>
+          )}
+          {driver && (
+            <Card className="ui-stack-sm">
+              <div><strong>Vehicle:</strong> {driver.vehKind} · {driver.vehRegNo || '—'}</div>
+              <div><strong>DL Number:</strong> {driver.dlNum || '—'}</div>
+              <div><strong>PAN / Bank:</strong> {driver.panMasked || '—'} · {driver.bankIfsc || '—'} {driver.bankAcctMask || ''}</div>
+            </Card>
+          )}
+
+          <div className="ui-stack-sm">
+            <div className="ui-field-label">{t('admin.docsHeading')}</div>
+            {docs.map((doc) => (
+              <Card key={doc.id} className="ui-stack-sm">
+                <div>
+                  <strong>{doc.docKind}</strong> · {doc.revState} {doc.expiresUtc ? `· exp ${doc.expiresUtc.slice(0, 10)}` : ''}
+                </div>
+                <ButtonRow align="start">
+                  <Button variant="secondary" onClick={() => void openPrivateDoc(doc.downloadUrl)}>
+                    {t('admin.viewDocBtn')}
+                  </Button>
+                  <Button variant="secondary" onClick={() => void handleDocDecision(doc.id, 'approved')}>✓</Button>
+                  <Button variant="danger" onClick={() => void handleDocDecision(doc.id, 'rejected')}>✗</Button>
+                </ButtonRow>
+              </Card>
+            ))}
+          </div>
+
+          {previewUrl && (
+            <Card>
+              <img src={previewUrl} alt="Private document preview" width={360} height={220} />
+            </Card>
+          )}
+
+          {shop && currentAppState === 'submitted' && (
+            <SelectField
+              label={t('admin.assignBillCat')}
+              value={billCat}
+              onChange={(e) => setBillCat(e.target.value === 'gst' ? 'gst' : 'local')}
+              options={[
+                { value: 'local', label: t('onboarding.billCatLocal') },
+                { value: 'gst', label: t('onboarding.billCatGst') },
+              ]}
+            />
+          )}
+
+          <TextArea
+            label="Review Note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={t('admin.notePlaceholder')}
+          />
+        </div>
+      )}
+    </Drawer>
   );
 }

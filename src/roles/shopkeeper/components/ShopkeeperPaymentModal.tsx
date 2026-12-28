@@ -7,6 +7,7 @@ import {
 } from '../../../data/billingApi';
 import { useI18n } from '../../../i18n/I18nContext';
 import { LocalQrCode } from '../../../shared/LocalQrCode';
+import { Badge, Button, ButtonRow, Card, Modal, TextField } from '../../../ui';
 
 export function ShopkeeperPaymentModal({
   bill: initialBill,
@@ -89,119 +90,71 @@ export function ShopkeeperPaymentModal({
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div
-        className="modal"
-        data-testid="shopkeeper-payment-modal"
-        onClick={(e) => e.stopPropagation()}
-        style={{ maxWidth: '430px', textAlign: 'center' }}
-      >
-        <button type="button" className="close" onClick={onClose} aria-label={t('common.close')}>×</button>
-        <h2 style={{ fontSize: '19px', color: '#1a492c', margin: '0 0 6px 0' }}>
-          {t('payment.collectTitle', { amount: formatPaise(bill.totalPaise) })}
-        </h2>
-        <p style={{ fontSize: '11.5px', color: '#617257', margin: '0 0 12px 0' }}>
-          {t('pos.upiNote')}
-        </p>
+    <Modal
+      onClose={onClose}
+      title={t('payment.collectTitle', { amount: formatPaise(bill.totalPaise) })}
+      testId="shopkeeper-payment-modal"
+    >
+      <div className="ui-stack">
+        <p className="ui-page-sub">{t('pos.upiNote')}</p>
 
         {bill.billState === 'payment_pending' && qrPayload ? (
-          <div style={{ background: '#fff', border: '1.5px solid #d5e2c6', borderRadius: '14px', padding: '16px', marginBottom: '12px' }}>
+          <Card className="ui-stack-sm">
             <LocalQrCode value={qrPayload} size={180} ariaLabel={t('payment.qrAria')} />
-            <div style={{ marginTop: '10px', fontSize: '12px', fontWeight: 700, color: isExpired ? '#b42318' : '#245836' }}>
+            <Badge tone={isExpired ? 'danger' : 'success'}>
               {isExpired ? t('payment.qrExpired') : t('payment.expiresIn', { mins, secs })}
-            </div>
-            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginTop: '8px', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                className="outline"
-                onClick={() => { void handleCopyUpi(); }}
-                style={{ fontSize: '11.5px', padding: '6px 10px' }}
-              >
+            </Badge>
+            <ButtonRow align="start">
+              <Button variant="secondary" onClick={() => { void handleCopyUpi(); }}>
                 {t('payment.copyUpiBtn')}
-              </button>
+              </Button>
               {isExpired && (
-                <button
-                  type="button"
-                  className="outline"
-                  disabled={busy}
-                  onClick={() => { void handleGenerateQr(); }}
-                  data-testid="shop-regenerate-qr-btn"
-                  style={{ fontSize: '11.5px', padding: '6px 10px' }}
-                >
+                <Button variant="secondary" loading={busy} onClick={() => { void handleGenerateQr(); }} data-testid="shop-regenerate-qr-btn">
                   {t('payment.regenerateQrBtn')}
-                </button>
+                </Button>
               )}
-            </div>
-          </div>
+            </ButtonRow>
+          </Card>
         ) : (
-          <button
-            type="button"
-            className="primary wide"
-            style={{ marginBottom: '12px' }}
-            disabled={busy}
-            onClick={() => { void handleGenerateQr(); }}
-            data-testid="shop-generate-qr-btn"
-          >
+          <Button variant="primary" fullWidth loading={busy} onClick={() => { void handleGenerateQr(); }} data-testid="shop-generate-qr-btn">
             {t('payment.generateQrBtn', { amount: formatPaise(bill.totalPaise) })}
-          </button>
+          </Button>
         )}
 
         {confirmDialogOpen ? (
-          <div style={{ background: '#f6f9f1', border: '1px solid #d5e2c6', borderRadius: '10px', padding: '12px', textAlign: 'left', marginBottom: '10px' }}>
-            <div style={{ fontSize: '12px', fontWeight: 700, color: '#1a492c', marginBottom: '6px' }}>
+          <Card className="ui-stack-sm">
+            <div className="ui-field-label">
               {t('payment.confirmStepPrompt', { amount: formatPaise(bill.totalPaise) })}
             </div>
-            <input
-              className="field"
-              style={{ margin: '0 0 8px 0', padding: '8px 10px' }}
+            <TextField
+              label={t('payment.utrPlaceholder')}
               placeholder={t('payment.utrPlaceholder')}
               value={utrRef}
               onChange={(e) => setUtrRef(e.target.value)}
               data-testid="shop-utr-input"
             />
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <button
-                type="button"
-                className="primary"
-                style={{ flex: 1 }}
-                disabled={busy}
-                onClick={() => { void handleConfirm('upi_qr'); }}
-                data-testid="shop-confirm-upi-btn"
-              >
-                {t('payment.confirmUpiBtn')}
-              </button>
-              <button type="button" className="outline" onClick={() => setConfirmDialogOpen(false)}>
+            <ButtonRow>
+              <Button variant="secondary" onClick={() => setConfirmDialogOpen(false)}>
                 {t('payment.cancelBtn')}
-              </button>
-            </div>
-          </div>
+              </Button>
+              <Button variant="primary" loading={busy} onClick={() => { void handleConfirm('upi_qr'); }} data-testid="shop-confirm-upi-btn">
+                {t('payment.confirmUpiBtn')}
+              </Button>
+            </ButtonRow>
+          </Card>
         ) : (
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <ButtonRow>
             {bill.billState === 'payment_pending' && (
-              <button
-                type="button"
-                className="primary"
-                style={{ flex: 1 }}
-                disabled={busy || isExpired}
-                onClick={() => setConfirmDialogOpen(true)}
-                data-testid="shop-payment-received-btn"
-              >
+              <Button variant="primary" disabled={busy || isExpired} onClick={() => setConfirmDialogOpen(true)} data-testid="shop-payment-received-btn">
                 {t('payment.receivedBtn')}
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              className="outline"
-              style={{ flex: 1 }}
-              disabled={busy}
-              onClick={() => { void handleConfirm('cash'); }}
-              data-testid="shop-confirm-cash-btn"
-            >
+            <Button variant="secondary" loading={busy} onClick={() => { void handleConfirm('cash'); }} data-testid="shop-confirm-cash-btn">
               {t('pos.cashPaidBtn')}
-            </button>
-          </div>
+            </Button>
+          </ButtonRow>
         )}
       </div>
-    </div>
+    </Modal>
   );
 }

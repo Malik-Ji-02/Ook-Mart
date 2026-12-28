@@ -10,6 +10,7 @@ import {
 } from '../../../data/wholesaleApi';
 import { useI18n } from '../../../i18n/I18nContext';
 import { useLiveResource } from '../../../shared/useLiveResource';
+import { Button, ButtonRow, FormGrid, Modal, NumberField, Switch, TextField } from '../../../ui';
 
 type InvItem = WholesalerDashboardDto['inventory'][number];
 
@@ -183,66 +184,84 @@ export function WholesalerCataloguePage() {
       )}
 
       {editing && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" data-testid="ws-cat-edit-modal">
-          <div className="modal-card" style={{ maxWidth: '480px' }}>
-            <div className="modal-head">
-              <h2>{editing.brandName} {editing.itemName}</h2>
-              <button type="button" className="icon-btn" onClick={() => setEditing(null)}>✕</button>
-            </div>
-            <div className="stack" style={{ gap: '10px' }}>
-              <label>
-                <span>{t('wsCat.sellingUnitLabel')}</span>
-                <input type="text" value={sellingUnit} onChange={(e) => setSellingUnit(e.target.value)} data-testid="ws-edit-selling-unit" />
-              </label>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <label>
-                  <span>{t('wsCat.retailUnitsLabel')}</span>
-                  <input type="number" min="1" value={retailUnits} onChange={(e) => setRetailUnits(e.target.value)} data-testid="ws-edit-retail-units" />
-                </label>
-                <label>
-                  <span>{t('wsCat.minOrderQtyLabel')}</span>
-                  <input type="number" min="1" value={minOrdQty} onChange={(e) => setMinOrdQty(e.target.value)} data-testid="ws-edit-min-ord-qty" />
-                </label>
-                <label>
-                  <span>{t('catalogue.sellPriceLabel')}</span>
-                  <input type="number" step="0.01" min="0.01" value={sellRupees} onChange={(e) => setSellRupees(e.target.value)} />
-                </label>
-                <label>
-                  <span>{t('catalogue.mrpLabel')}</span>
-                  <input type="number" step="0.01" min="0.01" value={mrpRupees} onChange={(e) => setMrpRupees(e.target.value)} />
-                </label>
-                <label>
-                  <span>{t('catalogue.stockQtyLabel')}</span>
-                  <input type="number" min="0" value={stockQty} onChange={(e) => setStockQty(e.target.value)} />
-                </label>
-              </div>
-              <label style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
-                <span>{t('catalogue.activeToggle')}</span>
-              </label>
-              <label>
-                <span>{t('catalogue.photoUploadLabel')}</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (!f) return;
-                    const rd = new FileReader();
-                    rd.onload = () => { if (typeof rd.result === 'string') setPhotoBase64(rd.result); };
-                    rd.readAsDataURL(f);
-                  }}
-                />
-              </label>
-              <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-                <button type="button" className="outline" onClick={() => setEditing(null)}>{t('common.close')}</button>
-                <button type="button" className="primary" disabled={saving} onClick={() => void handleSaveEdit()} data-testid="ws-save-cat-edit-btn">
-                  {t('profileEdit.saveBtn')}
-                </button>
-              </div>
-            </div>
+        <Modal
+          onClose={() => setEditing(null)}
+          title={`${editing.brandName} ${editing.itemName}`}
+          testId="ws-cat-edit-modal"
+          footer={
+            <ButtonRow>
+              <Button variant="secondary" onClick={() => setEditing(null)}>{t('common.close')}</Button>
+              <Button variant="primary" loading={saving} onClick={() => void handleSaveEdit()} data-testid="ws-save-cat-edit-btn">
+                {t('profileEdit.saveBtn')}
+              </Button>
+            </ButtonRow>
+          }
+        >
+          <div className="ui-stack">
+            <TextField
+              label={t('wsCat.sellingUnitLabel')}
+              value={sellingUnit}
+              onChange={(e) => setSellingUnit(e.target.value)}
+              data-testid="ws-edit-selling-unit"
+            />
+            <FormGrid cols={2}>
+              <NumberField
+                label={t('wsCat.retailUnitsLabel')}
+                min="1"
+                value={retailUnits}
+                onChange={(e) => setRetailUnits(e.target.value)}
+                data-testid="ws-edit-retail-units"
+              />
+              <NumberField
+                label={t('wsCat.minOrderQtyLabel')}
+                min="1"
+                value={minOrdQty}
+                onChange={(e) => setMinOrdQty(e.target.value)}
+                data-testid="ws-edit-min-ord-qty"
+              />
+              <NumberField
+                label={t('catalogue.sellPriceLabel')}
+                prefix="₹"
+                decimal
+                step="0.01"
+                min="0.01"
+                value={sellRupees}
+                onChange={(e) => setSellRupees(e.target.value)}
+              />
+              <NumberField
+                label={t('catalogue.mrpLabel')}
+                prefix="₹"
+                decimal
+                step="0.01"
+                min="0.01"
+                value={mrpRupees}
+                onChange={(e) => setMrpRupees(e.target.value)}
+              />
+              <NumberField
+                label={t('catalogue.stockQtyLabel')}
+                min="0"
+                value={stockQty}
+                onChange={(e) => setStockQty(e.target.value)}
+              />
+            </FormGrid>
+            <Switch label={t('catalogue.activeToggle')} checked={isActive} onChange={setIsActive} />
+            <label className="ui-btn ui-btn-secondary">
+              <span>{t('catalogue.photoUploadLabel')}</span>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="ui-sr-only"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) return;
+                  const rd = new FileReader();
+                  rd.onload = () => { if (typeof rd.result === 'string') setPhotoBase64(rd.result); };
+                  rd.readAsDataURL(f);
+                }}
+              />
+            </label>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

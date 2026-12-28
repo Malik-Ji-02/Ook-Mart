@@ -4,6 +4,7 @@ import { panipatPresets } from '../data/shopDatabase';
 import CustomerQrModal from '../roles/customer/components/CustomerQrModal';
 import ProductQualityModal from '../roles/customer/components/ProductQualityModal';
 import AddProductModal from '../roles/shopkeeper/components/AddProductModal';
+import { Button, Modal, TextField } from '../ui';
 import { DeliveryLocationModal } from './DeliveryLocationModal';
 import { DistanceCalculatorModal } from './DistanceCalculatorModal';
 import { Icon } from './Icon';
@@ -37,25 +38,8 @@ export function AppModals() {
 
   return (
     <>
-      {modal && modal !== 'Add product' && (
-        <div className="modal-backdrop" onClick={() => setModal('')}>
-          <section className="modal" onClick={(e) => e.stopPropagation()}>
-            <button className="close" onClick={() => setModal('')} aria-label="Close">×</button>
-            <span className="modal-icon">
-              <Icon
-                name={
-                  modal === 'Your basket'
-                    ? 'bag'
-                    : modal === 'Distance Calculator'
-                      ? 'ruler'
-                      : modal === 'Delivery location' || modal === 'Location Permission'
-                        ? 'pin'
-                        : 'spark'
-                }
-                size={26}
-              />
-            </span>
-            <h2>{modal}</h2>
+      {modal && modal !== 'Add product' && modal !== 'Customer QR' && (
+        <Modal onClose={() => setModal('')} title={modal}>
             {modal === 'Your basket' ? (
               <>
                 {count ? (
@@ -147,23 +131,21 @@ export function AppModals() {
                 );
               })()
             ) : modal === 'Add to shopping list' ? (
-              <form onSubmit={(e) => { e.preventDefault(); notify('Item added to your demo list'); setModal(''); }}>
+              <form className="ui-stack ui-stack--md" onSubmit={(e) => { e.preventDefault(); notify('Item added to your demo list'); setModal(''); }}>
                 <p>Keep your everyday essentials in one place.</p>
-                <label>Product name<input className="field" placeholder="e.g. Toor dal" required /></label>
-                <label>Quantity<input className="field" placeholder="e.g. 1 kg" required /></label>
-                <button className="primary wide">Add item</button>
+                <TextField label="Product name" placeholder="e.g. Toor dal" required />
+                <TextField label="Quantity" placeholder="e.g. 1 kg" required />
+                <Button type="submit" variant="primary" fullWidth>Add item</Button>
               </form>
             ) : modal === 'Your local shopping assistant' ? (
               <>
                 <p>Your helpful shortcut to a better local basket.</p>
                 <div className="assistant-message">Hello, Ananya. Planning your weekly shop? Ook Mart AI can help you compare your essentials across nearby shops, with transparent prices and explained recommendations.</div>
-                <button className="outline wide" onClick={() => { go('Smart Cart AI'); setModal(''); }}>
+                <Button variant="secondary" fullWidth onClick={() => { go('Smart Cart AI'); setModal(''); }}>
                   <img src="/ook-mart-logo.svg" alt="" className="btn-mascot-inline" />Compare with Smart Cart <Icon name="arrow" size={16} />
-                </button>
+                </Button>
                 <small className="muted">Demo assistant · Uses illustrative local inventory.</small>
               </>
-            ) : modal === 'Customer QR' ? (
-              <CustomerQrModal customerName={authName || 'Ananya Sharma'} onClose={() => setModal('')} onSimulateScanSuccess={(msg) => notify(msg)} />
             ) : modal === 'Notifications' ? (
               <>
                 <div className="basket-line"><Icon name="gift" /><div><strong>Your local loyalty is adding up.</strong><small>You have 240 Ook Points ready to use.</small></div></div>
@@ -184,8 +166,10 @@ export function AppModals() {
                 <button className="primary wide" onClick={() => { setModal(''); go('Nearby shops'); }}>Explore your neighbourhood <Icon name="arrow" size={16} /></button>
               </>
             )}
-          </section>
-        </div>
+        </Modal>
+      )}
+      {modal === 'Customer QR' && (
+        <CustomerQrModal customerName={authName || 'Ananya Sharma'} onClose={() => setModal('')} onSimulateScanSuccess={(msg) => notify(msg)} />
       )}
       {modal === 'Add product' && (
         <AddProductModal

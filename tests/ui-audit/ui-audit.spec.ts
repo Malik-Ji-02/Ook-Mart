@@ -295,3 +295,43 @@ test('UI Audit — Dev UI Gallery', async ({ browser }) => {
     await context.close();
   }
 });
+
+test('UI Audit — U2 Modals (R6 + D1 390px)', async ({ browser }) => {
+  const { context, page } = await loginRoleContext(
+    browser,
+    '+919000000031',
+    'app_user:retail-owner-1',
+    'shopkeeper',
+    { width: 390, height: 844 },
+    'en',
+  );
+  await page.goto('/#/shopkeeper/catalogue');
+  const editBtn = page.locator('[data-testid^="edit-inv-"]').first();
+  await expect(editBtn).toBeVisible({ timeout: 10000 });
+  await editBtn.click();
+
+  const modal = page.getByTestId('inventory-edit-modal');
+  await expect(modal).toBeVisible({ timeout: 5000 });
+  const box = await modal.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390.5);
+  expect(box!.height).toBeLessThanOrEqual(844);
+
+  const modalText = (await modal.textContent()) || '';
+  expect(modalText).not.toMatch(/\bbps\b/i);
+
+  const screenDir = path.join(process.cwd(), 'docs', 'screens', 'ui-p2');
+  fs.mkdirSync(screenDir, { recursive: true });
+  await page.screenshot({ path: path.join(screenDir, 'after-d1-edit-modal.png') });
+  const beforeSrc = path.join(process.cwd(), 'docs', 'screens', 'ui-p0', 'before-d1-edit-modal.png');
+  const beforeDst = path.join(screenDir, 'before-d1-edit-modal.png');
+  if (fs.existsSync(beforeSrc) && !fs.existsSync(beforeDst)) {
+    fs.copyFileSync(beforeSrc, beforeDst);
+  }
+
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeHidden({ timeout: 3000 });
+
+  await context.close();
+});

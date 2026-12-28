@@ -6,7 +6,18 @@ import {
   type ShopInventoryItemDto,
 } from '../../../data/shopDatabase';
 import { useI18n } from '../../../i18n/I18nContext';
-import { resolveProductPhotoSrc } from '../../../shared/media';
+import {
+  Badge,
+  Button,
+  ButtonRow,
+  Card,
+  ConfirmDialog,
+  FormGrid,
+  Modal,
+  NumberField,
+  Switch,
+  TextField,
+} from '../../../ui';
 
 interface Props {
   item: ShopInventoryItemDto;
@@ -17,25 +28,63 @@ interface Props {
 
 export function ShopkeeperInventoryEditModal({ item, onClose, onSaved, notify }: Props) {
   const { t } = useI18n();
-  const [sellRupees, setSellRupees] = useState((item.sellPaise / 100).toFixed(2));
-  const [mrpRupees, setMrpRupees] = useState((item.mrpPaise / 100).toFixed(2));
-  const [stockQty, setStockQty] = useState(String(item.stockQty));
-  const [lowThresh, setLowThresh] = useState(String(item.lowThresh));
+  const initialSell = (item.sellPaise / 100).toFixed(2);
+  const initialMrp = (item.mrpPaise / 100).toFixed(2);
+  const initialStock = String(item.stockQty);
+  const initialLow = String(item.lowThresh);
+  const initialHsn = item.hsnCode || '';
+  const initialGstPct = String(Number((item.effectiveGstBps / 100).toFixed(2)));
+
+  const [sellRupees, setSellRupees] = useState(initialSell);
+  const [mrpRupees, setMrpRupees] = useState(initialMrp);
+  const [stockQty, setStockQty] = useState(initialStock);
+  const [lowThresh, setLowThresh] = useState(initialLow);
   const [isActive, setIsActive] = useState(item.isActive);
-  const [hsnCode, setHsnCode] = useState(item.hsnCode || '');
-  const [gstBps, setGstBps] = useState(String(item.effectiveGstBps));
+  const [hsnCode, setHsnCode] = useState(initialHsn);
+  const [gstPercent, setGstPercent] = useState(initialGstPct);
   const [photoBase64, setPhotoBase64] = useState<string | null>(null);
-  const [photoPreview, setPhotoPreview] = useState<string>(
-    item.ownPreviewUrl || resolveProductPhotoSrc(item, 350),
-  );
+  const [photoRemoved, setPhotoRemoved] = useState(false);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(item.ownPreviewUrl || item.thumbUrl || null);
+  const [photoErr, setPhotoErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  const isDirty =
+    sellRupees !== initialSell ||
+    mrpRupees !== initialMrp ||
+    stockQty !== initialStock ||
+    lowThresh !== initialLow ||
+    isActive !== item.isActive ||
+    hsnCode !== initialHsn ||
+    gstPercent !== initialGstPct ||
+    photoBase64 !== null ||
+    photoRemoved;
+
+  const nextMrpPaise = Math.round(Number(mrpRupees) * 100);
+  const nextSellPaise = Math.round(Number(sellRupees) * 100);
+  const nextStock = Math.floor(Number(stockQty));
+  const nextLow = Math.floor(Number(lowThresh));
+
+  const mrpError = !Number.isFinite(nextMrpPaise) || nextMrpPaise <= 0 ? 'MRP must be greater than ₹0.' : null;
+  const sellError =
+    !Number.isFinite(nextSellPaise) || nextSellPaise <= 0
+      ? 'Selling price must be greater than ₹0.'
+      : !mrpError && nextSellPaise > nextMrpPaise
+        ? 'Selling price cannot exceed MRP.'
+        : null;
+  const stockError = !Number.isFinite(nextStock) || nextStock < 0 ? 'Stock cannot be negative.' : null;
+
+  const handleRequestClose = () => {
+    if (isDirty && !saving) setConfirmDiscard(true);
+    else onClose();
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
-      setErr('Photo must be 5 MB or smaller.');
+      setPhotoErr('Photo must be 5 MB or smaller.');
       return;
     }
     const reader = new FileReader();
@@ -43,7 +92,8 @@ export function ShopkeeperInventoryEditModal({ item, onClose, onSaved, notify }:
       if (typeof reader.result === 'string') {
         setPhotoBase64(reader.result);
         setPhotoPreview(reader.result);
-        setErr(null);
+        setPhotoRemoved(false);
+        setPhotoErr(null);
       }
     };
     reader.readAsDataURL(file);
@@ -52,24 +102,10 @@ export function ShopkeeperInventoryEditModal({ item, onClose, onSaved, notify }:
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr(null);
-    const nextMrpPaise = Math.round(Number(mrpRupees) * 100);
-    const nextSellPaise = Math.round(Number(sellRupees) * 100);
-    const nextStock = Math.floor(Number(stockQty));
-    const nextLow = Math.floor(Number(lowThresh));
-
-    if (!Number.isInteger(nextMrpPaise) || nextMrpPaise <= 0) {
-      setErr('MRP must be greater than 0.');
+    if (mrpError || sellError || stockError) {
+      setErr(mrpError || sellError || stockError);
       return;
     }
-    if (!Number.isInteger(nextSellPaise) || nextSellPaise <= 0 || nextSellPaise > nextMrpPaise) {
-      setErr('Selling price must be > 0 and <= MRP.');
-      return;
-    }
-    if (!Number.isInteger(nextStock) || nextStock < 0) {
-      setErr('Stock quantity must be 0 or more.');
-      return;
-    }
-
     setSaving(true);
     try {
       await patchShopInventoryItemApi(item.id, {
@@ -81,11 +117,11 @@ export function ShopkeeperInventoryEditModal({ item, onClose, onSaved, notify }:
       });
 
       const cleanHsn = hsnCode.replace(/\D/g, '');
-      const cleanGst = Math.round(Number(gstBps));
-      if (cleanHsn || (Number.isInteger(cleanGst) && cleanGst !== item.effectiveGstBps)) {
+      const cleanGstBps = Math.round(Number(gstPercent) * 100);
+      if (cleanHsn || (Number.isInteger(cleanGstBps) && cleanGstBps !== item.effectiveGstBps)) {
         await confirmInventoryTaxApi(item.id, {
           hsnCode: cleanHsn || undefined,
-          gstBpsOvrd: Number.isInteger(cleanGst) ? cleanGst : undefined,
+          gstBpsOvrd: Number.isInteger(cleanGstBps) ? Math.min(2800, Math.max(0, cleanGstBps)) : undefined,
         });
       }
 
@@ -106,83 +142,150 @@ export function ShopkeeperInventoryEditModal({ item, onClose, onSaved, notify }:
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" data-testid="inventory-edit-modal">
-      <div className="modal-card" style={{ maxWidth: '520px', maxHeight: '90vh', overflowY: 'auto' }}>
-        <div className="modal-head">
-          <h2>{t('catalogue.editModalTitle')}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label={t('common.close')}>
-            ✕
-          </button>
-        </div>
-
-        <div style={{ marginBottom: '12px', padding: '10px', borderRadius: '8px', background: '#f8fafc' }}>
-          <div style={{ fontWeight: 700 }}>{item.brand} — {item.name} ({item.size})</div>
-          <small style={{ color: '#64748b' }}>{t('catalogue.catalogReadOnlyNote')}</small>
-        </div>
-
-        <form onSubmit={handleSubmit} className="stack" style={{ gap: '10px' }}>
-          <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-            <img
-              src={photoPreview}
-              alt={item.name}
-              style={{ width: '72px', height: '72px', objectFit: 'cover', borderRadius: '8px', border: '1px solid #e2e8f0' }}
-            />
-            <div style={{ flex: 1 }}>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
-                {t('catalogue.photoUploadLabel')}
-              </label>
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} data-testid="inv-photo-file" />
-              {item.ownImgStatus && item.ownImgStatus !== 'none' && (
-                <div style={{ fontSize: '12px', marginTop: '4px', color: item.ownImgStatus === 'rejected' ? '#b91c1c' : '#334155' }}>
-                  {t('catalogue.photoStatusLabel', { status: item.ownImgStatus })}
-                  {item.ownImgRejectReason ? ` — ${item.ownImgRejectReason}` : ''}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-            <label>
-              <span>{t('catalogue.sellPriceLabel')}</span>
-              <input type="number" step="0.01" min="0.01" value={sellRupees} onChange={(e) => setSellRupees(e.target.value)} required data-testid="edit-sell-input" />
-            </label>
-            <label>
-              <span>{t('catalogue.mrpLabel')}</span>
-              <input type="number" step="0.01" min="0.01" value={mrpRupees} onChange={(e) => setMrpRupees(e.target.value)} required data-testid="edit-mrp-input" />
-            </label>
-            <label>
-              <span>{t('catalogue.stockQtyLabel')}</span>
-              <input type="number" min="0" value={stockQty} onChange={(e) => setStockQty(e.target.value)} required data-testid="edit-stock-input" />
-            </label>
-            <label>
-              <span>{t('catalogue.lowThreshLabel')}</span>
-              <input type="number" min="0" value={lowThresh} onChange={(e) => setLowThresh(e.target.value)} required />
-            </label>
-            <label>
-              <span>HSN</span>
-              <input type="text" value={hsnCode} onChange={(e) => setHsnCode(e.target.value)} placeholder="e.g. 1006" />
-            </label>
-            <label>
-              <span>GST (bps)</span>
-              <input type="number" min="0" max="2800" step="100" value={gstBps} onChange={(e) => setGstBps(e.target.value)} />
-            </label>
-          </div>
-
-          <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} data-testid="edit-active-checkbox" />
-            <span>{t('catalogue.activeToggle')}</span>
-          </label>
-
-          {err && <div style={{ color: '#b91c1c', fontSize: '13px', fontWeight: 600 }}>{err}</div>}
-
-          <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '6px' }}>
-            <button type="button" className="outline" onClick={onClose}>{t('common.close')}</button>
-            <button type="submit" className="primary" disabled={saving} data-testid="save-inv-edit-btn">
+    <>
+      <Modal
+        onClose={handleRequestClose}
+        title="Edit product"
+        testId="inventory-edit-modal"
+        footer={
+          <ButtonRow>
+            <Button variant="secondary" onClick={handleRequestClose}>{t('common.close')}</Button>
+            <Button type="submit" form="edit-inventory-form" variant="primary" loading={saving} data-testid="save-inv-edit-btn">
               {t('profileEdit.saveBtn')}
-            </button>
-          </div>
+            </Button>
+          </ButtonRow>
+        }
+      >
+        <form id="edit-inventory-form" onSubmit={handleSubmit} className="ui-stack">
+          <Card className="ui-stack-sm">
+            <div className="ui-field-label">{item.brand} — {item.name} ({item.size})</div>
+            <div className="ui-field-hint">Name, brand and pack size are shared across shops.</div>
+          </Card>
+
+          <Card className="ui-stack-sm">
+            <div className="ui-btn-row ui-btn-row-start">
+              <div className="ui-product-media" style={{ width: '96px', height: '96px' }}>
+                {photoPreview && !photoRemoved ? (
+                  <img src={photoPreview} alt={item.name} width={96} height={96} />
+                ) : (
+                  <span className="ui-product-placeholder" aria-hidden="true">
+                    {item.name.slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+              </div>
+              <div className="ui-stack-sm">
+                <label className="ui-btn ui-btn-secondary">
+                  <span>Change photo</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="ui-sr-only"
+                    onChange={handleFileChange}
+                    data-testid="inv-photo-file"
+                  />
+                </label>
+                {photoPreview && !photoRemoved && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setPhotoBase64(null);
+                      setPhotoPreview(null);
+                      setPhotoRemoved(true);
+                    }}
+                  >
+                    Remove photo
+                  </Button>
+                )}
+              </div>
+            </div>
+            {item.ownImgStatus && item.ownImgStatus !== 'none' && (
+              <Badge tone={item.ownImgStatus === 'rejected' ? 'danger' : item.ownImgStatus === 'approved' ? 'success' : 'warning'}>
+                Photo: {item.ownImgStatus}{item.ownImgRejectReason ? ` — ${item.ownImgRejectReason}` : ''}
+              </Badge>
+            )}
+            {photoErr && <div className="ui-field-error">{photoErr}</div>}
+          </Card>
+
+          <FormGrid cols={2}>
+            <NumberField
+              label={t('catalogue.sellPriceLabel')}
+              prefix="₹"
+              decimal
+              step="0.01"
+              min="0.01"
+              value={sellRupees}
+              onChange={(e) => setSellRupees(e.target.value)}
+              error={sellError}
+              required
+              data-testid="edit-sell-input"
+            />
+            <NumberField
+              label={t('catalogue.mrpLabel')}
+              prefix="₹"
+              decimal
+              step="0.01"
+              min="0.01"
+              value={mrpRupees}
+              onChange={(e) => setMrpRupees(e.target.value)}
+              error={mrpError}
+              required
+              data-testid="edit-mrp-input"
+            />
+            <NumberField
+              label={t('catalogue.stockQtyLabel')}
+              min="0"
+              value={stockQty}
+              onChange={(e) => setStockQty(e.target.value)}
+              error={stockError}
+              required
+              data-testid="edit-stock-input"
+            />
+            <NumberField
+              label={t('catalogue.lowThreshLabel')}
+              min="0"
+              value={lowThresh}
+              onChange={(e) => setLowThresh(e.target.value)}
+              required
+            />
+            <TextField
+              label="HSN code"
+              value={hsnCode}
+              onChange={(e) => setHsnCode(e.target.value)}
+              placeholder="e.g. 1006"
+            />
+            <NumberField
+              label="GST rate"
+              suffix="%"
+              decimal
+              min="0"
+              max="28"
+              step="0.5"
+              value={gstPercent}
+              onChange={(e) => setGstPercent(e.target.value)}
+            />
+          </FormGrid>
+
+          <Switch
+            label={t('catalogue.activeToggle')}
+            hint="Customers can see and order this item when enabled."
+            checked={isActive}
+            onChange={setIsActive}
+            testId="edit-active-checkbox"
+          />
+
+          {err && <div className="ui-field-error" role="alert">{err}</div>}
         </form>
-      </div>
-    </div>
+      </Modal>
+
+      <ConfirmDialog
+        open={confirmDiscard}
+        title="Discard unsaved changes?"
+        message="You have edited product details that have not been saved yet."
+        confirmLabel="Discard"
+        danger
+        onConfirm={onClose}
+        onCancel={() => setConfirmDiscard(false)}
+      />
+    </>
   );
 }
