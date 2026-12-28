@@ -36,6 +36,7 @@ const WholesalerCataloguePage = lazy(() => import('../roles/wholesaler/pages/Who
 const WholesalerProfilePage = lazy(() => import('../roles/wholesaler/pages/WholesalerProfilePage').then((m) => ({ default: m.WholesalerProfilePage })));
 const OnboardingPortalPage = lazy(() => import('../roles/onboarding/pages/OnboardingPortalPage').then((m) => ({ default: m.OnboardingPortalPage })));
 const AdminDashboardPage = lazy(() => import('../roles/admin/pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })));
+const UiGalleryPage = lazy(() => import('../ui/UiGalleryPage').then((m) => ({ default: m.UiGalleryPage })));
 
 export function MainRoleRoutes() {
   const { t } = useI18n();
@@ -280,6 +281,9 @@ export function MainRoleRoutes() {
       {/* Admin routes */}
       <Route path="/admin/overview" element={wrapAdmin(<AdminDashboardPage />)} />
       <Route path="/admin/*" element={wrapAdmin(<AdminDashboardPage />)} />
+
+      {/* Dev-only UI gallery */}
+      {import.meta.env.DEV && <Route path="/dev/ui-gallery" element={<UiGalleryPage />} />}
 
       {/* Catch-all fallback */}
       <Route path="*" element={<Navigate to="/customer/discover" replace />} />

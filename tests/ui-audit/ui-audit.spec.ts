@@ -97,14 +97,15 @@ async function loginRoleContext(
   return { context, page };
 }
 
-async function auditCurrentPage(page: Page, screen: string, consoleErrors: string[]): Promise<string[]> {
+async function auditCurrentPage(page: Page, screen: string, consoleErrors: string[], scopeSelector?: string): Promise<string[]> {
   const fails: string[] = [];
 
   // R1-R5, R9, R10 DOM checks
-  const domReport = await page.evaluate(() => {
+  const domReport = await page.evaluate((sel) => {
+    const root: ParentNode = sel ? document.querySelector(sel) || document : document;
     const docOverflow = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
     const inputsBad: string[] = [];
-    for (const el of Array.from(document.querySelectorAll('input, select, textarea'))) {
+    for (const el of Array.from(root.querySelectorAll('input, select, textarea'))) {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
       if ((el as HTMLInputElement).type === 'checkbox' || (el as HTMLInputElement).type === 'radio' || (el as HTMLInputElement).type === 'file') continue;
@@ -120,7 +121,7 @@ async function auditCurrentPage(page: Page, screen: string, consoleErrors: strin
     const buttonsBad: string[] = [];
     const nav = document.querySelector('.mobile-bottom-nav, .sticky-action-bar');
     const navRect = nav ? nav.getBoundingClientRect() : null;
-    for (const btn of Array.from(document.querySelectorAll('button'))) {
+    for (const btn of Array.from(root.querySelectorAll('button'))) {
       const r = btn.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
       if (btn.closest('.leaflet-control-container')) continue;
@@ -143,14 +144,14 @@ async function auditCurrentPage(page: Page, screen: string, consoleErrors: strin
     }
 
     const imgsBad: string[] = [];
-    for (const img of Array.from(document.querySelectorAll('img'))) {
+    for (const img of Array.from(root.querySelectorAll('img'))) {
       const r = img.getBoundingClientRect();
       if (r.width === 0 && r.height === 0) continue;
       if (!img.getAttribute('alt') && img.getAttribute('alt') !== '') imgsBad.push('missing-alt');
     }
 
     return { docOverflow, inputsBad: inputsBad.slice(0, 4), buttonsBad: buttonsBad.slice(0, 4), badText, imgsBad };
-  });
+  }, scopeSelector);
 
   if (domReport.docOverflow) fails.push('R1:horizontal-overflow');
   if (domReport.inputsBad.length > 0) fails.push(`R2:inputs(${domReport.inputsBad.join(',')})`);
@@ -160,7 +161,9 @@ async function auditCurrentPage(page: Page, screen: string, consoleErrors: strin
   if (consoleErrors.length > 0) fails.push(`R8:console(${consoleErrors.length})`);
 
   // R7 axe-core (serious/critical)
-  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  const axeBuilder = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']);
+  if (scopeSelector) axeBuilder.include(scopeSelector);
+  const axe = await axeBuilder.analyze();
   const severe = axe.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
   if (severe.length > 0) {
     fails.push(`R7:axe(${severe.map((s) => s.id).join(',')})`);
@@ -275,5 +278,20 @@ test('UI Audit — admin', async ({ browser }) => {
   if (!allowFailures && failedRows.length > 0) {
     const summary = failedRows.slice(0, 10).map((f) => `${f.screen} (${f.viewport}): ${f.failures.join('; ')}`).join('\n');
     expect(failedRows.length, `UI audit violations in admin:\n${summary}`).toBe(0);
+  }
+});
+
+test('UI Audit — Dev UI Gallery', async ({ browser }) => {
+  for (const [w, h] of [[360, 740], [390, 844]] as Array<[number, number]>) {
+    const context = await browser.newContext({ viewport: { width: w, height: h } });
+    const page = await context.newPage();
+    await installDeterministicHarness(page, context);
+    const consoleErrors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+    await page.goto('/#/dev/ui-gallery');
+    await expect(page.getByTestId('ui-gallery-page')).toBeVisible({ timeout: 10000 });
+    const fails = await auditCurrentPage(page, '/dev/ui-gallery', consoleErrors, '[data-testid="ui-gallery-page"]');
+    expect(fails, `UI Gallery failed R1-R10 at ${w}x${h}: ${fails.join('; ')}`).toEqual([]);
+    await context.close();
   }
 });

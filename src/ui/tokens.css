@@ -1,0 +1,81 @@
+:root {
+  /* Brand Palette */
+  --brand-primary: #285e3c;
+  --brand-primary-hover: #1b472b;
+  --brand-primary-soft: #edf4e9;
+  --brand-accent: #c89c57;
+  --brand-accent-soft: #f8f6eb;
+
+  /* Surfaces & Borders */
+  --bg-canvas: #fafbf8;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f4f7f0;
+  --bg-muted: #eff2e9;
+  --bg-backdrop: rgba(20, 40, 28, 0.56);
+  --border-color: #d6dfd0;
+  --border-strong: #b6c5ac;
+  --border-1: 1px solid var(--border-color);
+
+  /* Text (WCAG AA compliant on light surfaces) */
+  --text-primary: #1c3024;
+  --text-secondary: #3c4f42;
+  --text-muted: #4f6255;
+  --text-on-primary: #ffffff;
+
+  /* Semantic Status */
+  --success: #166534;
+  --success-bg: #dcfce7;
+  --warning: #92400e;
+  --warning-bg: #fef3c7;
+  --danger: #b91c1c;
+  --danger-bg: #fee2e2;
+  --info: #1e40af;
+  --info-bg: #dbeafe;
+
+  /* Spacing Scale (4, 8, 12, 16, 24, 32) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Radii */
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-sheet: 20px;
+  --radius-pill: 999px;
+
+  /* Typography */
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Manrope', system-ui, -apple-system, sans-serif;
+  --text-xs: 12px;
+  --lh-xs: 16px;
+  --text-sm: 14px;
+  --lh-sm: 20px;
+  --text-base: 16px;
+  --lh-base: 24px;
+  --text-lg: 18px;
+  --lh-lg: 26px;
+  --text-xl: 22px;
+  --lh-xl: 28px;
+  --text-2xl: 28px;
+  --lh-2xl: 34px;
+
+  /* Elevation */
+  --shadow-sm: 0 1px 3px rgba(20, 40, 28, 0.08);
+  --shadow-md: 0 6px 20px rgba(20, 40, 28, 0.12);
+  --shadow-lg: 0 20px 56px rgba(20, 40, 28, 0.24);
+
+  /* Layout & Touch Targets */
+  --touch-min: 44px;
+  --touch-lg: 48px;
+  --page-px: 16px;
+  --section-gap: 24px;
+  --card-pad: 16px;
+  --nav-h: 68px;
+  --z-nav: 50;
+  --z-sticky: 60;
+  --z-modal: 95;
+  --z-toast: 110;
+}

@@ -28,6 +28,7 @@
         "test:seed": "tsx --test tests/db/seed.test.ts",
         "test:api": "tsx --test --test-concurrency=1 tests/api/*.test.ts",
         "test:i18n": "tsx --test tests/i18n/*.test.ts",
+        "test:ui": "tsx --test tests/ui/*.test.ts",
         "test:catalog": "tsx --test tests/catalog/*.test.ts",
         "test:billing": "tsx --test tests/billing/*.test.ts",
         "test:load:billing": "tsx scripts/load-test-billing.ts",

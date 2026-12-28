@@ -340,3 +340,11 @@
 ### D-UI-P0.1: CSS Class Audit, Raw UI Audit & Multi-Role Playwright UI Audit (`R1`–`R10` + `axe-core`)
 - **Decision**: Added `scripts/check-css-classes.ts`, `scripts/check-ui.ts` (with empty allowlist targets), and `tests/ui-audit/ui-audit.spec.ts` using `@axe-core/playwright` split into per-role tests so all 5 roles across 360/390/430/1024/1280 viewports and EN/HI locales complete well within 5 minutes.
 - **Why**: Gives deterministic, repeatable measurement of every reported visual, contrast, touch-target, overflow, and jargon defect before starting `src/ui/` (U1).
+
+---
+
+## UI Refresh U1: Design Tokens & Component Library (`src/ui/`) Decisions
+
+### D-UI-U1.1: Tokenized CSS Architecture (`src/ui/tokens.css` + `src/ui/components.css`) & Accessible Primitives
+- **Decision**: Extracted brand colors (adjusted `--text-muted` to `#4f6255` and `--text-secondary` to `#3c4f42` for WCAG AA >= 4.5:1 contrast), spacing (`4`–`32`), radii (`12/16/20/999`), typography (`12`–`28`), `--touch-min: 44px`, and `--nav-h: 68px` into `src/ui/tokens.css`, paired with `src/ui/components.css` and typed React components (`Button`, `FormControls`, `Overlay`, `Display`) exported via `src/ui/index.ts`, plus a dev-only `/dev/ui-gallery` route.
+- **Why**: Ensures every form control (`>=44px` height, `>=16px` font, visible border), modal/drawer (portal, opaque surface, focus trap, Escape, focus restore), and card shares one accessible, bilingual-safe implementation before migrating screens in U2–U6.

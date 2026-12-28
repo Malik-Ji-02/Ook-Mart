@@ -33,3 +33,4 @@
 ## 3. Package Progress & Modal Inventory (Populated in U2–U7)
 
 - **Part 0 (`ui-p0`)**: CSS inventory (`src/index.css` 31 KB, `src/mobile.css` 90 KB, `src/admin/admin.css` 3.8 KB), `check:css-classes` (`75` undefined classes), `check:ui` (`93` files / `1530` occurrences), `test:ui-audit` baseline captured across all 5 roles.
+- **U1 (`ui-p1`)**: Built `src/ui/tokens.css`, `src/ui/components.css`, `Button`, `FormControls`, `Overlay`, `Display`, `src/ui/index.ts`, `docs/UI_COMPONENTS.md`, dev-only `/dev/ui-gallery`, `tests/ui/uiComponents.test.ts` (`3/3`), and verified `/dev/ui-gallery` passes `test:ui-audit` R1–R10 (`0` violations at `360x740` & `390x844`).
