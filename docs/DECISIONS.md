@@ -332,3 +332,11 @@
 ### D-CR2-P8.1: Cross-Profile Connection Closure & Oracle Status
 - **Decision**: Verified every row in `docs/CONNECTIONS.md` as `connected` across multi-context Playwright (`test:propagation` `8/8`) and API tests (`test:api` `62/62`), documented migrations `019`–`023` in `docs/PLAN.md` and `docs/MANUAL_TEST.md`, and recorded `Oracle: pending` because `ORACLE_*` variables are not set in `.env`.
 - **Why**: Closes Change Request 2 with a complete trace from requirements to automated gates and manual test scenarios.
+
+---
+
+## UI Refresh Part 0: Tooling & Baseline Decisions
+
+### D-UI-P0.1: CSS Class Audit, Raw UI Audit & Multi-Role Playwright UI Audit (`R1`–`R10` + `axe-core`)
+- **Decision**: Added `scripts/check-css-classes.ts`, `scripts/check-ui.ts` (with empty allowlist targets), and `tests/ui-audit/ui-audit.spec.ts` using `@axe-core/playwright` split into per-role tests so all 5 roles across 360/390/430/1024/1280 viewports and EN/HI locales complete well within 5 minutes.
+- **Why**: Gives deterministic, repeatable measurement of every reported visual, contrast, touch-target, overflow, and jargon defect before starting `src/ui/` (U1).

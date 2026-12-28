@@ -1,0 +1,279 @@
+import 'dotenv/config';
+import fs from 'node:fs';
+import path from 'node:path';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { deriveSeedPassword } from '../../server/services/passwordService';
+import { uuidV5 } from '../../scripts/seed/prng';
+import { installDeterministicHarness } from '../smoke/networkStubs';
+
+const SEED_SECRET = process.env.SEED_PASSWORD_SECRET || 'test-seed-password-secret-at-least-32-chars';
+const CAPTURE_P0 = process.env.CAPTURE_P0_SCREENS === '1';
+
+function deriveSeedPasswordForUser(userKey: string): string {
+  return deriveSeedPassword(uuidV5(userKey), SEED_SECRET);
+}
+
+function readRoleRoutesFromSource(): Record<'customer' | 'shopkeeper' | 'driver' | 'wholesaler', string[]> {
+  const src = fs.readFileSync(path.join(process.cwd(), 'src', 'app', 'MainRoleRoutes.tsx'), 'utf8');
+  const routeRe = /<Route\s+path="([^"]+)"/g;
+  const map: Record<'customer' | 'shopkeeper' | 'driver' | 'wholesaler', string[]> = {
+    customer: [],
+    shopkeeper: [],
+    driver: [],
+    wholesaler: [],
+  };
+  let m: RegExpExecArray | null;
+  while ((m = routeRe.exec(src)) !== null) {
+    const p = m[1];
+    if (p.includes(':')) continue;
+    for (const r of ['customer', 'shopkeeper', 'driver', 'wholesaler'] as const) {
+      if (p.startsWith(`/${r}/`) && !map[r].includes(p)) map[r].push(p);
+    }
+  }
+  return map;
+}
+
+const ADMIN_SECTIONS = [
+  'overview',
+  'users',
+  'shops',
+  'drivers',
+  'applications',
+  'catalog',
+  'bills',
+  'deliveries',
+  'wholesale',
+  'audit',
+  'settings',
+  'system',
+  'tickets',
+  'services',
+];
+
+interface RuleFinding {
+  screen: string;
+  viewport: string;
+  locale: string;
+  failures: string[];
+}
+
+async function loginRoleContext(
+  browser: Browser,
+  phone: string,
+  userKey: string,
+  role: 'customer' | 'shopkeeper' | 'driver' | 'wholesaler',
+  viewport: { width: number; height: number },
+  locale: 'en' | 'hi',
+) {
+  const context = await browser.newContext({ viewport });
+  await context.addInitScript((loc) => {
+    localStorage.setItem('ookmart_locale', loc);
+  }, locale);
+  const page = await context.newPage();
+  await installDeterministicHarness(page, context);
+  await page.goto('/#/auth');
+  await page.getByTestId('auth-phone-input').fill(phone);
+  await page.getByTestId('auth-password-input').fill(deriveSeedPasswordForUser(userKey));
+  await page.getByTestId('auth-login-submit').click();
+  await expect(page).not.toHaveURL(/#\/auth$/, { timeout: 10000 });
+  if (role !== 'customer') {
+    await page.evaluate(async (r) => {
+      const token = sessionStorage.getItem('ook_access_token');
+      const res = await fetch('/api/auth/switch-role', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ role: r }),
+      });
+      const j = await res.json();
+      if (j?.data?.accessToken) {
+        sessionStorage.setItem('ook_access_token', j.data.accessToken);
+        sessionStorage.setItem('ook_active_role', r);
+      }
+    }, role);
+    await page.goto(role === 'wholesaler' ? '/#/wholesaler/dashboard' : role === 'driver' ? '/#/driver/dispatch' : '/#/shopkeeper/dashboard');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+  }
+  return { context, page };
+}
+
+async function auditCurrentPage(page: Page, screen: string, consoleErrors: string[]): Promise<string[]> {
+  const fails: string[] = [];
+
+  // R1-R5, R9, R10 DOM checks
+  const domReport = await page.evaluate(() => {
+    const docOverflow = document.documentElement.scrollWidth > document.documentElement.clientWidth + 1;
+    const inputsBad: string[] = [];
+    for (const el of Array.from(document.querySelectorAll('input, select, textarea'))) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if ((el as HTMLInputElement).type === 'checkbox' || (el as HTMLInputElement).type === 'radio' || (el as HTMLInputElement).type === 'file') continue;
+      const cs = getComputedStyle(el);
+      const fsPx = parseFloat(cs.fontSize || '0');
+      const borderW = parseFloat(cs.borderTopWidth || '0') + parseFloat(cs.borderBottomWidth || '0');
+      const pad = parseFloat(cs.paddingLeft || '0') + parseFloat(cs.paddingRight || '0');
+      if (r.height < 42 || fsPx < 15.5 || borderW < 0.5 || pad < 2) {
+        inputsBad.push(`${el.tagName.toLowerCase()}(h=${Math.round(r.height)},fs=${fsPx},b=${borderW},p=${pad})`);
+      }
+    }
+
+    const buttonsBad: string[] = [];
+    const nav = document.querySelector('.mobile-bottom-nav, .sticky-action-bar');
+    const navRect = nav ? nav.getBoundingClientRect() : null;
+    for (const btn of Array.from(document.querySelectorAll('button'))) {
+      const r = btn.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (btn.closest('.leaflet-control-container')) continue;
+      const cs = getComputedStyle(btn);
+      if (r.height < 40 && !btn.classList.contains('text-button') && !btn.classList.contains('pill')) {
+        buttonsBad.push(`${(btn.textContent || '').trim().slice(0, 18)}(h=${Math.round(r.height)},px=${Math.round(parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight))})`);
+      }
+      if (navRect && !btn.closest('.mobile-bottom-nav') && !btn.closest('.sticky-action-bar')) {
+        const overlaps = !(r.right <= navRect.left || r.left >= navRect.right || r.bottom <= navRect.top || r.top >= navRect.bottom);
+        if (overlaps && (btn.classList.contains('primary') || btn.type === 'submit')) {
+          buttonsBad.push(`covered:${(btn.textContent || '').trim().slice(0, 18)}`);
+        }
+      }
+    }
+
+    const bodyText = document.body.innerText || '';
+    const badText: string[] = [];
+    for (const pat of [/\bundefined\b/, /\bNaN\b/, /\[object Object\]/, /\bbps\b/i, /\bOOKBIZ:/, /Lorem ipsum/i]) {
+      if (pat.test(bodyText)) badText.push(pat.source);
+    }
+
+    const imgsBad: string[] = [];
+    for (const img of Array.from(document.querySelectorAll('img'))) {
+      const r = img.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) continue;
+      if (!img.getAttribute('alt') && img.getAttribute('alt') !== '') imgsBad.push('missing-alt');
+    }
+
+    return { docOverflow, inputsBad: inputsBad.slice(0, 4), buttonsBad: buttonsBad.slice(0, 4), badText, imgsBad };
+  });
+
+  if (domReport.docOverflow) fails.push('R1:horizontal-overflow');
+  if (domReport.inputsBad.length > 0) fails.push(`R2:inputs(${domReport.inputsBad.join(',')})`);
+  if (domReport.buttonsBad.length > 0) fails.push(`R3/R5:buttons(${domReport.buttonsBad.join(',')})`);
+  if (domReport.badText.length > 0) fails.push(`R9:jargon(${domReport.badText.join(',')})`);
+  if (domReport.imgsBad.length > 0) fails.push(`R10:images(${domReport.imgsBad.join(',')})`);
+  if (consoleErrors.length > 0) fails.push(`R8:console(${consoleErrors.length})`);
+
+  // R7 axe-core (serious/critical)
+  const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  const severe = axe.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
+  if (severe.length > 0) {
+    fails.push(`R7:axe(${severe.map((s) => s.id).join(',')})`);
+  }
+
+  return fails;
+}
+
+const specs: Array<{
+  name: string;
+  phone: string;
+  key: string;
+  role: 'customer' | 'shopkeeper' | 'driver' | 'wholesaler';
+  viewports: Array<[number, number]>;
+  locales: Array<'en' | 'hi'>;
+}> = [
+  { name: 'customer', phone: '+919000000011', key: 'app_user:customer-1', role: 'customer', viewports: [[390, 844]], locales: ['en', 'hi'] },
+  { name: 'shopkeeper', phone: '+919000000031', key: 'app_user:retail-owner-1', role: 'shopkeeper', viewports: [[360, 740], [390, 844], [430, 932]], locales: ['en', 'hi'] },
+  { name: 'wholesaler', phone: '+919000000041', key: 'app_user:ws-owner-1', role: 'wholesaler', viewports: [[360, 740], [390, 844], [430, 932]], locales: ['en', 'hi'] },
+  { name: 'driver', phone: '+919000000051', key: 'app_user:driver-1', role: 'driver', viewports: [[390, 844]], locales: ['en'] },
+];
+
+const allFindings: RuleFinding[] = [];
+
+for (const s of specs) {
+  test(`UI Audit — ${s.name}`, async ({ browser }) => {
+    const roleRoutes = readRoleRoutesFromSource();
+    const allowFailures = process.env.UI_AUDIT_ALLOW_FAIL === '1';
+    const roleFindings: RuleFinding[] = [];
+
+    for (const loc of s.locales) {
+      for (const [w, h] of s.viewports) {
+        const { context, page } = await loginRoleContext(browser, s.phone, s.key, s.role, { width: w, height: h }, loc);
+        const consoleErrors: string[] = [];
+        page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+
+        for (const route of roleRoutes[s.role]) {
+          await page.goto(`/#${route}`);
+          await page.waitForTimeout(120);
+          const fails = await auditCurrentPage(page, route, consoleErrors);
+          roleFindings.push({ screen: route, viewport: `${w}x${h}`, locale: loc, failures: fails });
+          allFindings.push({ screen: route, viewport: `${w}x${h}`, locale: loc, failures: fails });
+
+          if (CAPTURE_P0 && w === 390 && loc === 'en') {
+            fs.mkdirSync(path.join(process.cwd(), 'docs', 'screens', 'ui-p0'), { recursive: true });
+            if (route === '/shopkeeper/catalogue') {
+              await page.screenshot({ path: 'docs/screens/ui-p0/before-d6-d8-shopkeeper-catalogue.png' });
+              const editBtn = page.locator('[data-testid^="edit-inv-"]').first();
+              if (await editBtn.count()) {
+                await editBtn.click();
+                await page.waitForTimeout(200);
+                await page.screenshot({ path: 'docs/screens/ui-p0/before-d1-edit-modal.png' });
+              }
+            }
+            if (route === '/wholesaler/dashboard') {
+              await page.screenshot({ path: 'docs/screens/ui-p0/before-d3-d5-wholesaler-dashboard.png' });
+            }
+            if (route === '/wholesaler/create-bill') {
+              await page.screenshot({ path: 'docs/screens/ui-p0/before-d2-wholesaler-create-bill.png' });
+            }
+            if (route === '/wholesaler/catalogue') {
+              await page.screenshot({ path: 'docs/screens/ui-p0/before-d4-wholesaler-catalogue.png' });
+            }
+          }
+        }
+        await context.close();
+      }
+    }
+
+    const failedRows = roleFindings.filter((f) => f.failures.length > 0);
+    console.log(`[test:ui-audit:${s.name}] Audited ${roleFindings.length} checks; ${failedRows.length} with violations.`);
+    if (!allowFailures && failedRows.length > 0) {
+      const summary = failedRows.slice(0, 10).map((f) => `${f.screen} (${f.viewport} ${f.locale}): ${f.failures.join('; ')}`).join('\n');
+      expect(failedRows.length, `UI audit violations in ${s.name}:\n${summary}`).toBe(0);
+    }
+  });
+}
+
+test('UI Audit — admin', async ({ browser }) => {
+  const allowFailures = process.env.UI_AUDIT_ALLOW_FAIL === '1';
+  const adminFindings: RuleFinding[] = [];
+  for (const [w, h] of [[1280, 800], [1024, 768]] as Array<[number, number]>) {
+    const context = await browser.newContext({ viewport: { width: w, height: h } });
+    const page = await context.newPage();
+    await installDeterministicHarness(page, context);
+    const consoleErrors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+    await page.goto('/admin/');
+    await page.locator('#admin-phone-input').fill('+919000000001');
+    await page.locator('#admin-password-input').fill(deriveSeedPasswordForUser('app_user:admin-1'));
+    await page.getByRole('button', { name: /Sign In|Log In/i }).click();
+    await expect(page.getByTestId('admin-nav-overview')).toBeVisible({ timeout: 10000 });
+    for (const sec of ADMIN_SECTIONS) {
+      const btn = page.getByTestId(`admin-nav-${sec}`);
+      if (await btn.count()) {
+        await btn.click();
+        await page.waitForTimeout(120);
+        const fails = await auditCurrentPage(page, `/admin/${sec}`, consoleErrors);
+        const row = { screen: `/admin/${sec}`, viewport: `${w}x${h}`, locale: 'en', failures: fails };
+        adminFindings.push(row);
+        allFindings.push(row);
+      }
+    }
+    await context.close();
+  }
+
+  const reportOut = path.join(process.cwd(), 'docs', 'UI_AUDIT_REPORT.json');
+  fs.writeFileSync(reportOut, JSON.stringify({ generatedUtc: new Date().toISOString(), totalChecks: allFindings.length, findings: allFindings }, null, 2));
+
+  const failedRows = adminFindings.filter((f) => f.failures.length > 0);
+  console.log(`[test:ui-audit:admin] Audited ${adminFindings.length} checks; ${failedRows.length} with violations.`);
+  if (!allowFailures && failedRows.length > 0) {
+    const summary = failedRows.slice(0, 10).map((f) => `${f.screen} (${f.viewport}): ${f.failures.join('; ')}`).join('\n');
+    expect(failedRows.length, `UI audit violations in admin:\n${summary}`).toBe(0);
+  }
+});

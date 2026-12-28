@@ -1,0 +1,35 @@
+# UI Refresh 1 — Defect Tracker & Visual Inspection Log
+
+> **Branch**: `audit-and-plan` (starting from `5c65580`, tag `cr2-p8`)
+> **Oracle Status**: Pending (`ORACLE_*` unset in `.env`)
+
+---
+
+## 1. Reported Defects (D1 – D8)
+
+| ID | Package | Defect | Status | Root Cause | Before Screenshot | After Screenshot | Guarding Test |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **D1** | **U2** | Shopkeeper "Edit Product & Photo" modal transparent over blurred page, unstyled inputs/buttons, labels running into values, `GST (bps) 500` | Reproduced | `ShopkeeperInventoryEditModal.tsx` uses `.modal-card`, `.modal-head`, `.icon-btn`, `.stack` (zero CSS rules in `index.css`/`mobile.css`), raw `<input>`/`<button>`, and prints `GST (bps)`. | `docs/screens/ui-p0/before-d1-edit-modal.png` | Pending U2 | Pending U2 (`test:ui-audit` R6/R9 + `smoke.spec.ts`) |
+| **D2** | **U4** | Wholesale "Create Wholesale Bill" borderless inputs/selects, bare `0` qty, bottom CTA hidden behind nav, single-page form with jargon | Reproduced | `WholesalerCreateBillPage.tsx` uses unstyled `.card`/`.stack`, raw `<input>`/`<select>`, `main` lacks safe bottom padding (`70px`), and renders a single-page form instead of the CR2 P5 3-step wizard. | `docs/screens/ui-p0/before-d2-wholesaler-create-bill.png` | Pending U4 | Pending U4 (`test:ui-audit` R2/R5 + `propagation.spec.ts`) |
+| **D3** | **U5** | Wholesale dashboard shows plain text lines (`Total Revenue ₹0 / B2B Orders 0`) with no cards or CR2 P4 charts | Reproduced | `WholesalerDashboardPage.tsx` uses `.kpi-grid` / `.card` (zero CSS rules) and lacks CR2 P4 breakdown KPIs and SVG charts. | `docs/screens/ui-p0/before-d3-d5-wholesaler-dashboard.png` | Pending U5 | Pending U5 (`test:ui-audit` + `smoke.spec.ts`) |
+| **D4** | **U5** | Wholesale catalogue stuck on `"Loading wholesale catalogue…"` on failure/hang | Reproduced | `WholesalerCataloguePage.tsx:90` swallows `fetchWholesalerDashboardApi()` errors in `catch {}` and never leaves `if (!data) return ...` loading state; no 15s timeout or Retry `ErrorState`. | `docs/screens/ui-p0/before-d4-wholesaler-catalogue.png` | Pending U5 | Pending U5 (hanging request -> `ErrorState` test) |
+| **D5** | **U3** | Shopkeeper and wholesaler pages show customer-only header chrome (`Store location`, `20–30 min`, `Search for milk...`, offers icon, GPS banner) | Reproduced | `AppHeader` / `MobileLayout` renders customer location, delivery ETA, search bar, offers icon, and `Enable Live GPS Location` banner for business roles too. | `docs/screens/ui-p0/before-d3-d5-wholesaler-dashboard.png` | Pending U3 | Pending U3 (`test:ui-audit` + `propagation.spec.ts`) |
+| **D6** | **U5** | Product cards all show the same large shelf stock photo placeholder dominating the card | Reproduced | `resolveProductPhotoSrc` falls back to Unsplash shelf stock photo `photo-1542838132-92c53300491e` (`145px` tall) when no uploaded product photo exists. | `docs/screens/ui-p0/before-d6-d8-shopkeeper-catalogue.png` | Pending U5 | Pending U5 (`test:ui-audit` R10 + `smoke.spec.ts`) |
+| **D7** | **U1, U3, U4** | Buttons across the app have missing/uneven padding, `<44px` hit areas, cramped rows, and buttons touching card edges | Reproduced | `@layer base` strips button border/padding; ad-hoc inline styles and raw `<button>` tags lack shared `Button` / `ButtonRow` / spacing tokens. | `docs/screens/ui-p0/before-d6-d8-shopkeeper-catalogue.png` | Pending U3/U4 | Pending U3/U7 (`test:ui-audit` R3/R4) |
+| **D8** | **U5** | Shopkeeper catalogue chip row wraps into uneven lines | Reproduced | `ShopkeeperCataloguePage.tsx` uses a wrapping flex row of uneven-width `.outline`/`.primary` buttons instead of a segmented `Products | Services` control + 2-column tool tile grid. | `docs/screens/ui-p0/before-d6-d8-shopkeeper-catalogue.png` | Pending U5 | Pending U5 (`smoke.spec.ts`) |
+
+---
+
+## 2. Part 0 Visual Inspection (`390x844` Before Screenshots)
+
+- `before-d1-edit-modal.png`: Transparent overlay over blurred product cards; `"Edit Product & Photo"` and `✕` sit unaligned on the left; `"Selling Price (₹)105.28"`, `"MRP (₹)112.00"`, and `"GST (bps)500"` have no input borders and run directly into values; `Close` and `Save Changes` float over the bottom bar.
+- `before-d2-wholesaler-create-bill.png`: Customer header (`Model Town, Panipat`, `20–30 min`, `Search for milk...`, `Enable Live GPS Location`) pushes content down; inputs (`Scan OOKBIZ:...`, `Walk-in buyer name`) and selects (`Counter Tax Bill (syncs to buyer Purchases)`) have no border or padding; quantity `0` inputs float bare on the right; the bottom submit bar is clipped below the bottom navigation.
+- `before-d3-d5-wholesaler-dashboard.png`: Same customer header chrome above `"Bharat Wholesale Traders"`; KPI metrics render as unstyled stacked text (`Total Revenue ₹0`, `B2B Orders 0`) with no cards or charts.
+- `before-d4-wholesaler-catalogue.png`: Customer header chrome above `"Wholesale Catalogue"`; product cards show unstyled text blocks, and `WholesalerCataloguePage` has no error/retry/timeout handling if the API hangs.
+- `before-d6-d8-shopkeeper-catalogue.png`: Customer header + GPS banner above `"Your product catalogue"`; uneven 3-row button/chip wrapping (`Products (25)`, `Services`, `Restock Suggestions (28-Day Sales)`, `Wholesalers`, `Buy Goods`, `Live Role-Scoped Map`); duplicate `"Your product catalogue"` subheading; large green placeholder image on cards.
+
+---
+
+## 3. Package Progress & Modal Inventory (Populated in U2–U7)
+
+- **Part 0 (`ui-p0`)**: CSS inventory (`src/index.css` 31 KB, `src/mobile.css` 90 KB, `src/admin/admin.css` 3.8 KB), `check:css-classes` (`75` undefined classes), `check:ui` (`93` files / `1530` occurrences), `test:ui-audit` baseline captured across all 5 roles.

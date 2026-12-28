@@ -33,6 +33,9 @@
         "test:load:billing": "tsx scripts/load-test-billing.ts",
         "check:secrets": "tsx scripts/check-secrets.ts",
         "check:sql": "tsx scripts/check-raw-sql.ts",
+        "check:css-classes": "tsx scripts/check-css-classes.ts",
+        "check:ui": "tsx scripts/check-ui.ts",
+        "test:ui-audit": "playwright test -c playwright.ui-audit.config.ts",
         "test:smoke": "playwright test",
         "test:propagation": "playwright test -c playwright.propagation.config.ts && tsx --test tests/api/propagation.test.ts",
         "test:smoke:update": "playwright test --update-snapshots",
@@ -72,6 +75,7 @@
         "sharp": "^0.35.6"
     },
     "devDependencies": {
+        "@axe-core/playwright": "^4.14.1",
         "@capacitor/cli": "^8.6.0",
         "@playwright/test": "^1.65.2",
         "@tailwindcss/vite": "^4.0.0",
