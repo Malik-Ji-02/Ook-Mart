@@ -157,10 +157,12 @@ test.describe('CR2 Cross-Profile Propagation (2+ Browser Contexts)', () => {
     const ws = await loginRealContext(browser, '+919000000041', 'app_user:ws-owner-1', 'wholesaler');
     await ws.page.goto('/#/wholesaler/create-bill');
     await expect(ws.page.getByTestId('wholesaler-create-bill-page')).toBeVisible({ timeout: 10000 });
+    await ws.page.locator('[data-testid^="ws-bill-qty-"]').first().fill('1');
+    await ws.page.getByTestId('ws-wizard-next-buyer').click();
     await ws.page.getByTestId('ws-buyer-lookup-input').fill('+919000000031');
     await ws.page.getByTestId('ws-buyer-lookup-btn').click();
     await expect(ws.page.getByTestId('ws-buyer-matched')).toBeVisible({ timeout: 5000 });
-    await ws.page.locator('[data-testid^="ws-bill-qty-"]').first().fill('1');
+    await ws.page.getByTestId('ws-wizard-next-payment').click();
     await ws.page.getByTestId('ws-create-bill-submit').click();
     await expect(ws.page.getByTestId('wholesaler-order-detail-page')).toBeVisible({ timeout: 10000 });
     await ws.context.close();

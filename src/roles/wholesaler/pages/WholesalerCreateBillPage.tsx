@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../../app/AppContext';
 import {
@@ -9,28 +9,54 @@ import {
   type WholesalerDashboardDto,
 } from '../../../data/wholesaleApi';
 import { useI18n } from '../../../i18n/I18nContext';
+import { QrScannerModal } from '../../../shared/QrScannerModal';
+import {
+  Badge,
+  Button,
+  ButtonRow,
+  Card,
+  EmptyState,
+  ErrorState,
+  FormGrid,
+  NumberField,
+  PageHeader,
+  RadioCards,
+  SkeletonCard,
+  Stepper,
+  StickyActionBar,
+  TextField,
+} from '../../../ui';
 
 export function WholesalerCreateBillPage() {
   const { notify } = useAppContext();
   const { t, formatRupees } = useI18n();
   const navigate = useNavigate();
 
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [inv, setInv] = useState<WholesalerDashboardDto['inventory']>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadErr, setLoadErr] = useState('');
+  const [skuSearch, setSkuSearch] = useState('');
+  const [qtyMap, setQtyMap] = useState<Record<string, number>>({});
+
   const [lookupInput, setLookupInput] = useState('');
   const [buyer, setBuyer] = useState<WholesaleBuyerLookupDto | null>(null);
-  const [orderKind, setOrderKind] = useState<'counter' | 'raw'>('counter');
+  const [showQrScan, setShowQrScan] = useState(false);
   const [rawBuyerName, setRawBuyerName] = useState('');
   const [rawBuyerPhone, setRawBuyerPhone] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'upi' | 'pay_later'>('cash');
-  const [qtyMap, setQtyMap] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
 
   const loadInv = useCallback(async () => {
+    setLoading(true);
+    setLoadErr('');
     try {
       const dash = await fetchWholesalerDashboardApi();
       setInv(dash.inventory || []);
-    } catch {
-      // ignore
+    } catch (err) {
+      setLoadErr(err instanceof Error ? err.message : 'Failed to load wholesale catalogue');
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -38,16 +64,33 @@ export function WholesalerCreateBillPage() {
     void loadInv();
   }, [loadInv]);
 
-  const handleLookup = async () => {
-    const val = lookupInput.trim();
+  const filteredInv = useMemo(() => {
+    const q = skuSearch.trim().toLowerCase();
+    if (!q) return inv;
+    return inv.filter((i) => `${i.brandName} ${i.itemName} ${i.packLabel}`.toLowerCase().includes(q));
+  }, [inv, skuSearch]);
+
+  const selectedItems = useMemo(
+    () =>
+      Object.entries(qtyMap)
+        .filter(([, q]) => q > 0)
+        .map(([invItemId, qty]) => ({ invItemId, qty })),
+    [qtyMap],
+  );
+
+  const estTotalPaise = selectedItems.reduce((sum, line) => {
+    const found = inv.find((i) => i.id === line.invItemId);
+    return sum + (found ? found.unitPaise * line.qty : 0);
+  }, 0);
+
+  const runLookup = async (raw: string) => {
+    const val = raw.trim();
     if (!val) return;
     setBusy(true);
     try {
-      const res = await lookupWholesaleBuyerApi(
-        val.startsWith('OOKBIZ:') || val.length > 18 ? { qrToken: val } : { phone: val },
-      );
+      const token = val.startsWith('OOKBIZ:') ? val : val.length > 18 ? val : '';
+      const res = await lookupWholesaleBuyerApi(token ? { qrToken: token } : { phone: val });
       setBuyer(res);
-      setOrderKind('counter');
       notify(`Matched buyer: ${res.storeName}`);
     } catch (err) {
       setBuyer(null);
@@ -57,14 +100,7 @@ export function WholesalerCreateBillPage() {
     }
   };
 
-  const selectedItems = Object.entries(qtyMap)
-    .filter(([, q]) => q > 0)
-    .map(([invItemId, qty]) => ({ invItemId, qty }));
-
-  const estTotalPaise = selectedItems.reduce((sum, line) => {
-    const found = inv.find((i) => i.id === line.invItemId);
-    return sum + (found ? found.unitPaise * line.qty : 0);
-  }, 0);
+  const orderKind: 'counter' | 'raw' = buyer ? 'counter' : 'raw';
 
   const handleSubmit = async () => {
     if (selectedItems.length === 0) {
@@ -91,91 +127,228 @@ export function WholesalerCreateBillPage() {
   };
 
   return (
-    <div data-testid="wholesaler-create-bill-page">
-      <div className="page-heading">
-        <div>
-          <div className="eyebrow">WHOLESALE POS</div>
-          <h1>{t('wsBill.heading')}</h1>
-        </div>
-        <button type="button" className="outline" onClick={() => navigate('/wholesaler/orders')}>
-          {t('wsOrders.heading')}
-        </button>
-      </div>
+    <div className="ui-stack ui-stack--md" data-testid="wholesaler-create-bill-page">
+      <PageHeader
+        title={t('wsBill.heading')}
+        subtitle={t('wsBill.eyebrow')}
+        actions={
+          <Button variant="secondary" onClick={() => navigate('/wholesaler/orders')}>
+            {t('wsOrders.heading')}
+          </Button>
+        }
+      />
 
-      <div className="card" style={{ marginBottom: '12px' }}>
-        <h3>1. Buyer (Business QR / Phone or Raw Walk-in)</h3>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
-          <input
-            type="text"
-            placeholder="Scan OOKBIZ:... QR token or 10-digit phone"
-            value={lookupInput}
-            onChange={(e) => setLookupInput(e.target.value)}
-            style={{ flex: 1, minWidth: '220px' }}
-            data-testid="ws-buyer-lookup-input"
+      <Stepper
+        step={step}
+        steps={[t('wsBill.step1'), t('wsBill.step2'), t('wsBill.step3')]}
+      />
+
+      {step === 1 && (
+        <div className="ui-stack ui-stack--sm">
+          <TextField
+            label={t('wsBill.step1')}
+            placeholder={t('wsBill.searchSku')}
+            value={skuSearch}
+            onChange={(e) => setSkuSearch(e.target.value)}
           />
-          <button type="button" className="outline" disabled={busy} onClick={() => void handleLookup()} data-testid="ws-buyer-lookup-btn">
-            {t('wsBill.lookupBtn')}
-          </button>
-        </div>
-
-        {buyer ? (
-          <div style={{ marginTop: '10px', padding: '10px', background: '#f0fdf4', borderRadius: '8px' }} data-testid="ws-buyer-matched">
-            <strong>{buyer.storeName}</strong> ({buyer.ownerName} · {buyer.phone})
-            <div style={{ fontSize: '12px', color: '#166534' }}>
-              GSTIN: {buyer.gstinCode || 'Unregistered'} · Prior orders: {buyer.totalOrders} · Unpaid: {formatRupees(buyer.unpaidPaise / 100)}
+          {loading ? (
+            <div className="ui-stack ui-stack--sm">
+              <SkeletonCard />
+              <SkeletonCard />
             </div>
-          </div>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '10px' }}>
-            <input type="text" placeholder="Walk-in buyer name (optional)" value={rawBuyerName} onChange={(e) => setRawBuyerName(e.target.value)} />
-            <input type="text" placeholder="Walk-in phone (optional)" value={rawBuyerPhone} onChange={(e) => setRawBuyerPhone(e.target.value)} />
-          </div>
-        )}
-      </div>
+          ) : loadErr ? (
+            <ErrorState message={loadErr} onRetry={() => void loadInv()} />
+          ) : filteredInv.length === 0 ? (
+            <EmptyState title={t('wsBill.emptySku')} />
+          ) : (
+            <div className="ui-stack ui-stack--sm">
+              {filteredInv.map((item) => {
+                const qty = qtyMap[item.id] ?? 0;
+                return (
+                  <Card key={item.id}>
+                    <div className="ui-row-between">
+                      <div style={{ flex: 1, minWidth: '170px' }}>
+                        <strong>{item.brandName} {item.itemName}</strong>
+                        <div className="ui-text-muted">
+                          {item.packLabel} · {formatRupees(item.unitPaise / 100)} · Stock {item.availableQty}
+                        </div>
+                      </div>
+                      <div style={{ width: '96px' }}>
+                        <NumberField
+                          label="Qty"
+                          aria-label={`${item.itemName} quantity`}
+                          min={0}
+                          max={item.availableQty}
+                          value={qty}
+                          onChange={(e) => {
+                            const next = Math.max(0, Math.min(item.availableQty, Math.floor(Number(e.target.value) || 0)));
+                            setQtyMap((prev) => ({ ...prev, [item.id]: next }));
+                          }}
+                          data-testid={`ws-bill-qty-${item.id}`}
+                        />
+                      </div>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
 
-      <div className="card" style={{ marginBottom: '12px' }}>
-        <h3>2. Bill Kind & Payment</h3>
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '8px' }}>
-          <select value={orderKind} onChange={(e) => setOrderKind(e.target.value as 'counter' | 'raw')} data-testid="ws-order-kind-select">
-            <option value="counter" disabled={!buyer}>Counter Tax Bill (syncs to buyer Purchases)</option>
-            <option value="raw">Raw Memo (wholesaler ledger only)</option>
-          </select>
-          <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as 'cash' | 'upi' | 'pay_later')} data-testid="ws-pay-method-select">
-            <option value="cash">Cash</option>
-            <option value="upi">UPI</option>
-            <option value="pay_later">Pay Later / Credit</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="card" style={{ marginBottom: '12px' }}>
-        <h3>3. Select Bulk SKUs</h3>
-        <div className="stack" style={{ gap: '8px', marginTop: '8px' }}>
-          {inv.map((item) => (
-            <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+          <StickyActionBar
+            left={
               <div>
-                <strong>{item.brandName} {item.itemName}</strong> ({item.packLabel}) · {formatRupees(item.unitPaise / 100)} · Stock {item.availableQty}
+                <div className="ui-text-muted">{t('wsBill.estSubtotal')}</div>
+                <strong>{formatRupees(estTotalPaise / 100)}</strong>
               </div>
-              <input
-                type="number"
-                min="0"
-                max={item.availableQty}
-                value={qtyMap[item.id] ?? 0}
-                onChange={(e) => setQtyMap((prev) => ({ ...prev, [item.id]: Math.max(0, Math.floor(Number(e.target.value) || 0)) }))}
-                style={{ width: '76px' }}
-                data-testid={`ws-bill-qty-${item.id}`}
-              />
-            </div>
-          ))}
+            }
+          >
+            <Button
+              variant="primary"
+              disabled={selectedItems.length === 0}
+              onClick={() => setStep(2)}
+              data-testid="ws-wizard-next-buyer"
+            >
+              {t('wsBill.nextBuyer')}
+            </Button>
+          </StickyActionBar>
         </div>
-      </div>
+      )}
 
-      <div className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <strong>Est. Subtotal: {formatRupees(estTotalPaise / 100)}</strong>
-        <button type="button" className="primary" disabled={busy || selectedItems.length === 0} onClick={() => void handleSubmit()} data-testid="ws-create-bill-submit">
-          {t('wsBill.createBtn')}
-        </button>
-      </div>
+      {step === 2 && (
+        <div className="ui-stack ui-stack--md">
+          <Card>
+            <div className="ui-stack ui-stack--sm">
+              <TextField
+                label={t('wsBill.lookupLabel')}
+                placeholder={t('wsBill.lookupPlaceholder')}
+                value={lookupInput}
+                onChange={(e) => setLookupInput(e.target.value)}
+                data-testid="ws-buyer-lookup-input"
+              />
+              <ButtonRow>
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => setShowQrScan(true)}
+                >
+                  {t('wsBill.scanQrBtn')}
+                </Button>
+                <Button
+                  variant="primary"
+                  disabled={busy || !lookupInput.trim()}
+                  onClick={() => void runLookup(lookupInput)}
+                  data-testid="ws-buyer-lookup-btn"
+                >
+                  {t('wsBill.lookupBtn')}
+                </Button>
+              </ButtonRow>
+
+              {buyer ? (
+                <div className="ui-banner ui-banner--success" data-testid="ws-buyer-matched">
+                  <div>
+                    <strong>{buyer.storeName}</strong> ({buyer.ownerName} · {buyer.phone})
+                    <div className="ui-text-muted">
+                      GSTIN: {buyer.gstinCode || 'Unregistered'} · Prior orders: {buyer.totalOrders} · Unpaid: {formatRupees(buyer.unpaidPaise / 100)}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="ui-stack ui-stack--sm">
+                  <div className="ui-text-muted">{t('wsBill.walkInHeading')}</div>
+                  <FormGrid cols={2}>
+                    <TextField
+                      label={t('wsBill.walkInNameLabel')}
+                      value={rawBuyerName}
+                      onChange={(e) => setRawBuyerName(e.target.value)}
+                    />
+                    <TextField
+                      label={t('wsBill.walkInPhoneLabel')}
+                      value={rawBuyerPhone}
+                      onChange={(e) => setRawBuyerPhone(e.target.value)}
+                    />
+                  </FormGrid>
+                </div>
+              )}
+            </div>
+          </Card>
+
+          <StickyActionBar
+            left={
+              <Button variant="secondary" onClick={() => setStep(1)}>
+                {t('wsBill.back')}
+              </Button>
+            }
+          >
+            <Button
+              variant="primary"
+              onClick={() => setStep(3)}
+              data-testid="ws-wizard-next-payment"
+            >
+              {t('wsBill.nextPayment')}
+            </Button>
+          </StickyActionBar>
+        </div>
+      )}
+
+      {step === 3 && (
+        <div className="ui-stack ui-stack--md">
+          <Card>
+            <div className="ui-stack ui-stack--sm">
+              <div className="ui-row-between">
+                <strong>{buyer ? buyer.storeName : rawBuyerName || 'Walk-in Buyer'}</strong>
+                <Badge tone={buyer ? 'success' : 'neutral'}>
+                  {buyer ? t('wsBill.counterBadge') : t('wsBill.memoBadge')}
+                </Badge>
+              </div>
+              <div className="ui-text-muted">
+                {selectedItems.length} SKU(s) · {t('wsBill.estSubtotal')}: <strong>{formatRupees(estTotalPaise / 100)}</strong>
+              </div>
+            </div>
+          </Card>
+
+          <div className="ui-stack ui-stack--xs">
+            <strong>{t('wsBill.payMethodLabel')}</strong>
+            <RadioCards
+              value={paymentMethod}
+              onChange={setPaymentMethod}
+              options={[
+                { value: 'cash', title: t('wsBill.payCash') },
+                { value: 'upi', title: t('wsBill.payUpi') },
+                { value: 'pay_later', title: t('wsBill.payLater') },
+              ]}
+            />
+          </div>
+
+          <StickyActionBar
+            left={
+              <Button variant="secondary" onClick={() => setStep(2)}>
+                {t('wsBill.back')}
+              </Button>
+            }
+          >
+            <Button
+              variant="primary"
+              disabled={busy || selectedItems.length === 0}
+              onClick={() => void handleSubmit()}
+              data-testid="ws-create-bill-submit"
+            >
+              {t('wsBill.createBtn')}
+            </Button>
+          </StickyActionBar>
+        </div>
+      )}
+
+      {showQrScan && (
+        <QrScannerModal
+          mode="customer"
+          onClose={() => setShowQrScan(false)}
+          onDetected={(val) => {
+            setLookupInput(val);
+            setShowQrScan(false);
+            void runLookup(val);
+          }}
+        />
+      )}
     </div>
   );
 }

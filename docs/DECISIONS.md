@@ -364,3 +364,11 @@
 ### D-UI-U3.1: Compact Business-Role Header, 7-Day Dismissible Customer GPS Banner & Driver Route-Only GPS
 - **Decision**: Restricted customer location bar, `20–30 min` chip, product search bar, Distance Calculator, Customer QR, and GPS prompt in `MobileHeader.tsx` away from `shopkeeper`/`wholesaler`/`admin`, replacing them with `.ui-business-header-pill`, bell, and avatar; added 7-day `localStorage` dismissal (`ook_gps_dismissed_until`) to the customer GPS banner; scoped the driver GPS banner to `page === 'Route'`; and set `main` bottom padding to `calc(var(--nav-h) + var(--space-8) + env(safe-area-inset-bottom, 0px))`.
 - **Why**: Resolves D5 (customer chrome cluttering business dashboards), stops the GPS banner from pushing down forms after dismissal, and keeps bottom actions above the fixed bottom navigation bar.
+
+---
+
+## UI Refresh U4: 3-Step Wholesale Create-Bill Wizard & Global Header/Contrast Polish Decisions
+
+### D-UI-U4.1: 3-Step `WholesalerCreateBillPage` Wizard + `StickyActionBar` & Header/Nav Contrast Fix
+- **Decision**: Rebuilt `WholesalerCreateBillPage.tsx` as a 3-step wizard (`Items` -> `Buyer` -> `Payment`) using `src/ui/` `Stepper`, `TextField`, `NumberField`, `RadioCards`, `StickyActionBar`, and `QrScannerModal` (auto-selecting `counter` when a registered buyer matches or `raw` for walk-in memos, eliminating the confusing `"Bill Kind"` select and `OOKBIZ:` jargon); enforced `44px` hit areas on `.mobile-wordmark` / `.mobile-header-actions > button` and WCAG AA contrast (`--text-muted` / `--text-primary`) on `.mobile-bottom-nav button small`, `.mobile-avatar`, and `.footer-brand`.
+- **Why**: Resolves D2 and fixes the global header/footer R3/R5/R7 findings across every role route.

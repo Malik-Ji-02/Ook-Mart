@@ -769,3 +769,33 @@ main {
   cursor: pointer;
   flex-shrink: 0;
 }
+
+.mobile-wordmark {
+  min-height: var(--touch-min);
+  padding: 2px 4px;
+}
+
+.mobile-header .mobile-header-actions > button {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+}
+
+.mobile-header .mobile-header-actions .mobile-avatar {
+  color: var(--text-primary);
+}
+
+.app .mobile-bottom-nav button,
+.app .mobile-bottom-nav button small {
+  color: var(--text-muted);
+}
+
+.app .mobile-bottom-nav button.active,
+.app .mobile-bottom-nav button.active small {
+  color: var(--brand-primary);
+}
+
+.app footer,
+.app footer .footer-brand,
+.app .breadcrumb {
+  color: var(--text-muted);
+}

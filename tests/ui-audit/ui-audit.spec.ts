@@ -166,7 +166,7 @@ async function auditCurrentPage(page: Page, screen: string, consoleErrors: strin
   const axe = await axeBuilder.analyze();
   const severe = axe.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious');
   if (severe.length > 0) {
-    fails.push(`R7:axe(${severe.map((s) => s.id).join(',')})`);
+    fails.push(`R7:axe(${severe.map((s) => `${s.id}[${s.nodes.map((n) => n.target.join(' ')).slice(0, 2).join(',')}]`).join(';')})`);
   }
 
   return fails;
@@ -398,6 +398,49 @@ test('UI Audit — U3 Role Shells & Business Header (D5 + 7d GPS dismiss)', asyn
     await page.reload();
     await expect(page.locator('.mobile-location')).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId('gps-permission-banner')).toHaveCount(0);
+    await context.close();
+  }
+});
+
+test('UI Audit — U4 Create-Bill Wizards (D2 390px + Shopkeeper)', async ({ browser }) => {
+  const screenDir = path.join(process.cwd(), 'docs', 'screens', 'ui-p4');
+  fs.mkdirSync(screenDir, { recursive: true });
+
+  // 1. Wholesaler 3-step create-bill wizard (D2)
+  {
+    const { context, page } = await loginRoleContext(
+      browser,
+      '+919000000041',
+      'app_user:ws-owner-1',
+      'wholesaler',
+      { width: 390, height: 844 },
+      'en',
+    );
+    const consoleErrors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+
+    await page.goto('/#/wholesaler/create-bill');
+    await expect(page.getByTestId('wholesaler-create-bill-page')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('[data-testid^="ws-bill-qty-"]').first()).toBeVisible({ timeout: 10000 });
+
+    const step1Fails = await auditCurrentPage(page, '/wholesaler/create-bill#step1', consoleErrors);
+    expect(step1Fails, `Wholesaler Create Bill step 1 failed R1-R10: ${step1Fails.join('; ')}`).toEqual([]);
+
+    await page.screenshot({ path: path.join(screenDir, 'after-d2-wholesaler-create-bill.png') });
+    const beforeD2 = path.join(process.cwd(), 'docs', 'screens', 'ui-p0', 'before-d2-wholesaler-create-bill.png');
+    if (fs.existsSync(beforeD2)) fs.copyFileSync(beforeD2, path.join(screenDir, 'before-d2-wholesaler-create-bill.png'));
+
+    await page.locator('[data-testid^="ws-bill-qty-"]').first().fill('1');
+    await page.getByTestId('ws-wizard-next-buyer').click();
+    await expect(page.getByTestId('ws-buyer-lookup-input')).toBeVisible({ timeout: 5000 });
+    const step2Fails = await auditCurrentPage(page, '/wholesaler/create-bill#step2', consoleErrors);
+    expect(step2Fails, `Wholesaler Create Bill step 2 failed R1-R10: ${step2Fails.join('; ')}`).toEqual([]);
+
+    await page.getByTestId('ws-wizard-next-payment').click();
+    await expect(page.getByTestId('ws-create-bill-submit')).toBeVisible({ timeout: 5000 });
+    const step3Fails = await auditCurrentPage(page, '/wholesaler/create-bill#step3', consoleErrors);
+    expect(step3Fails, `Wholesaler Create Bill step 3 failed R1-R10: ${step3Fails.join('; ')}`).toEqual([]);
+
     await context.close();
   }
 });
