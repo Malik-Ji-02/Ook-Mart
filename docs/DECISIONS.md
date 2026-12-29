@@ -356,3 +356,11 @@
 ### D-UI-U2.1: Portal-Based `Modal` / `Drawer` / `ConfirmDialog` Across All 12 Dialog Surfaces & `%` GST Display
 - **Decision**: Migrated all 12 modal/drawer files (`ShopkeeperInventoryEditModal`, `AddProductModal`, `ShopkeeperPaymentModal`, `WholesalerCataloguePage` edit modal, `CustomerPaymentModal`, `CustomerQrModal`, `PaymentSuccessReceiptModal`, `ProductQualityModal`, `QrScannerModal`, `ConsentModal`, `AdminApplicationDetailModal`, `AdminConfirmModal`, `AppModals`) to `src/ui/` `Modal`, `Drawer`, and `ConfirmDialog`, converted GST rate editing/display from `bps` to percentage (`5%`), and avoided nesting `CustomerQrModal` inside `AppModals`'s `<Modal>`.
 - **Why**: Eliminates transparent/unstyled `.modal-card` overlays (D1), guarantees Escape/backdrop dismissal, focus trapping, and 390px mobile bottom-sheet sizing across every modal, and removes internal `bps` jargon from user-visible forms.
+
+---
+
+## UI Refresh U3: Role-Specific Shells, Business Header & GPS Banner Decisions
+
+### D-UI-U3.1: Compact Business-Role Header, 7-Day Dismissible Customer GPS Banner & Driver Route-Only GPS
+- **Decision**: Restricted customer location bar, `20–30 min` chip, product search bar, Distance Calculator, Customer QR, and GPS prompt in `MobileHeader.tsx` away from `shopkeeper`/`wholesaler`/`admin`, replacing them with `.ui-business-header-pill`, bell, and avatar; added 7-day `localStorage` dismissal (`ook_gps_dismissed_until`) to the customer GPS banner; scoped the driver GPS banner to `page === 'Route'`; and set `main` bottom padding to `calc(var(--nav-h) + var(--space-8) + env(safe-area-inset-bottom, 0px))`.
+- **Why**: Resolves D5 (customer chrome cluttering business dashboards), stops the GPS banner from pushing down forms after dismissal, and keeps bottom actions above the fixed bottom navigation bar.

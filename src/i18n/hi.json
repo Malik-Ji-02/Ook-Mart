@@ -49,6 +49,10 @@
   "header.liveGpsActive": "लाइव GPS सक्रिय:",
   "header.precision": "±{{meters}}मी सटीकता",
   "header.calculate": "दूरी देखें",
+  "header.dismissGps": "GPS सूचना बंद करें",
+  "header.businessModeShopkeeper": "स्टोर कंसोल",
+  "header.businessModeWholesaler": "थोक कंसोल",
+  "header.businessModeAdmin": "एडमिन",
 
   "shell.breadcrumbRoot": "आपका मोहल्ला",
   "shell.footerLocal": "थोड़ा सा लोकल, बहुत बड़ा फ़र्क।",

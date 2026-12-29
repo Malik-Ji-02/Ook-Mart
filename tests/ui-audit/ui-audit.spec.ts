@@ -335,3 +335,69 @@ test('UI Audit — U2 Modals (R6 + D1 390px)', async ({ browser }) => {
 
   await context.close();
 });
+
+test('UI Audit — U3 Role Shells & Business Header (D5 + 7d GPS dismiss)', async ({ browser }) => {
+  const screenDir = path.join(process.cwd(), 'docs', 'screens', 'ui-p3');
+  fs.mkdirSync(screenDir, { recursive: true });
+
+  // 1. Wholesaler header must NOT show customer chrome (20-30 min, Search for milk, Store location, GPS banner)
+  {
+    const { context, page } = await loginRoleContext(
+      browser,
+      '+919000000041',
+      'app_user:ws-owner-1',
+      'wholesaler',
+      { width: 390, height: 844 },
+      'en',
+    );
+    await page.goto('/#/wholesaler/dashboard');
+    await expect(page.getByTestId('business-header-pill')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('.mobile-location')).toHaveCount(0);
+    await expect(page.locator('.mobile-search')).toHaveCount(0);
+    await expect(page.getByTestId('gps-permission-banner')).toHaveCount(0);
+    await page.screenshot({ path: path.join(screenDir, 'after-d5-wholesaler-header.png') });
+    const beforeWs = path.join(process.cwd(), 'docs', 'screens', 'ui-p0', 'before-d3-d5-wholesaler-dashboard.png');
+    if (fs.existsSync(beforeWs)) fs.copyFileSync(beforeWs, path.join(screenDir, 'before-d5-wholesaler-header.png'));
+    await context.close();
+  }
+
+  // 2. Shopkeeper header must NOT show customer chrome
+  {
+    const { context, page } = await loginRoleContext(
+      browser,
+      '+919000000031',
+      'app_user:retail-owner-1',
+      'shopkeeper',
+      { width: 390, height: 844 },
+      'en',
+    );
+    await page.goto('/#/shopkeeper/catalogue');
+    await expect(page.getByTestId('business-header-pill')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('.mobile-location')).toHaveCount(0);
+    await expect(page.locator('.mobile-search')).toHaveCount(0);
+    await expect(page.getByTestId('gps-permission-banner')).toHaveCount(0);
+    await page.screenshot({ path: path.join(screenDir, 'after-d5-shopkeeper-header.png') });
+    await context.close();
+  }
+
+  // 3. Customer GPS banner is dismissible and stays hidden on reload (7d)
+  {
+    const { context, page } = await loginRoleContext(
+      browser,
+      '+919000000011',
+      'app_user:customer-1',
+      'customer',
+      { width: 390, height: 844 },
+      'en',
+    );
+    await page.goto('/#/customer/home');
+    const banner = page.getByTestId('gps-permission-banner');
+    await expect(banner).toBeVisible({ timeout: 10000 });
+    await page.getByTestId('gps-banner-dismiss').click();
+    await expect(banner).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('.mobile-location')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('gps-permission-banner')).toHaveCount(0);
+    await context.close();
+  }
+});

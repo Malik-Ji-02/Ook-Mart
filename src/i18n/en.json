@@ -49,6 +49,10 @@
   "header.liveGpsActive": "Live GPS Active:",
   "header.precision": "±{{meters}}m precision",
   "header.calculate": "CALCULATE",
+  "header.dismissGps": "Dismiss GPS prompt",
+  "header.businessModeShopkeeper": "Store Console",
+  "header.businessModeWholesaler": "Wholesale Console",
+  "header.businessModeAdmin": "Admin",
 
   "shell.breadcrumbRoot": "Your neighbourhood",
   "shell.footerLocal": "A little local makes a big difference.",

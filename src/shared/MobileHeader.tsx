@@ -1,11 +1,26 @@
+import { useState } from 'react';
 import { useAppContext } from '../app/AppContext';
 import { useI18n } from '../i18n/I18nContext';
 import { Icon } from './Icon';
+
+const GPS_DISMISS_STORAGE_KEY = 'ook_gps_dismissed_until';
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+function readGpsDismissed(): boolean {
+  try {
+    const raw = localStorage.getItem(GPS_DISMISS_STORAGE_KEY);
+    if (!raw) return false;
+    return Number(raw) > Date.now();
+  } catch {
+    return false;
+  }
+}
 
 export function MobileHeader() {
   const { t } = useI18n();
   const {
     role,
+    page,
     go,
     setModal,
     selectedShop,
@@ -23,12 +38,38 @@ export function MobileHeader() {
     gpsAccuracy,
   } = useAppContext();
 
+  const [gpsDismissed, setGpsDismissed] = useState<boolean>(readGpsDismissed);
+  const isBusinessRole = role === 'shopkeeper' || role === 'wholesaler' || role === 'admin';
+  const showGpsArea = role === 'customer' || (role === 'driver' && page === 'Route');
+
+  const handleDismissGps = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setGpsDismissed(true);
+    try {
+      localStorage.setItem(GPS_DISMISS_STORAGE_KEY, String(Date.now() + SEVEN_DAYS_MS));
+    } catch {
+      // ignore storage failures in private contexts
+    }
+  };
+
+  const businessLabel =
+    role === 'shopkeeper'
+      ? selectedShop?.name || t('header.businessModeShopkeeper')
+      : role === 'wholesaler'
+        ? t('header.businessModeWholesaler')
+        : t('header.businessModeAdmin');
+
   return (
     <div className="mobile-header">
       <div className="mobile-header-top">
         <button className="mobile-wordmark" onClick={() => go('Discover')} aria-label="Ook Mart home">
           <span><img src="/ook-mart-logo.svg" alt="Ook Mart" className="mobile-mascot-img" /></span>Ook <strong>Mart</strong><i />
         </button>
+        {isBusinessRole && (
+          <span className="ui-business-header-pill" data-testid="business-header-pill">
+            {businessLabel}
+          </span>
+        )}
         <div className="mobile-header-actions">
           {role === 'customer' && (
             <button
@@ -40,14 +81,16 @@ export function MobileHeader() {
               <span>📱</span>
             </button>
           )}
-          <button
-            className="mobile-header-calc-btn"
-            aria-label="Distance Calculator"
-            title="Calculate distance from live location to shops"
-            onClick={() => { setCalcShop(selectedShop || shops[0]); setModal('Distance Calculator'); }}
-          >
-            <Icon name="ruler" size={19} />
-          </button>
+          {!isBusinessRole && (
+            <button
+              className="mobile-header-calc-btn"
+              aria-label="Distance Calculator"
+              title="Calculate distance from live location to shops"
+              onClick={() => { setCalcShop(selectedShop || shops[0]); setModal('Distance Calculator'); }}
+            >
+              <Icon name="ruler" size={19} />
+            </button>
+          )}
           <button aria-label="Notifications" onClick={() => setModal('Notifications')}>
             <Icon name="bell" size={21} /><i />
           </button>
@@ -56,37 +99,43 @@ export function MobileHeader() {
           </button>
         </div>
       </div>
-      <button className="mobile-location" onClick={() => setModal('Delivery location')}>
-        <Icon name="pin" size={16} />
-        <span>
-          <small>{role === 'driver' ? t('header.activeDeliveryZone') : role === 'shopkeeper' || role === 'wholesaler' ? t('header.storeLocation') : t('header.deliveringHome')}</small>
-          <strong>{address}</strong>
-        </span>
-        <Icon name="down" size={15} />
-        <span className="delivery-estimate">
-          {role === 'driver' ? (
-            <>
-              <span className={'fleet-online-dot ' + (deliveryOnline ? 'active' : '')} style={{ display: 'inline-block', marginRight: '5px' }} />
-              {deliveryOnline ? t('header.dutyOnline') : t('header.dutyOffline')}
-            </>
-          ) : (
-            <><Icon name="clock" size={13} />{t('header.deliveryWindow')}</>
-          )}
-        </span>
-      </button>
-      <div className="mobile-search">
-        <Icon name="search" size={20} />
-        <input
-          aria-label="Search products and shops"
-          value={search}
-          onChange={(e) => { setSearch(e.target.value); if (e.target.value) setPage('Search'); }}
-          placeholder={role === 'driver' ? t('header.searchDriverPlaceholder') : t('header.searchPlaceholder')}
-        />
-        {search && <button aria-label="Clear search" onClick={() => setSearch('')}>×</button>}
-        <span><Icon name="list" size={19} /><button aria-label="Open shopping lists" onClick={() => go('Shopping lists')} /></span>
-      </div>
-      {!isGpsActive ? (
-        <div className="location-permission-banner" onClick={requestLiveLocation}>
+
+      {!isBusinessRole && (
+        <>
+          <button className="mobile-location" onClick={() => setModal('Delivery location')}>
+            <Icon name="pin" size={16} />
+            <span>
+              <small>{role === 'driver' ? t('header.activeDeliveryZone') : t('header.deliveringHome')}</small>
+              <strong>{address}</strong>
+            </span>
+            <Icon name="down" size={15} />
+            <span className="delivery-estimate">
+              {role === 'driver' ? (
+                <>
+                  <span className={'fleet-online-dot ' + (deliveryOnline ? 'active' : '')} style={{ display: 'inline-block', marginRight: '5px' }} />
+                  {deliveryOnline ? t('header.dutyOnline') : t('header.dutyOffline')}
+                </>
+              ) : (
+                <><Icon name="clock" size={13} />{t('header.deliveryWindow')}</>
+              )}
+            </span>
+          </button>
+          <div className="mobile-search">
+            <Icon name="search" size={20} />
+            <input
+              aria-label="Search products and shops"
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); if (e.target.value) setPage('Search'); }}
+              placeholder={role === 'driver' ? t('header.searchDriverPlaceholder') : t('header.searchPlaceholder')}
+            />
+            {search && <button aria-label="Clear search" onClick={() => setSearch('')}>×</button>}
+            <span><Icon name="list" size={19} /><button aria-label="Open shopping lists" onClick={() => go('Shopping lists')} /></span>
+          </div>
+        </>
+      )}
+
+      {showGpsArea && !isGpsActive && !gpsDismissed && (
+        <div className="location-permission-banner" data-testid="gps-permission-banner" onClick={requestLiveLocation}>
           <div className="lpb-icon-box"><Icon name="locate" size={20} /></div>
           <div className="lpb-content">
             <div className="lpb-title"><strong>{t('header.enableGps')}</strong><span className="lpb-badge">{t('header.recommended')}</span></div>
@@ -99,8 +148,19 @@ export function MobileHeader() {
           >
             {isLocating ? t('header.detecting') : t('header.startGps')}
           </button>
+          <button
+            type="button"
+            className="ui-gps-dismiss-btn"
+            aria-label={t('header.dismissGps')}
+            data-testid="gps-banner-dismiss"
+            onClick={handleDismissGps}
+          >
+            ✕
+          </button>
         </div>
-      ) : (
+      )}
+
+      {showGpsArea && isGpsActive && (
         <div className="live-gps-active-strip">
           <span className="live-pulse-dot active" />
           <span>
