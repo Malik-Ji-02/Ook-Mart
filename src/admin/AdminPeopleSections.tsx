@@ -33,7 +33,7 @@ export function AdminUsersSection({ runDestructive, notify }: ActionHelper) {
     <div>
       <div className="adm-toolbar">
         <input className="adm-input" placeholder="Search name, phone, id…" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
-        <select className="adm-select" value={role} onChange={(e) => setRole(e.target.value)}>
+        <select aria-label="Filter users by role" className="adm-select" value={role} onChange={(e) => setRole(e.target.value)}>
           <option value="">All roles</option>
           <option value="customer">Customer</option>
           <option value="shopkeeper">Shopkeeper</option>
@@ -41,7 +41,7 @@ export function AdminUsersSection({ runDestructive, notify }: ActionHelper) {
           <option value="wholesaler">Wholesaler</option>
           <option value="admin">Admin</option>
         </select>
-        <select className="adm-select" value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select aria-label="Filter users by status" className="adm-select" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">All statuses</option>
           <option value="active">Active</option>
           <option value="suspended">Suspended</option>
@@ -141,12 +141,12 @@ export function AdminShopsSection({ runDestructive, notify }: ActionHelper) {
     <div>
       <div className="adm-toolbar">
         <input className="adm-input" placeholder="Search shop, GSTIN, owner…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="adm-select" value={storeKind} onChange={(e) => setStoreKind(e.target.value)}>
+        <select aria-label="Filter shops by store kind" className="adm-select" value={storeKind} onChange={(e) => setStoreKind(e.target.value)}>
           <option value="">Retail & Wholesale</option>
           <option value="retail">Retail</option>
           <option value="wholesale">Wholesale</option>
         </select>
-        <select className="adm-select" value={appState} onChange={(e) => setAppState(e.target.value)}>
+        <select aria-label="Filter shops by approval state" className="adm-select" value={appState} onChange={(e) => setAppState(e.target.value)}>
           <option value="">All states</option>
           <option value="submitted">Submitted</option>
           <option value="approved">Approved</option>

@@ -1,198 +1,144 @@
 {
-  "generatedUtc": "2026-12-28T14:24:12.848Z",
-  "totalChecks": 22,
+  "generatedUtc": "2026-12-29T03:16:12.666Z",
+  "totalChecks": 23,
   "findings": [
     {
       "screen": "/admin/overview",
       "viewport": "1280x800",
       "locale": "en",
-      "failures": [
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/users",
       "viewport": "1280x800",
       "locale": "en",
-      "failures": [
-        "R2:inputs(input(h=33,fs=13,b=2,p=20),select(h=35,fs=13,b=2,p=20),select(h=35,fs=13,b=2,p=20))",
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))",
-        "R7:axe(select-name)"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/shops",
       "viewport": "1280x800",
       "locale": "en",
-      "failures": [
-        "R2:inputs(input(h=33,fs=13,b=2,p=20),select(h=35,fs=13,b=2,p=20),select(h=35,fs=13,b=2,p=20))",
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))",
-        "R7:axe(select-name)"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/drivers",
       "viewport": "1280x800",
       "locale": "en",
-      "failures": [
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/catalog",
       "viewport": "1280x800",
       "locale": "en",
-      "failures": [
-        "R2:inputs(select(h=35,fs=13,b=2,p=20))",
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))",
-        "R7:axe(select-name)"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/bills",
       "viewport": "1280x800",
       "locale": "en",
-      "failures": [
-        "R2:inputs(select(h=35,fs=13,b=2,p=20))",
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))",
-        "R7:axe(select-name)"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/deliveries",
       "viewport": "1280x800",
       "locale": "en",
-      "failures": [
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/wholesale",
       "viewport": "1280x800",
       "locale": "en",
-      "failures": [
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/audit",
       "viewport": "1280x800",
       "locale": "en",
-      "failures": [
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/settings",
       "viewport": "1280x800",
       "locale": "en",
-      "failures": [
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/tickets",
       "viewport": "1280x800",
       "locale": "en",
-      "failures": [
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/overview",
       "viewport": "1024x768",
       "locale": "en",
-      "failures": [
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/users",
       "viewport": "1024x768",
       "locale": "en",
-      "failures": [
-        "R2:inputs(input(h=33,fs=13,b=2,p=20),select(h=35,fs=13,b=2,p=20),select(h=35,fs=13,b=2,p=20))",
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))",
-        "R7:axe(select-name)"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/shops",
       "viewport": "1024x768",
       "locale": "en",
-      "failures": [
-        "R2:inputs(input(h=33,fs=13,b=2,p=20),select(h=35,fs=13,b=2,p=20),select(h=35,fs=13,b=2,p=20))",
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))",
-        "R7:axe(select-name)"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/drivers",
       "viewport": "1024x768",
       "locale": "en",
-      "failures": [
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/catalog",
       "viewport": "1024x768",
       "locale": "en",
-      "failures": [
-        "R2:inputs(select(h=35,fs=13,b=2,p=20))",
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))",
-        "R7:axe(select-name)"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/bills",
       "viewport": "1024x768",
       "locale": "en",
-      "failures": [
-        "R2:inputs(select(h=35,fs=13,b=2,p=20))",
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))",
-        "R7:axe(select-name)"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/deliveries",
       "viewport": "1024x768",
       "locale": "en",
-      "failures": [
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/wholesale",
       "viewport": "1024x768",
       "locale": "en",
-      "failures": [
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/audit",
       "viewport": "1024x768",
       "locale": "en",
-      "failures": [
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/settings",
       "viewport": "1024x768",
       "locale": "en",
-      "failures": [
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))"
-      ]
+      "failures": []
     },
     {
       "screen": "/admin/tickets",
       "viewport": "1024x768",
       "locale": "en",
-      "failures": [
-        "R3/R5:buttons(Overview(h=33,px=24),Users(h=33,px=24),Shops & Wholesaler(h=33,px=24),Drivers(h=33,px=24))"
-      ]
+      "failures": []
+    },
+    {
+      "screen": "/admin/overview",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
     }
   ]
 }

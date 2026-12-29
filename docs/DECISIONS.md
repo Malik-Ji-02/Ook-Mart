@@ -380,3 +380,11 @@
 ### D-UI-U5.1: Pure SVG Dashboard Charts, 15s Catalogue Timeout & Compact Monogram Placeholders
 - **Decision**: Rebuilt `WholesalerDashboardPage.tsx` with `StatGrid`/`KpiCard` and lightweight inline `<svg>` charts (zero external chart dependency), added a 15-second timeout + `ErrorState` Retry in `WholesalerCataloguePage.tsx`, replaced the default shelf stock photo fallback in `media.ts` with an inline neutral SVG placeholder (`hasCustomProductPhoto` + `.ui-monogram-thumb`), and replaced the wrapping chip row in `ShopkeeperCataloguePage.tsx` with `SegmentedControl` + `.ui-tool-grid`.
 - **Why**: Resolves D3, D4, D6, and D8 cleanly with zero extra bundle bloat and full offline/deterministic testability.
+
+---
+
+## UI Refresh U6: Admin Desktop & Mobile Dashboard Accessibility Decisions
+
+### D-UI-U6.1: `44px` Admin Controls, `16px` Filter Inputs, Accessible `<select>` Labels & `390px` Responsive Nav
+- **Decision**: Standardized `.adm-nav-btn`, `.adm-btn`, `.adm-input`, and `.adm-select` in `src/admin/admin.css` to `min-height: 44px` (`16px` font on inputs/selects), darkened `.adm-card small` to `#4f6255`, added `align-items: center; white-space: nowrap` for `<=820px`, and added `aria-label` to all filter `<select>` controls in `AdminPeopleSections.tsx`, `AdminOpsSections.tsx`, and `AdminPhotoModerationPanel.tsx`.
+- **Why**: Achieves `0/23` R1–R10 violations across all 14 Admin sections at `1280x800`, `1024x768`, and `390x844` while preserving the existing Admin desktop layout and testids.

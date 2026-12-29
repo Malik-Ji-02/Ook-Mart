@@ -245,7 +245,9 @@ for (const s of specs) {
 test('UI Audit — admin', async ({ browser }) => {
   const allowFailures = process.env.UI_AUDIT_ALLOW_FAIL === '1';
   const adminFindings: RuleFinding[] = [];
-  for (const [w, h] of [[1280, 800], [1024, 768]] as Array<[number, number]>) {
+  const screenDir = path.join(process.cwd(), 'docs', 'screens', 'ui-p6');
+  fs.mkdirSync(screenDir, { recursive: true });
+  for (const [w, h] of [[1280, 800], [1024, 768], [390, 844]] as Array<[number, number]>) {
     const context = await browser.newContext({ viewport: { width: w, height: h } });
     const page = await context.newPage();
     await installDeterministicHarness(page, context);
@@ -256,11 +258,15 @@ test('UI Audit — admin', async ({ browser }) => {
     await page.locator('#admin-password-input').fill(deriveSeedPasswordForUser('app_user:admin-1'));
     await page.getByRole('button', { name: /Sign In|Log In/i }).click();
     await expect(page.getByTestId('admin-nav-overview')).toBeVisible({ timeout: 10000 });
-    for (const sec of ADMIN_SECTIONS) {
+    const sections = w === 390 ? ['overview'] : ADMIN_SECTIONS;
+    for (const sec of sections) {
       const btn = page.getByTestId(`admin-nav-${sec}`);
       if (await btn.count()) {
         await btn.click();
         await page.waitForTimeout(120);
+        if (sec === 'overview' && (w === 1280 || w === 390)) {
+          await page.screenshot({ path: path.join(screenDir, `after-admin-overview-${w}.png`) });
+        }
         const fails = await auditCurrentPage(page, `/admin/${sec}`, consoleErrors);
         const row = { screen: `/admin/${sec}`, viewport: `${w}x${h}`, locale: 'en', failures: fails };
         adminFindings.push(row);

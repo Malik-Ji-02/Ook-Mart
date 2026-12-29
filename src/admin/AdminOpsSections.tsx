@@ -45,7 +45,7 @@ export function AdminOpsSections({ section, runDestructive, notify }: Props) {
     return (
       <div>
         <div className="adm-toolbar">
-          <select className="adm-select" value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <select aria-label="Filter bills by state" className="adm-select" value={filter} onChange={(e) => setFilter(e.target.value)}>
             <option value="">All states</option>
             <option value="draft">Draft</option>
             <option value="submitted">Submitted</option>

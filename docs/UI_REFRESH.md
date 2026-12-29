@@ -51,3 +51,6 @@
   - `WholesalerCataloguePage.tsx` (`D4`): Added 15s timeout, `SkeletonCard` loading state, and `ErrorState` with Retry button.
   - `media.ts` + `ShopkeeperCataloguePage.tsx` (`D6`, `D8`): Replaced shelf stock photo fallback with inline neutral SVG placeholder / `56px` `.ui-monogram-thumb`, replaced wrapping chips with `SegmentedControl` + 2-column `.ui-tool-grid`, and removed the duplicate subheading.
   - **Before/After Inspection (`after-d3-wholesaler-dashboard.png`, `after-d4-wholesaler-catalogue.png`, `after-d6-d8-shopkeeper-catalogue.png`)**: All three render cleanly at 390px with zero R1–R10 violations and zero `"other"` differences.
+- **U6 (`ui-p6`) — Admin Desktop & Mobile Dashboard**:
+  - Updated `src/admin/admin.css` (`.adm-nav-btn`, `.adm-input`, `.adm-select`, `.adm-btn` >= `44px`, `16px` filter inputs, `#4f6255` muted label contrast, and horizontal `390px` responsive topbar) and added `aria-label` to all Admin `<select>` filters (`AdminPeopleSections.tsx`, `AdminOpsSections.tsx`, `AdminPhotoModerationPanel.tsx`).
+  - **Verification**: `UI Audit — admin` passed `23/23` checks (`0` violations) across `1280x800`, `1024x768`, and `390x844` (`after-admin-overview-1280.png`, `after-admin-overview-390.png` inspected; fixed `390px` nav button vertical stretch).

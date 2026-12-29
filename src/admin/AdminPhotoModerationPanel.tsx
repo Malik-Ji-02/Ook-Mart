@@ -74,6 +74,7 @@ export function AdminPhotoModerationPanel({ notify }: { notify: (msg: string) =>
       <div className="adm-toolbar" style={{ justifyContent: 'space-between', marginBottom: '10px' }}>
         <h3 style={{ margin: 0 }}>Product Photo Moderation Queue</h3>
         <select
+          aria-label="Filter photo moderation queue by status"
           className="adm-select"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as 'pending' | 'approved' | 'rejected' | 'all')}
