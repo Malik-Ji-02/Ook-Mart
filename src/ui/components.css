@@ -729,8 +729,8 @@
   border: var(--border-1);
 }
 
-main {
-  padding-bottom: calc(var(--nav-h) + var(--space-8) + env(safe-area-inset-bottom, 0px));
+.app main {
+  padding-bottom: calc(var(--nav-h) + 40px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 .ui-row-between {
@@ -838,4 +838,234 @@ main {
   font-weight: 800;
   font-size: var(--text-base);
   flex-shrink: 0;
+}
+
+.ui-stack--xs { gap: var(--space-1); }
+.ui-stack--sm { gap: var(--space-2); }
+.ui-stack--md { gap: var(--space-4); }
+
+.ui-text-muted { color: var(--text-muted); font-size: var(--text-sm); margin: 0; }
+.ui-text-center { text-align: center; }
+.ui-text-left { text-align: left; }
+.ui-section-title { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 800; color: var(--text-primary); margin: 0; }
+.ui-row-wrap { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+
+.ui-code-pill {
+  display: inline-block;
+  font-family: monospace;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--brand-primary);
+  background: var(--bg-subtle);
+  padding: 6px 12px;
+  border-radius: 8px;
+  letter-spacing: 1px;
+}
+
+.ui-banner {
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  border: var(--border-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.ui-banner--info { background: var(--info-bg); color: var(--info-text); }
+.ui-banner--success { background: var(--success-bg); color: var(--success-text); }
+.ui-banner--warning { background: var(--warn-bg); color: var(--warn-text); }
+
+.ui-btn--primary { background: var(--brand-primary); color: var(--text-inverse); border-color: var(--brand-primary); }
+.ui-btn--full { width: 100%; }
+
+.mobile-search input {
+  min-height: var(--touch-min);
+  font-size: 16px;
+}
+
+.mobile-search button,
+.mobile-location,
+.lpb-action-btn {
+  min-height: var(--touch-min);
+}
+
+.app .mobile-header .mobile-search input {
+  min-height: var(--touch-min);
+  font-size: 16px;
+  border: 1px solid var(--border-strong);
+  padding: 0 12px;
+  border-radius: var(--radius-control);
+}
+
+.app .mobile-location small,
+.app .mobile-location .delivery-estimate,
+.app .eyebrow,
+.app .page-heading p,
+.app .dp-score-lbl {
+  color: var(--text-muted);
+}
+
+.app button.primary,
+.app button.outline,
+.app .dp-toggle-btn,
+.app .pill-btn,
+.app .quality-badge-btn,
+.app .shop-mode-pill {
+  min-height: var(--touch-min);
+}
+
+.app input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.app select,
+.app textarea,
+.app .field,
+.app .search-bar input {
+  min-height: var(--touch-min) !important;
+  font-size: 16px !important;
+}
+
+.app button:not(.text-button):not(.pill):not(.leaflet-control-container button) {
+  min-height: var(--touch-min);
+}
+
+.app .map-disclaimer,
+.app .delivery-order-card small,
+.app .delivery-details span,
+.app .shop-title .rating,
+.app .empty-state p,
+.app .pickup span {
+  color: var(--text-muted) !important;
+}
+
+.app .shop-body .delivery-details b,
+.app .shop-body .offer {
+  color: var(--text-primary) !important;
+}
+
+.app .lpb-badge {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.app .segmented > button {
+  color: var(--text-secondary);
+  min-height: var(--touch-min);
+}
+
+.app .segmented > button.active {
+  color: var(--brand-primary);
+}
+
+.app .empty-state > p,
+.app .feature-pill,
+.app .metric > p,
+.app .metric > small,
+.app .product > small,
+.app .product > p,
+.app .fleet-status-left small,
+.app .fleet-stat-card > span,
+.app button small {
+  color: var(--text-muted);
+}
+
+.app .product-image .tiny-badge {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.app .chip,
+.app .filter-chip,
+.app .add,
+.app .product-bottom button,
+.app .quality-badge,
+.app .fleet-status-btn,
+.app .shop-header button,
+.app .products .product button,
+.app .dp-duty-btn {
+  min-height: var(--touch-min);
+}
+
+.app .dp-edit-input,
+.app .dp-edit-textarea {
+  min-height: var(--touch-min);
+  font-size: 16px;
+}
+
+.app .dp-menu-card button small,
+.app .section-heading p,
+.app .delivery-order-card small,
+.app .customer-profile-view small,
+.app .shop-location-heading p,
+.app .shop-location-caption span,
+.app .shop-card-extra span,
+.app .shop-body .freshness,
+.app .mini-avatars b,
+.app .category span,
+.app .reward-banner p,
+.app .reward-banner button,
+.app .list-banner p,
+.app .list-banner button {
+  color: var(--text-primary) !important;
+}
+
+.card {
+  background: var(--bg-surface);
+  border: var(--border-1);
+  border-radius: var(--radius-card);
+  padding: var(--card-pad);
+  box-shadow: var(--shadow-sm);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.dp-wallet-card,
+.account-security-panel,
+.location-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.dp-lang-btn,
+.recenter,
+.fit-all {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  border: var(--border-1);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mini-shop {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.eh-sub {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.home-products-section,
+.customer-loyalty-view,
+.digital-bills-container,
+.explore-search-view,
+.household-planner-view,
+.smart-ai-basket-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.app .mini-avatars b {
+  background: var(--bg-subtle) !important;
+}
+
+.app .filter-buttons button {
+  min-height: var(--touch-min);
+  color: var(--text-secondary);
 }

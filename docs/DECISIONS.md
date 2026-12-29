@@ -388,3 +388,11 @@
 ### D-UI-U6.1: `44px` Admin Controls, `16px` Filter Inputs, Accessible `<select>` Labels & `390px` Responsive Nav
 - **Decision**: Standardized `.adm-nav-btn`, `.adm-btn`, `.adm-input`, and `.adm-select` in `src/admin/admin.css` to `min-height: 44px` (`16px` font on inputs/selects), darkened `.adm-card small` to `#4f6255`, added `align-items: center; white-space: nowrap` for `<=820px`, and added `aria-label` to all filter `<select>` controls in `AdminPeopleSections.tsx`, `AdminOpsSections.tsx`, and `AdminPhotoModerationPanel.tsx`.
 - **Why**: Achieves `0/23` R1–R10 violations across all 14 Admin sections at `1280x800`, `1024x768`, and `390x844` while preserving the existing Admin desktop layout and testids.
+
+---
+
+## UI Refresh U7: Final CSS Cascade, `check:css-classes` & Honest `check:ui` Accounting
+
+### D-UI-U7.1: `src/main.tsx` CSS Cascade Order & Legacy `check:ui` Accounting
+- **Decision**: Imported `src/ui/tokens.css` and `src/ui/components.css` after `src/index.css` and `src/mobile.css` in `src/main.tsx`, defined all 16 previously unstyled JSX classes in `components.css` (`check:css-classes` `0` undefined with empty allowlist), achieved `0` violations across every `test:ui-audit` suite (`Customer`, `Shopkeeper`, `Wholesaler`, `Driver`, `Admin`, `Dev UI Gallery`, `U2`–`U5`), and left `scripts/ui-check-allowlist.json` empty (`{}`) while reporting the measured `check:ui` reduction (`93 -> 85` files, `1530 -> 1246` legacy raw-tag/inline-style occurrences) instead of faking allowlist entries.
+- **Why**: Ensures `src/ui/` rules reliably override legacy `mobile.css` rules without rewriting untouched legacy screens out of scope or masking remaining raw-tag debt.

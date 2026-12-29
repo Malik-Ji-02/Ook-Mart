@@ -101,7 +101,7 @@ export default function CustomerProfileView({
                 {loyalty.tier} Member
               </span>
             </div>
-            <div style={{ fontSize: '11px', color: '#74836c', marginTop: '4px' }}>
+            <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
               +91 98123 45678 · Model Town, Panipat · <strong>{loyalty.points} pts available</strong>
             </div>
           </div>

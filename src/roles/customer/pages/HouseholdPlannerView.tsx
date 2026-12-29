@@ -117,12 +117,12 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '12px' }}>
           <div>
-            <div style={{ fontSize: '11px', color: '#728169', fontWeight: 700, letterSpacing: '0.8px' }}>
+            <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 700, letterSpacing: '0.8px' }}>
               MONTHLY PAID SPEND VS BUDGET
             </div>
             <div style={{ fontSize: '26px', fontWeight: 800, color: '#1a492b', marginTop: '4px' }}>
               {formatPaise(monthlySpentPaise)}{' '}
-              <span style={{ fontSize: '14px', color: '#687e60', fontWeight: 500 }}>/ {formatPaise(monthlyBudgetPaise)}</span>
+              <span style={{ fontSize: '14px', color: 'var(--text-muted)', fontWeight: 500 }}>/ {formatPaise(monthlyBudgetPaise)}</span>
             </div>
           </div>
 
@@ -155,7 +155,7 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
       <div style={{ background: '#ffffff', border: '1.5px solid #dce6cf', borderRadius: '14px', padding: '18px', marginBottom: '20px' }}>
         <h3 style={{ margin: '0 0 8px', fontSize: '15px', color: '#174026' }}>Pantry Replenishment Cycles</h3>
         {loading ? (
-          <div style={{ fontSize: '12px', color: '#6b7d64' }}>Loading pantry history…</div>
+          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Loading pantry history…</div>
         ) : !forecast?.hasEnoughData && (forecast?.items.length ?? 0) === 0 ? (
           <div data-testid="pantry-thin-data" style={{ fontSize: '12.5px', color: '#5b6f54', background: '#f7faf3', padding: '10px 12px', borderRadius: '8px' }}>
             {t('planner.thinData')}
@@ -169,7 +169,7 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
               >
                 <div>
                   <strong style={{ fontSize: '13px', color: '#174026' }}>{item.itemName}</strong>{' '}
-                  <small style={{ color: '#6b7d64' }}>({item.packLabel})</small>
+                  <small style={{ color: 'var(--text-muted)' }}>({item.packLabel})</small>
                   <div style={{ fontSize: '11px', color: item.status === 'reorder_soon' ? '#9e3b24' : '#586e51' }}>
                     {item.avgCycleDays !== null
                       ? `Avg cycle ${item.avgCycleDays}d · ${item.daysRemaining ?? 0}d left · ${item.bestShopName || 'Nearby shop'}`

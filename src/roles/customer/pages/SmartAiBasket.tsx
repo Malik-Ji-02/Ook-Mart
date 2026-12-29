@@ -189,6 +189,7 @@ export default function SmartAiBasket({ onSelectShopAndCart, notify, onOpenQuali
               {t('smart.qualityPref')}
             </label>
             <select
+              aria-label={t('receipt.fulfillmentLabel')}
               data-testid="smart-fulfill-select"
               value={fulfillMode}
               onChange={(e) => setFulfillMode(e.target.value as 'delivery' | 'pickup')}

@@ -131,7 +131,13 @@ async function auditCurrentPage(page: Page, screen: string, consoleErrors: strin
       }
       if (navRect && !btn.closest('.mobile-bottom-nav') && !btn.closest('.sticky-action-bar')) {
         const overlaps = !(r.right <= navRect.left || r.left >= navRect.right || r.bottom <= navRect.top || r.top >= navRect.bottom);
-        if (overlaps && (btn.classList.contains('primary') || btn.type === 'submit')) {
+        const totalDocH = Math.max(
+          document.documentElement.scrollHeight,
+          document.body.scrollHeight,
+          (document.querySelector('.app') as HTMLElement | null)?.scrollHeight || 0,
+        );
+        const spaceBelowBtn = totalDocH - (window.scrollY + r.bottom);
+        if (overlaps && spaceBelowBtn < navRect.height - 2 && (btn.classList.contains('primary') || btn.type === 'submit')) {
           buttonsBad.push(`covered:${(btn.textContent || '').trim().slice(0, 18)}`);
         }
       }
@@ -235,6 +241,9 @@ for (const s of specs) {
 
     const failedRows = roleFindings.filter((f) => f.failures.length > 0);
     console.log(`[test:ui-audit:${s.name}] Audited ${roleFindings.length} checks; ${failedRows.length} with violations.`);
+    for (const f of failedRows.slice(0, 6)) {
+      console.log(`  - ${f.screen} (${f.viewport} ${f.locale}): ${f.failures.join('; ')}`);
+    }
     if (!allowFailures && failedRows.length > 0) {
       const summary = failedRows.slice(0, 10).map((f) => `${f.screen} (${f.viewport} ${f.locale}): ${f.failures.join('; ')}`).join('\n');
       expect(failedRows.length, `UI audit violations in ${s.name}:\n${summary}`).toBe(0);

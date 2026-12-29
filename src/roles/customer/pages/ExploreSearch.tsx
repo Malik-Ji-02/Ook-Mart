@@ -125,8 +125,9 @@ export default function ExploreSearch({
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span style={{ fontSize: '11px', color: '#68795e', fontWeight: 600 }}>Category:</span>
             <select
+              aria-label="Filter by category"
               className="field"
-              style={{ margin: 0, padding: '6px 10px', fontSize: '11px', width: 'auto' }}
+              style={{ margin: 0, width: 'auto' }}
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
             >
@@ -142,8 +143,9 @@ export default function ExploreSearch({
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span style={{ fontSize: '11px', color: '#68795e', fontWeight: 600 }}>Brand:</span>
             <select
+              aria-label="Filter by brand"
               className="field"
-              style={{ margin: 0, padding: '6px 10px', fontSize: '11px', width: 'auto' }}
+              style={{ margin: 0, width: 'auto' }}
               value={selectedBrand}
               onChange={(e) => setSelectedBrand(e.target.value)}
             >
@@ -159,8 +161,9 @@ export default function ExploreSearch({
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span style={{ fontSize: '11px', color: '#68795e', fontWeight: 600 }}>Price:</span>
             <select
+              aria-label="Filter by price"
               className="field"
-              style={{ margin: 0, padding: '6px 10px', fontSize: '11px', width: 'auto' }}
+              style={{ margin: 0, width: 'auto' }}
               value={priceTier}
               onChange={(e) => setPriceTier(e.target.value as any)}
             >
@@ -175,8 +178,9 @@ export default function ExploreSearch({
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: 'auto' }}>
             <span style={{ fontSize: '11px', color: '#68795e', fontWeight: 600 }}>Sort by:</span>
             <select
+              aria-label="Sort products"
               className="field"
-              style={{ margin: 0, padding: '6px 10px', fontSize: '11px', width: 'auto' }}
+              style={{ margin: 0, width: 'auto' }}
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
             >

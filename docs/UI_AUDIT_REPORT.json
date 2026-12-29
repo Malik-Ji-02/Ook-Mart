@@ -1,7 +1,817 @@
 {
-  "generatedUtc": "2026-12-29T03:16:12.666Z",
-  "totalChecks": 23,
+  "generatedUtc": "2026-12-29T04:11:48.782Z",
+  "totalChecks": 158,
   "findings": [
+    {
+      "screen": "/customer/discover",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/nearby",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/smart-cart",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/cart",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/shop",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/search",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/rewards",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/favourites",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/lists",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/services",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/orders",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/account",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/account/loyalty",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/account/bills",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/account/orders",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/account/preferences",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/account/support",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/customer/discover",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/customer/nearby",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/customer/smart-cart",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/customer/cart",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/customer/shop",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/customer/search",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/customer/rewards",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/customer/favourites",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/customer/lists",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/customer/services",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/customer/orders",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/customer/account",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/customer/account/loyalty",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/customer/account/bills",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/customer/account/orders",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/customer/account/preferences",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/customer/account/support",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/dashboard",
+      "viewport": "360x740",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/orders",
+      "viewport": "360x740",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/orders/history",
+      "viewport": "360x740",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/create-bill",
+      "viewport": "360x740",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/catalogue",
+      "viewport": "360x740",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/buy-goods",
+      "viewport": "360x740",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/search",
+      "viewport": "360x740",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/account",
+      "viewport": "360x740",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/dashboard",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/orders",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/orders/history",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/create-bill",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/catalogue",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/buy-goods",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/search",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/account",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/dashboard",
+      "viewport": "430x932",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/orders",
+      "viewport": "430x932",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/orders/history",
+      "viewport": "430x932",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/create-bill",
+      "viewport": "430x932",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/catalogue",
+      "viewport": "430x932",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/buy-goods",
+      "viewport": "430x932",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/search",
+      "viewport": "430x932",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/account",
+      "viewport": "430x932",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/dashboard",
+      "viewport": "360x740",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/orders",
+      "viewport": "360x740",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/orders/history",
+      "viewport": "360x740",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/create-bill",
+      "viewport": "360x740",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/catalogue",
+      "viewport": "360x740",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/buy-goods",
+      "viewport": "360x740",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/search",
+      "viewport": "360x740",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/account",
+      "viewport": "360x740",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/dashboard",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/orders",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/orders/history",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/create-bill",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/catalogue",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/buy-goods",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/search",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/account",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/dashboard",
+      "viewport": "430x932",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/orders",
+      "viewport": "430x932",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/orders/history",
+      "viewport": "430x932",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/create-bill",
+      "viewport": "430x932",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/catalogue",
+      "viewport": "430x932",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/buy-goods",
+      "viewport": "430x932",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/search",
+      "viewport": "430x932",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/shopkeeper/account",
+      "viewport": "430x932",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/dashboard",
+      "viewport": "360x740",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/orders",
+      "viewport": "360x740",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/orders/history",
+      "viewport": "360x740",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/create-bill",
+      "viewport": "360x740",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/catalogue",
+      "viewport": "360x740",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/search",
+      "viewport": "360x740",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/store",
+      "viewport": "360x740",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/account",
+      "viewport": "360x740",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/dashboard",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/orders",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/orders/history",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/create-bill",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/catalogue",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/search",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/store",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/account",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/dashboard",
+      "viewport": "430x932",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/orders",
+      "viewport": "430x932",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/orders/history",
+      "viewport": "430x932",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/create-bill",
+      "viewport": "430x932",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/catalogue",
+      "viewport": "430x932",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/search",
+      "viewport": "430x932",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/store",
+      "viewport": "430x932",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/account",
+      "viewport": "430x932",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/dashboard",
+      "viewport": "360x740",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/orders",
+      "viewport": "360x740",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/orders/history",
+      "viewport": "360x740",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/create-bill",
+      "viewport": "360x740",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/catalogue",
+      "viewport": "360x740",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/search",
+      "viewport": "360x740",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/store",
+      "viewport": "360x740",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/account",
+      "viewport": "360x740",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/dashboard",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/orders",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/orders/history",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/create-bill",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/catalogue",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/search",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/store",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/account",
+      "viewport": "390x844",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/dashboard",
+      "viewport": "430x932",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/orders",
+      "viewport": "430x932",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/orders/history",
+      "viewport": "430x932",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/create-bill",
+      "viewport": "430x932",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/catalogue",
+      "viewport": "430x932",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/search",
+      "viewport": "430x932",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/store",
+      "viewport": "430x932",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/wholesaler/account",
+      "viewport": "430x932",
+      "locale": "hi",
+      "failures": []
+    },
+    {
+      "screen": "/driver/dispatch",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/driver/search",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/driver/route",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/driver/earnings",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
+    {
+      "screen": "/driver/account",
+      "viewport": "390x844",
+      "locale": "en",
+      "failures": []
+    },
     {
       "screen": "/admin/overview",
       "viewport": "1280x800",

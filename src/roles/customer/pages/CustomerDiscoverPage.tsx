@@ -96,7 +96,7 @@ export function CustomerDiscoverPage() {
                     ? `${urgentItem.itemName} · ${urgentItem.daysRemaining !== null ? `${urgentItem.daysRemaining}d left` : `${urgentItem.purchaseCount}× bought`}`
                     : t('discover.pantryAlertTitle')}
                 </div>
-                <div style={{ fontSize: '10.5px', color: '#76856c' }}>
+                <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
                   {urgentItem && urgentItem.bestShopName
                     ? `${urgentItem.bestShopName}${urgentItem.bestSellPaise ? ` · ${formatRupees(Math.round(urgentItem.bestSellPaise / 100))}` : ''}`
                     : t('discover.pantryAlertSub')}

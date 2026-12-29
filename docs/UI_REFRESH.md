@@ -54,3 +54,8 @@
 - **U6 (`ui-p6`) — Admin Desktop & Mobile Dashboard**:
   - Updated `src/admin/admin.css` (`.adm-nav-btn`, `.adm-input`, `.adm-select`, `.adm-btn` >= `44px`, `16px` filter inputs, `#4f6255` muted label contrast, and horizontal `390px` responsive topbar) and added `aria-label` to all Admin `<select>` filters (`AdminPeopleSections.tsx`, `AdminOpsSections.tsx`, `AdminPhotoModerationPanel.tsx`).
   - **Verification**: `UI Audit — admin` passed `23/23` checks (`0` violations) across `1280x800`, `1024x768`, and `390x844` (`after-admin-overview-1280.png`, `after-admin-overview-390.png` inspected; fixed `390px` nav button vertical stretch).
+- **U7 (`ui-p7`) — Full UI Audit Green, CSS Class Audit Green & Docs/Rules Closure**:
+  - Ordered `src/main.tsx` CSS imports so `src/ui/tokens.css` and `src/ui/components.css` cascade cleanly after `index.css` and `mobile.css`.
+  - Fixed all remaining `test:ui-audit` findings across Customer (`34/34` `0` violations), Shopkeeper (`48/48` `0` violations), Wholesaler (`48/48` `0` violations), Driver (`5/5` `0` violations), Admin (`23/23` `0` violations), Dev UI Gallery, and U2–U5 checks.
+  - `npm run check:css-classes` passed (`0` undefined classes across 112 TSX files and 701 CSS classes; empty allowlist `{}`).
+  - `npm run check:ui` reduced from `93` files / `1,530` occurrences (U0) to `85` files / `1,246` occurrences (remaining legacy files untouched outside U2–U6 scope; allowlist kept empty `{}` so legacy debt remains transparently tracked).
