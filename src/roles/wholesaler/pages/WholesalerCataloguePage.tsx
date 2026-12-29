@@ -10,7 +10,7 @@ import {
 } from '../../../data/wholesaleApi';
 import { useI18n } from '../../../i18n/I18nContext';
 import { useLiveResource } from '../../../shared/useLiveResource';
-import { Button, ButtonRow, FormGrid, Modal, NumberField, Switch, TextField } from '../../../ui';
+import { Button, ButtonRow, ErrorState, FormGrid, Modal, NumberField, SkeletonCard, Switch, TextField } from '../../../ui';
 
 type InvItem = WholesalerDashboardDto['inventory'][number];
 
@@ -18,6 +18,8 @@ export function WholesalerCataloguePage() {
   const { notify, realtimeTick, isAuthenticated, setModal } = useAppContext();
   const { t, formatRupees } = useI18n();
   const [data, setData] = useState<WholesalerDashboardDto | null>(null);
+  const [loadError, setLoadError] = useState('');
+  const [loading, setLoading] = useState(true);
   const [enrich, setEnrich] = useState<{ pendingCount: number; completedCount: number; failedCount: number } | null>(null);
   const [viewMode, setViewMode] = useState<'cards' | 'rows'>('cards');
   const [editing, setEditing] = useState<InvItem | null>(null);
@@ -32,17 +34,27 @@ export function WholesalerCataloguePage() {
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
     try {
-      const [d, e] = await Promise.all([
-        fetchWholesalerDashboardApi(),
-        fetchCatalogEnrichmentStatusApi().catch(() => null),
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        window.setTimeout(() => reject(new Error(t('wsCat.loadError'))), 15000);
+      });
+      const [d, e] = await Promise.race([
+        Promise.all([
+          fetchWholesalerDashboardApi(),
+          fetchCatalogEnrichmentStatusApi().catch(() => null),
+        ]),
+        timeoutPromise,
       ]);
       setData(d);
       if (e) setEnrich(e);
-    } catch {
-      // ignore
+    } catch (err) {
+      setLoadError(err instanceof Error && err.message ? err.message : t('wsCat.loadError'));
+    } finally {
+      setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -88,7 +100,28 @@ export function WholesalerCataloguePage() {
     }
   };
 
-  if (!data) return <div className="card">Loading wholesale catalogue…</div>;
+  if (loading && !data) {
+    return (
+      <div className="ui-stack ui-stack--sm" data-testid="wholesaler-catalogue-loading">
+        <SkeletonCard />
+        <SkeletonCard />
+      </div>
+    );
+  }
+
+  if (loadError && !data) {
+    return (
+      <div data-testid="wholesaler-catalogue-error">
+        <ErrorState
+          message={loadError}
+          retryLabel={t('wsCat.retryBtn')}
+          onRetry={() => void load()}
+        />
+      </div>
+    );
+  }
+
+  if (!data) return null;
 
   return (
     <div data-testid="wholesaler-catalogue-page">

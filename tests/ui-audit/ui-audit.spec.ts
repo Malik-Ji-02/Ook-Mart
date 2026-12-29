@@ -444,3 +444,90 @@ test('UI Audit — U4 Create-Bill Wizards (D2 390px + Shopkeeper)', async ({ bro
     await context.close();
   }
 });
+
+test('UI Audit — U5 Dashboards & Catalogues (D3, D4, D6, D8 390px)', async ({ browser }) => {
+  const screenDir = path.join(process.cwd(), 'docs', 'screens', 'ui-p5');
+  fs.mkdirSync(screenDir, { recursive: true });
+
+  // 1. D3: Wholesaler Dashboard KPIs + SVG chart + R1-R10
+  {
+    const { context, page } = await loginRoleContext(
+      browser,
+      '+919000000041',
+      'app_user:ws-owner-1',
+      'wholesaler',
+      { width: 390, height: 844 },
+      'en',
+    );
+    const consoleErrors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+
+    await page.goto('/#/wholesaler/dashboard');
+    await expect(page.getByTestId('wholesaler-dashboard-page')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('.ui-kpi-value').first()).toBeVisible({ timeout: 10000 });
+
+    const dashFails = await auditCurrentPage(page, '/wholesaler/dashboard', consoleErrors);
+    expect(dashFails, `Wholesaler Dashboard failed R1-R10: ${dashFails.join('; ')}`).toEqual([]);
+
+    await page.screenshot({ path: path.join(screenDir, 'after-d3-wholesaler-dashboard.png') });
+    const beforeD3 = path.join(process.cwd(), 'docs', 'screens', 'ui-p0', 'before-d3-d5-wholesaler-dashboard.png');
+    if (fs.existsSync(beforeD3)) fs.copyFileSync(beforeD3, path.join(screenDir, 'before-d3-wholesaler-dashboard.png'));
+    await context.close();
+  }
+
+  // 2. D4: Wholesaler Catalogue leaves loading and renders ErrorState + Retry when API fails
+  {
+    const { context, page } = await loginRoleContext(
+      browser,
+      '+919000000041',
+      'app_user:ws-owner-1',
+      'wholesaler',
+      { width: 390, height: 844 },
+      'en',
+    );
+    let shouldFail = true;
+    await page.route('**/api/wholesale/me/dashboard', async (route) => {
+      if (shouldFail) {
+        await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'Simulated server error' }) });
+        return;
+      }
+      await route.continue();
+    });
+
+    await page.goto('/#/wholesaler/catalogue');
+    await expect(page.getByTestId('wholesaler-catalogue-error')).toBeVisible({ timeout: 10000 });
+    shouldFail = false;
+    await page.getByRole('button', { name: /Retry/i }).click();
+    await expect(page.getByTestId('wholesaler-catalogue-page')).toBeVisible({ timeout: 10000 });
+    await page.screenshot({ path: path.join(screenDir, 'after-d4-wholesaler-catalogue.png') });
+    const beforeD4 = path.join(process.cwd(), 'docs', 'screens', 'ui-p0', 'before-d4-wholesaler-catalogue.png');
+    if (fs.existsSync(beforeD4)) fs.copyFileSync(beforeD4, path.join(screenDir, 'before-d4-wholesaler-catalogue.png'));
+    await context.close();
+  }
+
+  // 3. D6 + D8: Shopkeeper Catalogue segmented control + 2-col tool grid + neutral monogram placeholders
+  {
+    const { context, page } = await loginRoleContext(
+      browser,
+      '+919000000031',
+      'app_user:retail-owner-1',
+      'shopkeeper',
+      { width: 390, height: 844 },
+      'en',
+    );
+    const consoleErrors: string[] = [];
+    page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+
+    await page.goto('/#/shopkeeper/catalogue');
+    await expect(page.getByTestId('shopkeeper-tool-grid')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('.ui-monogram-thumb').first()).toBeVisible({ timeout: 10000 });
+
+    const catFails = await auditCurrentPage(page, '/shopkeeper/catalogue', consoleErrors);
+    expect(catFails, `Shopkeeper Catalogue failed R1-R10: ${catFails.join('; ')}`).toEqual([]);
+
+    await page.screenshot({ path: path.join(screenDir, 'after-d6-d8-shopkeeper-catalogue.png') });
+    const beforeD6 = path.join(process.cwd(), 'docs', 'screens', 'ui-p0', 'before-d6-d8-shopkeeper-catalogue.png');
+    if (fs.existsSync(beforeD6)) fs.copyFileSync(beforeD6, path.join(screenDir, 'before-d6-d8-shopkeeper-catalogue.png'));
+    await context.close();
+  }
+});

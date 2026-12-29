@@ -5,10 +5,10 @@ import { useAppContext } from '../../../app/AppContext';
 import { fetchShopInventoryApi, fetchShopMeApi, type ShopInventoryItemDto } from '../../../data/shopDatabase';
 import { useI18n } from '../../../i18n/I18nContext';
 import { Icon } from '../../../shared/Icon';
-import { resolveProductPhotoSrc } from '../../../shared/media';
+import { hasCustomProductPhoto, resolveProductPhotoSrc } from '../../../shared/media';
 import { RoleMapView } from '../../../shared/RoleMapView';
-import { SectionHeading } from '../../../shared/SectionHeading';
 import { useLiveResource } from '../../../shared/useLiveResource';
+import { Badge, Button, Card, EmptyState, PageHeader, SegmentedControl } from '../../../ui';
 import { ShopkeeperInventoryEditModal } from '../components/ShopkeeperInventoryEditModal';
 import { ShopkeeperRestockPanel } from '../components/ShopkeeperRestockPanel';
 import { ShopkeeperServicesTab } from '../components/ShopkeeperServicesTab';
@@ -49,92 +49,104 @@ export function ShopkeeperCataloguePage() {
   );
 
   return (
-    <div data-testid="shopkeeper-catalogue-page">
-      <div className="page-heading">
-        <div>
-          <div className="eyebrow">{t('shopkeeper.eyebrow')}</div>
-          <h1>{t('shopkeeper.catHeading')}</h1>
-          <p>{t('shopkeeper.catSub')}</p>
-        </div>
-        <button type="button" className="primary" onClick={() => setModal('Add product')}>
-          {t('shopkeeper.addProduct')} <Icon name="plus" size={17} />
-        </button>
-      </div>
+    <div className="ui-stack ui-stack--md" data-testid="shopkeeper-catalogue-page">
+      <PageHeader
+        title={t('shopkeeper.catHeading')}
+        subtitle={t('shopkeeper.catSub')}
+        actions={
+          <Button variant="primary" onClick={() => setModal('Add product')}>
+            {t('shopkeeper.addProduct')} <Icon name="plus" size={17} />
+          </Button>
+        }
+      />
 
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px' }}>
-        <button type="button" className={tab === 'inventory' ? 'primary' : 'outline'} onClick={() => setTab('inventory')}>
-          {t('services.productsTab')} ({inventory.length})
-        </button>
-        <button type="button" className={tab === 'services' ? 'primary' : 'outline'} onClick={() => setTab('services')} data-testid="shopkeeper-services-tab-btn">
-          {t('discover.modeServices')}
-        </button>
+      <SegmentedControl<'inventory' | 'services'>
+        value={tab === 'services' ? 'services' : 'inventory'}
+        onChange={(next) => setTab(next)}
+        options={[
+          { value: 'inventory', label: `${t('services.productsTab')} (${inventory.length})` },
+          { value: 'services', label: t('discover.modeServices'), testId: 'shopkeeper-services-tab-btn' },
+        ]}
+      />
+
+      <div className="ui-tool-grid" data-testid="shopkeeper-tool-grid">
         {shop && !shop.isSusp && (
           <>
-            <button type="button" className={tab === 'restock' ? 'primary' : 'outline'} onClick={() => setTab('restock')}>
+            <Button variant={tab === 'restock' ? 'primary' : 'secondary'} onClick={() => setTab('restock')}>
               {t('restock.title')}
-            </button>
-            <button type="button" className={tab === 'wholesale' ? 'primary' : 'outline'} onClick={() => setTab('wholesale')}>
+            </Button>
+            <Button variant={tab === 'wholesale' ? 'primary' : 'secondary'} onClick={() => setTab('wholesale')}>
               {t('ws.tabLabel')}
-            </button>
-            <button type="button" className="outline" onClick={() => navigate('/shopkeeper/buy-goods')} data-testid="nav-buy-goods-btn">
+            </Button>
+            <Button variant="secondary" onClick={() => navigate('/shopkeeper/buy-goods')} data-testid="nav-buy-goods-btn">
               {t('buyGoods.heading')}
-            </button>
+            </Button>
           </>
         )}
-        <button type="button" className={tab === 'map' ? 'primary' : 'outline'} onClick={() => setTab('map')}>
+        <Button variant={tab === 'map' ? 'primary' : 'secondary'} onClick={() => setTab('map')}>
           {t('map.sharedTitle')}
-        </button>
+        </Button>
       </div>
 
       {tab === 'inventory' && (
         <>
-          <SectionHeading title={t('shopkeeper.catHeading')} sub={t('shopkeeper.catSub')} />
           {filteredItems.length === 0 ? (
-            <div className="card" style={{ padding: '18px', color: '#64748b' }}>{t('catalogue.emptyInventory')}</div>
+            <EmptyState title={t('catalogue.emptyInventory')} />
           ) : (
             <div className="products" data-testid="shopkeeper-inventory-grid">
               {filteredItems.map((item) => {
+                const showPhoto = Boolean(item.ownPreviewUrl || hasCustomProductPhoto(item));
                 const imgSrc = item.ownPreviewUrl || resolveProductPhotoSrc(item, 350);
+                const monogram = (item.name || 'OK').slice(0, 2).toUpperCase();
                 return (
-                  <article className="product" key={item.id} data-testid={`shop-inv-card-${item.id}`}>
-                    <div className="product-image">
-                      <img src={imgSrc} alt={item.name} />
-                      <span className="tiny-badge">
-                        {item.isActive ? `${item.availableQty} ${t('common.inStock')}` : t('catalogue.needsPriceTag')}
-                      </span>
-                    </div>
-                    <small>{item.brand}</small>
-                    <h3>{item.name}</h3>
-                    <p>{item.size}</p>
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', margin: '6px 0', fontSize: '11px' }}>
-                      {item.resvQty > 0 && (
-                        <span className="pill">{t('catalogue.reservedLabel', { count: item.resvQty })}</span>
-                      )}
-                      {item.ownImgStatus && item.ownImgStatus !== 'none' && (
-                        <span className="pill" style={{ background: item.ownImgStatus === 'rejected' ? '#fee2e2' : '#eef2ff' }}>
-                          {item.ownImgStatus}
-                        </span>
-                      )}
-                    </div>
-                    <div className="product-bottom">
+                  <Card key={item.id} testId={`shop-inv-card-${item.id}`}>
+                    <div className="ui-stack ui-stack--sm">
+                      <div className="ui-row-between">
+                        {showPhoto ? (
+                          <div className="product-image" style={{ width: '56px', height: '56px', flexShrink: 0, borderRadius: '10px', overflow: 'hidden' }}>
+                            <img src={imgSrc} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          </div>
+                        ) : (
+                          <div className="ui-monogram-thumb" aria-hidden="true">{monogram}</div>
+                        )}
+                        <Badge tone={item.isActive ? 'success' : 'warning'}>
+                          {item.isActive ? `${item.availableQty} ${t('common.inStock')}` : t('catalogue.needsPriceTag')}
+                        </Badge>
+                      </div>
                       <div>
-                        <strong>{formatRupees(item.sellPaise / 100)}</strong>
-                        {item.mrpPaise > item.sellPaise && (
-                          <small style={{ marginLeft: '6px', textDecoration: 'line-through', color: '#64748b' }}>
-                            {formatRupees(item.mrpPaise / 100)}
-                          </small>
+                        <small className="ui-text-muted">{item.brand}</small>
+                        <h3 style={{ margin: '2px 0' }}>{item.name}</h3>
+                        <p className="ui-text-muted">{item.size}</p>
+                      </div>
+                      <div className="ui-row-wrap">
+                        {item.resvQty > 0 && (
+                          <Badge tone="neutral">{t('catalogue.reservedLabel', { count: item.resvQty })}</Badge>
+                        )}
+                        {item.ownImgStatus && item.ownImgStatus !== 'none' && (
+                          <Badge tone={item.ownImgStatus === 'rejected' ? 'danger' : 'info'}>
+                            {item.ownImgStatus}
+                          </Badge>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        className="outline"
-                        data-testid={`edit-inv-${item.id}`}
-                        onClick={() => setEditingItem(item)}
-                      >
-                        {t('catalogue.editBtn')}
-                      </button>
+                      <div className="ui-row-between">
+                        <div>
+                          <strong>{formatRupees(item.sellPaise / 100)}</strong>
+                          {item.mrpPaise > item.sellPaise && (
+                            <small style={{ marginLeft: '6px', textDecoration: 'line-through', color: 'var(--text-muted)' }}>
+                              {formatRupees(item.mrpPaise / 100)}
+                            </small>
+                          )}
+                        </div>
+                        <Button
+                          variant="secondary"
+                          data-testid={`edit-inv-${item.id}`}
+                          onClick={() => setEditingItem(item)}
+                        >
+                          {t('catalogue.editBtn')}
+                        </Button>
+                      </div>
                     </div>
-                  </article>
+                  </Card>
                 );
               })}
             </div>

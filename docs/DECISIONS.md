@@ -372,3 +372,11 @@
 ### D-UI-U4.1: 3-Step `WholesalerCreateBillPage` Wizard + `StickyActionBar` & Header/Nav Contrast Fix
 - **Decision**: Rebuilt `WholesalerCreateBillPage.tsx` as a 3-step wizard (`Items` -> `Buyer` -> `Payment`) using `src/ui/` `Stepper`, `TextField`, `NumberField`, `RadioCards`, `StickyActionBar`, and `QrScannerModal` (auto-selecting `counter` when a registered buyer matches or `raw` for walk-in memos, eliminating the confusing `"Bill Kind"` select and `OOKBIZ:` jargon); enforced `44px` hit areas on `.mobile-wordmark` / `.mobile-header-actions > button` and WCAG AA contrast (`--text-muted` / `--text-primary`) on `.mobile-bottom-nav button small`, `.mobile-avatar`, and `.footer-brand`.
 - **Why**: Resolves D2 and fixes the global header/footer R3/R5/R7 findings across every role route.
+
+---
+
+## UI Refresh U5: Dashboards, Catalogue Error States & Neutral Placeholders Decisions
+
+### D-UI-U5.1: Pure SVG Dashboard Charts, 15s Catalogue Timeout & Compact Monogram Placeholders
+- **Decision**: Rebuilt `WholesalerDashboardPage.tsx` with `StatGrid`/`KpiCard` and lightweight inline `<svg>` charts (zero external chart dependency), added a 15-second timeout + `ErrorState` Retry in `WholesalerCataloguePage.tsx`, replaced the default shelf stock photo fallback in `media.ts` with an inline neutral SVG placeholder (`hasCustomProductPhoto` + `.ui-monogram-thumb`), and replaced the wrapping chip row in `ShopkeeperCataloguePage.tsx` with `SegmentedControl` + `.ui-tool-grid`.
+- **Why**: Resolves D3, D4, D6, and D8 cleanly with zero extra bundle bloat and full offline/deterministic testability.

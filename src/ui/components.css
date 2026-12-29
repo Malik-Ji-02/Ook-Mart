@@ -799,3 +799,43 @@ main {
 .app .breadcrumb {
   color: var(--text-muted);
 }
+
+.ui-tool-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.ui-bar-track {
+  width: 100%;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted);
+  overflow: hidden;
+  display: flex;
+}
+
+.ui-bar-fill-primary {
+  background: var(--brand-primary);
+  height: 100%;
+}
+
+.ui-bar-fill-warn {
+  background: var(--warn-text);
+  height: 100%;
+}
+
+.ui-monogram-thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: var(--border-1);
+  color: var(--brand-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: var(--text-base);
+  flex-shrink: 0;
+}
