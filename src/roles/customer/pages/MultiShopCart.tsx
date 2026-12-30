@@ -68,14 +68,13 @@ export default function MultiShopCart({
   }, [refreshAddresses]);
 
   const rawGroups = useMemo(() => {
-    const fallbackShop = shops[0];
     const groups: { shop: Shop; items: { product: Product; qty: number }[] }[] = [];
     for (const name of Object.keys(cart)) {
       const qty = cart[name] || 0;
       if (qty <= 0) continue;
       const prod = cartMeta[name] || products.find((p) => p.name === name);
       if (!prod) continue;
-      const shopObj = (prod.shopId ? shops.find((s) => s.id === prod.shopId) : null) || fallbackShop;
+      const shopObj = prod.shopId ? shops.find((s) => s.id === prod.shopId) : null;
       if (!shopObj) continue;
       let grp = groups.find((g) => g.shop.id === shopObj.id);
       if (!grp) {

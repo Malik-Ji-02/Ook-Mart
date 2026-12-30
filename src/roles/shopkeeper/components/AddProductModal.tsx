@@ -22,7 +22,7 @@ import {
 
 interface Props {
   onClose: () => void;
-  onProductAdded: (newProduct: any) => void;
+  onProductAdded: () => void;
   notify: (msg: string) => void;
 }
 
@@ -38,7 +38,7 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
   const [packUnit, setPackUnit] = useState('kg');
   const [mrp, setMrp] = useState('');
   const [price, setPrice] = useState('');
-  const [stockQty, setStockQty] = useState('15');
+  const [stockQty, setStockQty] = useState('');
   const [category, setCategory] = useState('All essentials');
   const [loading, setLoading] = useState(false);
 
@@ -149,16 +149,7 @@ export default function AddProductModal({ onClose, onProductAdded, notify }: Pro
       });
       const cat = confirmed.catalogItem || activeCatalog;
       notify(t('addProduct.toastSuccess', { name: cat?.itemName || name.trim() }));
-      onProductAdded({
-        id: activeInvId,
-        name: cat?.itemName || name.trim(),
-        brand: cat?.brandName || brand.trim() || 'Local Brand',
-        size: cat ? `${cat.packQty} ${cat.packUnit}` : `${packQty} ${packUnit}`,
-        price: Math.round(sellPaise / 100),
-        original_price: Math.round(mrpPaise / 100),
-        category: cat?.categoryCode || category,
-        img: 'photo-1542838132-92c53300491e',
-      });
+      onProductAdded();
       onClose();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Unable to confirm HSN/GST');

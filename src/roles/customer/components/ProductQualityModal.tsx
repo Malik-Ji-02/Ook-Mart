@@ -45,13 +45,11 @@ export default function ProductQualityModal({ productName, brand, onClose, onAdd
           certifications: parseJsonStringArray(item.certJson, ['Not listed in catalog']),
           ingredients: parseJsonStringArray(item.ingredJson, ['Ingredients not independently lab-verified']),
           shelfLife: 'Check label on physical pack',
-          batchTestingVerified: item.verifyState === 'admin_verified',
+          batchTestingVerified: false,
           qualityEvidence:
             item.qualEvidence ||
             'Catalog metadata generated from pack info. Independently confirm label before dietary decisions.',
           sourceOfInformation: item.sourceRef || 'Ook Mart Global Catalog',
-          qualityGrade: item.verifyState === 'admin_verified' ? 'A+' : 'B+',
-          valueScore: item.verifyState === 'admin_verified' ? 4.9 : 4.2,
         });
       })
       .catch(() => {

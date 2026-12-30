@@ -81,11 +81,11 @@ export function MainRoleRoutes() {
             shops={shops}
             products={products}
             onSelectShopAndCart={(s, items) => {
-              setSelectedShop(s);
+              if (s) setSelectedShop(s);
               items.forEach((it) => {
-                for (let i = 0; i < it.qty; i++) add(it.name);
+                const product = products.find((p) => p.name === it.name && (!s || p.shopId === s.id));
+                for (let i = 0; i < it.qty; i++) add(it.name, product);
               });
-              notify(`Loaded ${items.length} items from ${s.name} into cart!`);
               go('Cart');
             }}
             notify={notify}
@@ -129,7 +129,7 @@ export function MainRoleRoutes() {
             products={products}
             shops={shops}
             cart={cart}
-            onAddToCart={(name) => add(name)}
+            onAddToCart={(product) => add(product.name, product)}
             onOpenQualityModal={(name) => setQualityModalProduct(name)}
             onSelectShop={(s) => {
               setSelectedShop(s);
@@ -152,7 +152,10 @@ export function MainRoleRoutes() {
             initialTab="planner"
             onSelectShopAndCart={(shop, items) => {
               if (shop) setSelectedShop(shop);
-              items.forEach((it) => { for (let i = 0; i < it.qty; i++) add(it.name); });
+              items.forEach((it) => {
+                const product = products.find((p) => p.name === it.name && (!shop || p.shopId === shop.id));
+                for (let i = 0; i < it.qty; i++) add(it.name, product);
+              });
               go('Cart');
             }}
             notify={notify}

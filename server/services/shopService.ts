@@ -51,31 +51,12 @@ export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; l
   return Math.round(6371 * c * 10) / 10;
 }
 
-const SHOP_VISUAL_PRESETS = [
-  { img: 'photo-1542838132-92c53300491e', tag: 'Fresh groceries, dairy & daily staples', badge: 'VERIFIED KIRANA', color: 'green', rating: 4.9 },
-  { img: 'photo-1578916171728-46686eac8d58', tag: 'Own delivery · Fresh provisions', badge: 'EXPRESS OWN FLEET', color: 'amber', rating: 4.8 },
-  { img: 'photo-1604719312566-8912e9227c6a', tag: 'Local neighbourhood convenience store', badge: 'NO-GST LOCAL', color: 'green', rating: 4.7 },
-  { img: 'photo-1534723452862-4c874018d66d', tag: 'Pickup ready · Morning staples', badge: 'PICKUP READY', color: 'green', rating: 4.6 },
-  { img: 'photo-1583258292688-d0213dc5a3a8', tag: 'Family essentials & packaged grains', badge: 'SUPER BAZAAR', color: 'amber', rating: 4.7 },
-  { img: 'photo-1608686207856-001b95cf60ca', tag: 'Interstate grocery specials & spices', badge: 'GST VERIFIED', color: 'green', rating: 4.8 },
-];
-
-const PRODUCT_IMAGE_POOL: Record<string, string> = {
-  'Dairy & eggs': 'photo-1563636619-e9143da7973b',
-  'Atta, rice & dal': 'photo-1586201375761-83865001e31c',
-  'Fruits & vegetables': 'photo-1619566636858-adf3ef46400b',
-  'Snacks & drinks': 'photo-1621939514649-280e2ee25f60',
-  'Personal care': 'photo-1608571423902-eed4a5ad8108',
-  'Home essentials': 'photo-1563453392212-326f5e854473',
-};
-
-export function mapPublicShopDto(shop: ShopStoreRecord, origin: { lat: number; lng: number }, idx = 0) {
+export function mapPublicShopDto(shop: ShopStoreRecord, origin: { lat: number; lng: number }) {
   const straightKm = haversineKm(origin, { lat: shop.latDec, lng: shop.lngDec });
   const roadKm = Math.round(straightKm * 1.25 * 10) / 10;
   const bikeMins = Math.max(4, Math.round((roadKm / 18) * 60));
   const minEta = 10 + bikeMins;
   const maxEta = minEta + 10;
-  const preset = SHOP_VISUAL_PRESETS[idx % SHOP_VISUAL_PRESETS.length];
   const feeRupees = Math.round(shop.minDelivFeePaise / 100);
   const minOrderRupees = Math.round(shop.minOrderPaise / 100);
   const delivRadKm = Math.round((shop.delivRadM ?? 5000) / 100) / 10;
@@ -103,10 +84,10 @@ export function mapPublicShopDto(shop: ShopStoreRecord, origin: { lat: number; l
     isDeliverable,
     minDelivFeePaise: shop.minDelivFeePaise,
     minOrderPaise: shop.minOrderPaise,
-    city: shop.cityCode || 'panipat_in',
-    state: shop.stateCode || '06',
-    address: shop.addrLine || 'Panipat, Haryana',
-    pincode: shop.pincode || '132103',
+    city: shop.cityCode || '',
+    state: shop.stateCode || '',
+    address: shop.addrLine || '',
+    pincode: shop.pincode || '',
     lat: shop.latDec,
     lng: shop.lngDec,
     distance: String(roadKm),
@@ -114,12 +95,12 @@ export function mapPublicShopDto(shop: ShopStoreRecord, origin: { lat: number; l
     time: shop.isOpen ? (shop.isDelivNow ? `${minEta}–${maxEta}` : 'Pickup only') : 'Closed',
     fee: feeRupees === 0 ? 'Free' : `₹${feeRupees}`,
     min: minOrderRupees,
-    rating: preset.rating,
-    tag: preset.tag,
-    offer: minOrderRupees > 0 ? `Free delivery over ₹${minOrderRupees}` : 'Direct store pickup rates',
-    badge: !shop.isOpen ? 'CLOSED NOW' : !shop.isDelivNow ? 'PICKUP ONLY' : preset.badge,
-    color: preset.color,
-    img: preset.img,
+    rating: null,
+    tag: shop.billCat === 'gst' ? 'GST registered shop' : 'Local retail shop',
+    offer: `Minimum order ₹${minOrderRupees}`,
+    badge: 'VERIFIED SHOP',
+    color: 'green',
+    img: '',
   };
 }
 
@@ -156,14 +137,14 @@ export class ShopService {
     const qLower = (params.q || '').trim().toLowerCase();
 
     const mapped = verifiedRetail
-      .map((s, idx) => mapPublicShopDto(s, origin, idx))
+      .map((s) => mapPublicShopDto(s, origin))
       .filter((s) => {
         if (qLower && !s.name.toLowerCase().includes(qLower) && !s.address.toLowerCase().includes(qLower)) {
           return false;
         }
         if (params.filter === 'Open now') return s.isOpen;
         if (params.filter === 'Free delivery') return s.minDelivFeePaise === 0;
-        if (params.filter === 'Top rated') return s.rating >= 4.7;
+        if (params.filter === 'Top rated') return false;
         return true;
       })
       .sort((a, b) => Number(b.isDeliverable) - Number(a.isDeliverable) || Number(a.distance) - Number(b.distance));
@@ -182,7 +163,7 @@ export class ShopService {
       lat: Number.isFinite(origin?.lat) ? Number(origin?.lat) : area.centerLat,
       lng: Number.isFinite(origin?.lng) ? Number(origin?.lng) : area.centerLng,
     };
-    const dto = mapPublicShopDto(shop, pt, 0);
+    const dto = mapPublicShopDto(shop, pt);
     const inventory = await this.listShopInventory(cleanId, { publicOnly: true });
     return { shop: dto, inventory };
   }
@@ -270,8 +251,8 @@ export class ShopService {
         category: cat,
         mrpPaise,
         sellPaise,
-        price: Math.round(sellPaise / 100),
-        original_price: Math.round(mrpPaise / 100),
+        price: sellPaise / 100,
+        original_price: mrpPaise / 100,
         stockQty,
         resvQty,
         availableQty,
@@ -293,7 +274,7 @@ export class ShopService {
               ownImgRejectReason: mapOptionalString(pickCol(r, 'inv_img_reject_rsn')),
               ownPreviewUrl: invImgKey ? `/api/media/products/${invImgKey}` : null,
             }),
-        img: PRODUCT_IMAGE_POOL[cat] || 'photo-1542838132-92c53300491e',
+        img: '',
         updatedUtc: parseDbTimestampToUtcIso(pickCol(r, 'updated_utc')),
       };
     });
@@ -375,15 +356,15 @@ export class ShopService {
         category: cat,
         mrpPaise,
         sellPaise,
-        price: Math.round(sellPaise / 100),
-        original_price: Math.round(mrpPaise / 100),
+        price: sellPaise / 100,
+        original_price: mrpPaise / 100,
         availableQty,
         inStock: availableQty > 0,
         hsnConf: mapFlag(pickCol(r, 'hsn_conf')),
         imageUrl: resolvedMedia.imageUrl,
         thumbUrl: resolvedMedia.thumbUrl,
         photoSource: resolvedMedia.photoSource,
-        img: PRODUCT_IMAGE_POOL[cat] || 'photo-1542838132-92c53300491e',
+        img: '',
       };
     });
   }

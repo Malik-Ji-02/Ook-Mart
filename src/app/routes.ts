@@ -28,19 +28,19 @@ export function getRoleFromPath(pathname: string): {
   defaultName: string;
 } | null {
   if (pathname.startsWith('/shopkeeper')) {
-    return { role: 'shopkeeper', defaultName: 'Ramesh Testuser' };
+    return { role: 'shopkeeper', defaultName: '' };
   }
   if (pathname.startsWith('/driver')) {
-    return { role: 'driver', defaultName: 'Vikas Driver Testuser' };
+    return { role: 'driver', defaultName: '' };
   }
   if (pathname.startsWith('/wholesaler')) {
-    return { role: 'wholesaler', defaultName: 'Bharat Testuser' };
+    return { role: 'wholesaler', defaultName: '' };
   }
   if (pathname.startsWith('/admin')) {
-    return { role: 'admin', defaultName: 'Vikram Admin Testuser' };
+    return { role: 'admin', defaultName: '' };
   }
   if (pathname.startsWith('/customer')) {
-    return { role: 'customer', defaultName: 'Ananya Testuser' };
+    return { role: 'customer', defaultName: '' };
   }
   return null;
 }

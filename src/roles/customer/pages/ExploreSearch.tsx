@@ -5,7 +5,7 @@ interface Props {
   products: Product[];
   shops: Shop[];
   cart: Record<string, number>;
-  onAddToCart: (name: string) => void;
+  onAddToCart: (product: Product) => void;
   onOpenQualityModal: (productName: string) => void;
   onSelectShop: (shop: Shop) => void;
 }
@@ -218,7 +218,7 @@ export default function ExploreSearch({
                 <div>
                   <strong style={{ fontSize: '12.5px', color: '#1c492c' }}>{s.name}</strong>
                   <div style={{ fontSize: '10.5px', color: '#7b8a74' }}>
-                    {s.distance || '0.8'} km away · ★ {s.rating}
+                    {s.distance != null ? `${s.distance} km away` : 'Distance unavailable'}{s.rating != null ? ` · ★ ${s.rating}` : ''}
                   </div>
                 </div>
                 <span className="outline" style={{ padding: '6px 10px', fontSize: '10px' }}>
@@ -283,7 +283,8 @@ export default function ExploreSearch({
                     <strong>₹{p.price}</strong>
                     <button
                       className="add"
-                      onClick={() => onAddToCart(p.name)}
+                      disabled={p.inStock === false}
+                      onClick={() => onAddToCart(p)}
                       style={{ cursor: 'pointer' }}
                     >
                       {inCartQty > 0 ? `✓ Added (${inCartQty})` : '+ Add'}

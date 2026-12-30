@@ -70,11 +70,22 @@ function useAppState() {
   }
 
   function add(name: string, productMeta?: Product) {
+    const product = productMeta || products.find((p) => p.name === name);
+    if (!product?.shopId || product.inStock === false) {
+      notify('This item is unavailable in the live catalogue.');
+      return;
+    }
+    if (cart[name] && cartMeta[name] && cartMeta[name].id !== product.id) {
+      notify('Remove the existing item before selecting this shop’s version.');
+      return;
+    }
+    if (typeof product.availableQty === 'number' && (cart[name] || 0) >= product.availableQty) {
+      notify('No more stock is available for this item.');
+      return;
+    }
     triggerHaptic('medium');
     setCart((c) => ({ ...c, [name]: (c[name] || 0) + 1 }));
-    if (productMeta) {
-      setCartMeta((m) => ({ ...m, [name]: productMeta }));
-    }
+    setCartMeta((m) => ({ ...m, [name]: product }));
   }
 
   function setPage(s: string, roleOverride?: CanonicalRole) {
@@ -136,7 +147,10 @@ function useAppState() {
   const gps = useGpsLocation({ setShops, setModal, notify });
 
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
-  const total = products.reduce((sum, p) => sum + p.price * (cart[p.name] || 0), 0);
+  const total = Object.entries(cart).reduce((sum, [name, qty]) => {
+    const product = cartMeta[name] || products.find((p) => p.name === name);
+    return sum + (product ? (product.sellPaise ?? product.price * 100) * qty / 100 : 0);
+  }, 0);
 
   useAppEffects({
     setProducts,
@@ -154,6 +168,7 @@ function useAppState() {
     setRealtimeTick,
     shops,
     selectedShop,
+    userLocation: gps.userLocation,
     modal,
     setModal,
     page,

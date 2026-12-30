@@ -29,7 +29,7 @@ export function useGpsLocation({
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number }>(defaultPanipatLocation);
   const [liveCoords, setLiveCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
-  const [address, setAddress] = useState('Model Town, Panipat');
+  const [address, setAddress] = useState('Service area centre (approximate)');
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
   const [gpsLockTime, setGpsLockTime] = useState<string | null>(null);
   const [isGpsActive, setIsGpsActive] = useState<boolean>(false);
@@ -40,6 +40,7 @@ export function useGpsLocation({
       setServiceArea(cfg);
       if (!isGpsActive) {
         setUserLocation({ lat: cfg.centerLat, lng: cfg.centerLng });
+        setAddress(`${cfg.cityName}, ${cfg.stateName} (service area centre)`);
       }
     });
   }, []);
@@ -51,7 +52,7 @@ export function useGpsLocation({
     isGps: boolean = false,
   ) {
     setUserLocation(coords);
-    setLiveCoords(coords);
+    setLiveCoords(isGps ? coords : null);
     setIsGpsActive(isGps);
     if (accuracy) setGpsAccuracy(accuracy);
     setGpsLockTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
@@ -112,7 +113,7 @@ export function useGpsLocation({
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
           const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-          await updateLocationAndShops(coords, 'Live GPS (Panipat, Haryana)');
+          await updateLocationAndShops(coords, `Live GPS (${coords.lat.toFixed(4)}°, ${coords.lng.toFixed(4)}°)`, pos.coords.accuracy, true);
         },
         () => {},
         { enableHighAccuracy: true, timeout: 6000 },

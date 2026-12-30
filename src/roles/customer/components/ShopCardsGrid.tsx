@@ -65,7 +65,7 @@ export function ShopCardsGrid({ limit }: { limit?: number }) {
               >
                 {s.name}
               </h3>
-              <span className="rating">★ {s.rating}</span>
+              {s.rating != null && <span className="rating">★ {s.rating}</span>}
             </div>
             {s.landmark && (
               <div
@@ -81,7 +81,7 @@ export function ShopCardsGrid({ limit }: { limit?: number }) {
               >
                 <Icon name="pin" size={11} />
                 <span>
-                  {s.landmark} (PIN {s.pincode || '132103'})
+                  {s.landmark}{s.pincode ? ` (PIN ${s.pincode})` : ''}
                 </span>
               </div>
             )}
@@ -95,7 +95,7 @@ export function ShopCardsGrid({ limit }: { limit?: number }) {
             >
               <span className="distance-badge">
                 <Icon name="pin" size={13} />
-                <b>{t('common.kmAway', { km: s.distance ?? '1.0' })}</b>
+                <b>{s.distance != null ? t('common.kmAway', { km: s.distance }) : 'Distance unavailable'}</b>
               </span>
               <span className="calc-route-btn">{t('common.routeEta')} ➔</span>
             </div>
@@ -115,17 +115,12 @@ export function ShopCardsGrid({ limit }: { limit?: number }) {
               {s.offer}
             </div>
             <div className="shop-card-extra">
-              <span>{s.owner ? `${t('shopCard.ownerPrefix')} ${s.owner} · ${s.timing || '7:30 AM–10 PM'}` : s.timing || 'Open 7:30 AM–10 PM'}</span>
+              <span>{[s.owner ? `${t('shopCard.ownerPrefix')} ${s.owner}` : '', s.timing].filter(Boolean).join(' · ')}</span>
               {s.phone && (
                 <a href={`tel:${s.phone}`} className="shop-call-btn" onClick={(e) => e.stopPropagation()}>
                   <Icon name="phone" size={12} /> {t('common.call')}
                 </a>
               )}
-            </div>
-            <div className="freshness">
-              <span />
-              {t('shopCard.inventoryFresh')}
-              <Icon name="shield" size={12} />
             </div>
           </div>
         </article>

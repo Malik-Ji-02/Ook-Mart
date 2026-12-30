@@ -146,6 +146,10 @@
   "modal.switchFootProd": "अपने सक्रिय खाता भूमिकाओं के बीच बदलें।",
 
   "discover.greeting": "सुप्रभात, अनन्या",
+  "discover.greetingName": "स्वागत है, {{name}}",
+  "discover.pantryEmptyTitle": "आपका पैंट्री प्लानर",
+  "discover.pantryEmptySub": "खरीद इतिहास के आधार पर दोबारा खरीदने के सुझाव दिखेंगे।",
+  "discover.liveShopCount": "लाइव निर्देशिका में {{count}} दुकानें",
   "discover.nearbyTitle": "अपना मोहल्ला खोजें",
   "discover.subtitle": "आपकी पसंदीदा स्थानीय दुकानें। खरीदारी का स्मार्ट तरीका।",
   "discover.modeDelivery": "डिलीवरी",

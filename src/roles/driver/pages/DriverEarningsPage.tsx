@@ -45,7 +45,7 @@ export function DriverEarningsPage({
           </div>
 
           <div className="eh-amount-block">
-            <span className="eh-label">TODAY'S TOTAL EARNINGS</span>
+            <span className="eh-label">TOTAL LEDGER EARNINGS</span>
             <div className="eh-value-wrap">
               <h1 className="eh-amount" style={{ fontSize: '32px' }}>{formatPaise(totalEarnedPaise)}</h1>
             </div>

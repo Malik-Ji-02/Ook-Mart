@@ -11,11 +11,12 @@ import { Icon } from '../../../shared/Icon';
 import { StoreProfileEditor } from '../../../shared/StoreProfileEditor';
 
 export function ShopkeeperProfilePage() {
-  const { authName, go, setModal, logout, notify, isAuthenticated } = useAppContext();
+  const { authName, go, setModal, logout, notify, isAuthenticated, realtimeTick } = useAppContext();
   const { locale, toggleLocale, t, formatPaise } = useI18n();
   const langName = locale === 'hi' ? t('lang.hindi') : t('lang.english');
-  const [storeName, setStoreName] = useState('Verma Kirana & General Store');
-  const [metaLine, setMetaLine] = useState('Panipat');
+  const [storeName, setStoreName] = useState('');
+  const [metaLine, setMetaLine] = useState('');
+  const [verified, setVerified] = useState(false);
   const [todaySalesPaise, setTodaySalesPaise] = useState(0);
   const [activeCartCount, setActiveCartCount] = useState(0);
   const [skuCount, setSkuCount] = useState(0);
@@ -31,14 +32,20 @@ export function ShopkeeperProfilePage() {
         if (me.shop) {
           setStoreName(me.shop.storeName);
           const gstLabel = me.shop.gstinCode ? `GST: ${me.shop.gstinCode}` : 'Local Receipt Shop';
-          setMetaLine(`${me.shop.cityCode || 'Panipat'} · ${gstLabel}`);
+          setMetaLine([me.shop.cityCode, gstLabel].filter(Boolean).join(' · '));
+          setVerified(me.shop.verifyState === 'verified');
         }
         setSkuCount(inv.items?.length || 0);
         const active = (bills || []).filter((b) =>
           b.billState === 'submitted' || b.billState === 'verified' || b.billState === 'payment_pending',
         ).length;
         const paidSum = (bills || [])
-          .filter((b) => b.billState === 'paid' || b.billState === 'closed')
+          .filter((b) => {
+            if (b.billState !== 'paid' && b.billState !== 'closed') return false;
+            if (!b.paidUtc) return false;
+            const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' });
+            return day.format(new Date(b.paidUtc)) === day.format(new Date());
+          })
           .reduce((acc, b) => acc + b.totalPaise, 0);
         setActiveCartCount(active);
         setTodaySalesPaise(paidSum);
@@ -56,20 +63,20 @@ export function ShopkeeperProfilePage() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated]);
+  }, [isAuthenticated, realtimeTick]);
 
   return (
     <section className="merchant-profile">
       <div className="mp-hero-card">
         <div className="mp-hero-top">
-          <span className="mp-avatar">RS</span>
+          <span className="mp-avatar">{(authName || 'Shopkeeper').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>
           <div className="mp-identity">
             <div className="mp-title-row">
-              <h1>{authName || 'Ramesh Testuser'}</h1>
-              <span className="mp-verified-badge"><Icon name="shield" size={12} /> {t('shopProfile.verified')}</span>
+              <h1>{authName || 'Shopkeeper'}</h1>
+              {verified && <span className="mp-verified-badge"><Icon name="shield" size={12} /> {t('shopProfile.verified')}</span>}
             </div>
             <p className="mp-sub">
-              <span>🏪 {storeName}</span>
+              <span>🏪 {storeName || 'Store details unavailable'}</span>
             </p>
             <div className="mp-hub-tag">
               <Icon name="pin" size={12} /> {metaLine}
@@ -92,7 +99,7 @@ export function ShopkeeperProfilePage() {
           <div className="dp-score-lbl">{t('shopProfile.products')}</div>
         </div>
         <div className="dp-score-item">
-          <div className="dp-score-val gold"><span>★</span> 4.8</div>
+          <div className="dp-score-val gold">—</div>
           <div className="dp-score-lbl">{t('shopProfile.rating')}</div>
         </div>
       </div>

@@ -4,13 +4,11 @@ import {
   Shop,
   PanipatPreset,
   defaultPanipatLocation,
-  shops,
-  allProducts,
   panipatPresets,
-} from './panipatSeedData';
+} from './marketTypes';
 
 export type { Product, Shop, PanipatPreset };
-export { defaultPanipatLocation, shops, allProducts, panipatPresets };
+export { defaultPanipatLocation, panipatPresets };
 
 export interface ServiceAreaConfig {
   cityCode: string;
@@ -167,16 +165,6 @@ export function calculateRouteEstimate(
   };
 }
 
-export function getNearbyShops(currentLocation?: { lat: number; lng: number }): Shop[] {
-  const loc = currentLocation ?? defaultPanipatLocation;
-  return [...shops]
-    .map((shop) => ({
-      ...shop,
-      distance: String(haversineDistanceKm(loc, { lat: shop.lat, lng: shop.lng })),
-    }))
-    .sort((a, b) => Number(a.distance) - Number(b.distance));
-}
-
 export async function fetchPublicConfigApi(): Promise<ServiceAreaConfig | null> {
   try {
     const res = await fetch('/api/public/config', { signal: AbortSignal.timeout(3000) });
@@ -200,7 +188,6 @@ export async function fetchShopsFromApi(userLat?: number, userLng?: number): Pro
         return data.shops.map((s: any) => ({
           ...s,
           id: String(s.id),
-          min: s.min ?? 199,
           products: Array.isArray(s.products) ? s.products : [],
         }));
       }
@@ -237,7 +224,7 @@ export async function fetchProductsFromApi(category?: string, search?: string): 
         for (const item of data.products as Product[]) {
           const dedupKey = item.catItemId || item.name;
           const prev = byKey.get(dedupKey);
-          if (!prev || item.price < prev.price) {
+          if (!prev || (item.inStock && !prev.inStock) || (item.inStock === prev.inStock && item.price < prev.price)) {
             byKey.set(dedupKey, item);
           }
         }

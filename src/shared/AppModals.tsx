@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useAppContext } from '../app/AppContext';
 import { useI18n } from '../i18n/I18nContext';
-import { panipatPresets } from '../data/shopDatabase';
+import { fetchProductsFromApi, fetchShopsFromApi, panipatPresets } from '../data/shopDatabase';
+import { addHouseholdListItemApi, createHouseholdListApi, fetchHouseholdListsApi } from '../data/intelligenceApi';
 import CustomerQrModal from '../roles/customer/components/CustomerQrModal';
 import ProductQualityModal from '../roles/customer/components/ProductQualityModal';
 import AddProductModal from '../roles/shopkeeper/components/AddProductModal';
@@ -8,7 +10,7 @@ import { Button, Modal, TextField } from '../ui';
 import { DeliveryLocationModal } from './DeliveryLocationModal';
 import { DistanceCalculatorModal } from './DistanceCalculatorModal';
 import { Icon } from './Icon';
-import { photo } from './media';
+import { resolveProductPhotoSrc } from './media';
 import ShopMap from './ShopMap';
 
 export function AppModals() {
@@ -20,7 +22,9 @@ export function AppModals() {
     count,
     products,
     setProducts,
+    setShops,
     cart,
+    cartMeta,
     setCart,
     total,
     address,
@@ -35,6 +39,26 @@ export function AppModals() {
     qualityModalProduct,
     setQualityModalProduct,
   } = useAppContext();
+  const [savingListItem, setSavingListItem] = useState(false);
+
+  async function saveListItem(form: HTMLFormElement) {
+    const data = new FormData(form);
+    const itemLabel = String(data.get('product') || '').trim();
+    const sizeLabel = String(data.get('quantity') || '').trim();
+    if (!itemLabel || !sizeLabel) return;
+    setSavingListItem(true);
+    try {
+      const { lists } = await fetchHouseholdListsApi();
+      const list = lists[0] || (await createHouseholdListApi('Shopping list')).list;
+      await addHouseholdListItemApi(list.id, { itemLabel, sizeLabel, qty: 1 });
+      notify('Item saved to your shopping list.');
+      setModal('');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not save the list item.');
+    } finally {
+      setSavingListItem(false);
+    }
+  }
 
   return (
     <>
@@ -43,9 +67,9 @@ export function AppModals() {
             {modal === 'Your basket' ? (
               <>
                 {count ? (
-                  products.filter((p) => cart[p.name]).map((p) => (
+                  Object.keys(cart).filter((name) => cart[name] > 0).map((name) => cartMeta[name] || products.find((p) => p.name === name)).filter((p): p is NonNullable<typeof p> => Boolean(p)).map((p) => (
                     <div className="basket-line" key={p.id || p.name}>
-                      <img src={photo(p.img, 100)} alt="" />
+                      <img src={resolveProductPhotoSrc(p, 100)} alt="" />
                       <div><strong>{p.name}</strong><small>{p.size} × {cart[p.name]}</small></div>
                       <strong>₹{p.price * cart[p.name]}</strong>
                       <button
@@ -82,7 +106,7 @@ export function AppModals() {
                 <div className="perm-options-box">
                   <div className="perm-option-card">
                     <strong>Option 1: Quick Panipat Locality Selector</strong>
-                    <p>Tap your area below to calculate instant distances to all 5 shops:</p>
+                    <p>Choose an approximate area to search nearby shops:</p>
                     <div className="quick-sector-grid">
                       {panipatPresets.map((p) => (
                         <button
@@ -90,7 +114,7 @@ export function AppModals() {
                           type="button"
                           className="quick-sector-btn"
                           onClick={() => {
-                            updateLocationAndShops({ lat: p.lat, lng: p.lng }, p.name, 10, true);
+                            updateLocationAndShops({ lat: p.lat, lng: p.lng }, `${p.name} (approximate)`, undefined, false);
                             setModal('');
                             notify(`📍 Location set to ${p.name}`);
                           }}
@@ -119,23 +143,23 @@ export function AppModals() {
                 const p = products.find((p) => p.name === modal)!;
                 return (
                   <>
-                    <img className="detail-product" src={photo(p.img, 500)} alt={p.name} />
+                    <img className="detail-product" src={resolveProductPhotoSrc(p, 500)} alt={p.name} />
                     <p>{p.brand} · {p.size} · ₹{p.price}</p>
                     <div className="evidence-box">
                       <Icon name="shield" />
-                      <p><strong>Quality evidence: insufficient</strong><br />Sample product information. Manufacturer specifications and independent test results have not been verified. Brand reputation is separate from product quality.</p>
+                      <p><strong>Quality evidence</strong><br />Check the catalog quality panel and the package label for available evidence. Independent testing is not confirmed here.</p>
                     </div>
                     <p className="muted">Packaging condition is confirmed on delivery. Shop rating reflects shop service, not product quality. No live recall data is available in this prototype.</p>
-                    <button className="primary wide" onClick={() => { add(p.name); notify('Added to your basket'); }}>Add to basket · ₹{p.price}</button>
+        <button className="primary wide" disabled={p.inStock === false} onClick={() => { add(p.name, p); notify('Added to your basket'); }}>Add to basket · ₹{p.price}</button>
                   </>
                 );
               })()
             ) : modal === 'Add to shopping list' ? (
-              <form className="ui-stack ui-stack--md" onSubmit={(e) => { e.preventDefault(); notify('Item added to your demo list'); setModal(''); }}>
+              <form className="ui-stack ui-stack--md" onSubmit={(e) => { e.preventDefault(); void saveListItem(e.currentTarget); }}>
                 <p>Keep your everyday essentials in one place.</p>
-                <TextField label="Product name" placeholder="e.g. Toor dal" required />
-                <TextField label="Quantity" placeholder="e.g. 1 kg" required />
-                <Button type="submit" variant="primary" fullWidth>Add item</Button>
+                <TextField label="Product name" name="product" required />
+                <TextField label="Quantity or pack size" name="quantity" required />
+                <Button type="submit" variant="primary" fullWidth disabled={savingListItem}>Add item</Button>
               </form>
             ) : modal === 'Your local shopping assistant' ? (
               <>
@@ -172,7 +196,7 @@ export function AppModals() {
       {modal === 'Add product' && (
         <AddProductModal
           onClose={() => setModal('')}
-          onProductAdded={(newP) => { setProducts((prev) => [newP, ...prev]); notify(`Added ${newP.name} with auto-enriched quality!`); }}
+          onProductAdded={() => { void fetchProductsFromApi().then(setProducts); void fetchShopsFromApi(userLocation.lat, userLocation.lng).then(setShops); }}
           notify={notify}
         />
       )}

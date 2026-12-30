@@ -146,6 +146,10 @@
   "modal.switchFootProd": "Switch between your held account roles.",
 
   "discover.greeting": "Good morning, Ananya",
+  "discover.greetingName": "Welcome, {{name}}",
+  "discover.pantryEmptyTitle": "Your pantry planner",
+  "discover.pantryEmptySub": "Reorder suggestions appear when your purchase history supports them.",
+  "discover.liveShopCount": "{{count}} shops in the live directory",
   "discover.nearbyTitle": "Discover your neighbourhood",
   "discover.subtitle": "Your favourite local shops. A smarter way to shop.",
   "discover.modeDelivery": "Delivery",

@@ -22,7 +22,7 @@ export function ProductCardsGrid({ limit }: { limit?: number }) {
             }}
           >
             <img src={resolveProductPhotoSrc(p, 350)} alt={p.name} />
-            <span className="tiny-badge">{t('common.inStock')}</span>
+            {p.inStock !== undefined && <span className="tiny-badge">{p.inStock ? t('common.inStock') : 'Out of stock'}</span>}
           </button>
           <small>{p.brand}</small>
           <h3 onClick={() => setModal(p.name)}>{p.name}</h3>
@@ -47,7 +47,7 @@ export function ProductCardsGrid({ limit }: { limit?: number }) {
           </div>
           <div className="product-bottom">
             <strong>{formatRupees(p.price)}</strong>
-            <button className="add" onClick={() => add(p.name)}>
+            <button className="add" disabled={p.inStock === false} onClick={() => add(p.name, p)}>
               {cart[p.name] ? t('common.added', { count: cart[p.name] }) : t('common.add')}
               <Icon name="plus" size={14} />
             </button>

@@ -5,7 +5,6 @@ import { Icon } from './Icon';
 export function DeliveryLocationModal() {
   const {
     address,
-    setAddress,
     liveCoords,
     isLocating,
     requestLiveLocation,
@@ -22,8 +21,8 @@ export function DeliveryLocationModal() {
       <div className="live-location-banner">
         <div className="live-indicator-dot" />
         <div>
-          <strong>Live Location Active</strong>
-          <p>{address} {liveCoords ? `(${liveCoords.lat.toFixed(4)}°, ${liveCoords.lng.toFixed(4)}°)` : 'Panipat, Haryana'}</p>
+          <strong>{liveCoords ? 'GPS location active' : 'Approximate search location'}</strong>
+          <p>{address} {liveCoords ? `(${liveCoords.lat.toFixed(4)}°, ${liveCoords.lng.toFixed(4)}°)` : ''}</p>
         </div>
       </div>
       <button
@@ -43,7 +42,7 @@ export function DeliveryLocationModal() {
             type="button"
             className={`preset-area-card ${address.includes(p.name.split(',')[0]) ? 'active' : ''}`}
             onClick={() => {
-              updateLocationAndShops({ lat: p.lat, lng: p.lng }, p.name, 10, true);
+              updateLocationAndShops({ lat: p.lat, lng: p.lng }, `${p.name} (approximate)`, undefined, false);
               setModal('');
               notify(`Location set to ${p.name}`);
             }}
@@ -66,13 +65,6 @@ export function DeliveryLocationModal() {
         <Icon name="ruler" size={16} />
         <span>Open Distance & Route Calculator</span>
       </button>
-      <form onSubmit={(e) => { e.preventDefault(); setModal(''); notify('Custom location saved'); }}>
-        <label>
-          Custom neighbourhood address
-          <input className="field" value={address} onChange={(e) => setAddress(e.target.value)} required />
-        </label>
-        <button className="outline wide">Save location</button>
-      </form>
     </div>
   );
 }

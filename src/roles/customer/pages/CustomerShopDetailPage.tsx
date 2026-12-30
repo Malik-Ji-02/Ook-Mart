@@ -9,15 +9,14 @@ import { useAppContext } from '../../../app/AppContext';
 import { useI18n } from '../../../i18n/I18nContext';
 import ShopMap from '../../../shared/ShopMap';
 import { Icon } from '../../../shared/Icon';
-import { photo } from '../../../shared/media';
+import { photo, resolveProductPhotoSrc } from '../../../shared/media';
 import { SectionHeading } from '../../../shared/SectionHeading';
-import { ProductCardsGrid } from '../../../shared/ProductCardsGrid';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function CustomerShopDetailPage() {
   const { shopId } = useParams();
-  const { shops, selectedShop, setSelectedShop, setModal, setCalcShop, add, cart, realtimeTick, setQualityModalProduct } = useAppContext();
+  const { shops, selectedShop, setSelectedShop, setModal, setCalcShop, add, cart, realtimeTick, setQualityModalProduct, userLocation } = useAppContext();
   const { t, formatRupees } = useI18n();
   const [liveShop, setLiveShop] = useState<Shop | null>(null);
   const [inventory, setInventory] = useState<ShopInventoryItemDto[] | null>(null);
@@ -35,7 +34,8 @@ export function CustomerShopDetailPage() {
     }
   }, [shopId, shops]);
 
-  const activeShop = liveShop?.id === selectedShop?.id ? liveShop : selectedShop;
+  const requestedShop = shopId ? shops.find((s) => s.id === shopId) || null : selectedShop;
+  const activeShop = liveShop?.id === requestedShop?.id ? liveShop : requestedShop;
 
   useEffect(() => {
     if (!selectedShop?.id || !UUID_RE.test(selectedShop.id)) {
@@ -44,18 +44,18 @@ export function CustomerShopDetailPage() {
       return;
     }
     let cancelled = false;
-    fetchPublicShopDetailApi(selectedShop.id, selectedShop.lat, selectedShop.lng)
+    fetchPublicShopDetailApi(selectedShop.id, userLocation.lat, userLocation.lng)
       .then((res) => {
         if (!cancelled && res) {
           setLiveShop(res.shop);
           setInventory(res.inventory);
         }
       })
-      .catch(() => {});
+      .catch(() => { if (!cancelled) setInventory(null); });
     return () => {
       cancelled = true;
     };
-  }, [selectedShop?.id, realtimeTick]);
+  }, [selectedShop?.id, realtimeTick, userLocation.lat, userLocation.lng]);
 
   if (!activeShop) {
     return (
@@ -85,10 +85,10 @@ export function CustomerShopDetailPage() {
         <h1>{activeShop.name}</h1>
         <p>{activeShop.tag}</p>
         <p>
-          {activeShop.address} · {t('shopDetail.distanceFromLive', { distance: activeShop.distance ?? '1.0' })}
+          {activeShop.address}{activeShop.distance != null ? ` · ${t('shopDetail.distanceFromLive', { distance: activeShop.distance })}` : ''}
         </p>
         <div className="shop-meta">
-          <span>★ {activeShop.rating} ({t('shopDetail.reviews')})</span>
+          {activeShop.rating != null && <span>★ {activeShop.rating} ({t('shopDetail.reviews')})</span>}
           <span>{shopClosed ? t('shopDetail.closedShort') : activeShop.isDelivNow === false ? t('shopDetail.pickupShort') : t('shopDetail.delivMins', { mins: activeShop.time })}</span>
           <span>{t('shopDetail.minOrder', { min: formatRupees(activeShop.min) })}</span>
         </div>
@@ -150,7 +150,7 @@ export function CustomerShopDetailPage() {
             return (
               <article className="product" key={item.id}>
                 <button className="product-image" onClick={() => setModal(item.name)}>
-                  <img src={photo(item.img, 350)} alt={item.name} />
+                  <img src={resolveProductPhotoSrc(item, 350)} alt={item.name} />
                   <span className="tiny-badge">
                     {outOfStock ? t('shopDetail.outOfStock') : t('shopDetail.leftCount', { count: item.availableQty })}
                   </span>
@@ -212,7 +212,7 @@ export function CustomerShopDetailPage() {
           })}
         </div>
       ) : (
-        <ProductCardsGrid />
+        <p className="empty-state">Live inventory is unavailable or still loading.</p>
       )}
     </>
   );

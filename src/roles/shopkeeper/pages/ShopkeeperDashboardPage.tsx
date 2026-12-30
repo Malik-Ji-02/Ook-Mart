@@ -99,13 +99,7 @@ export function ShopkeeperDashboardPage() {
     ],
   ];
 
-  const storeSubtitle =
-    shop?.storeName ||
-    (role === 'shopkeeper'
-      ? 'Verma Kirana & General Store'
-      : role === 'wholesaler'
-        ? 'Bharat Wholesale Traders'
-        : 'Prakash Foods Pvt. Ltd.');
+  const storeSubtitle = shop?.storeName || 'Store details unavailable';
 
   return (
     <>

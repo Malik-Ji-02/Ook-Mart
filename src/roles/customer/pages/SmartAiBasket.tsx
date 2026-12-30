@@ -13,7 +13,7 @@ import HouseholdPlannerView from './HouseholdPlannerView';
 interface Props {
   shops: Shop[];
   products: Product[];
-  onSelectShopAndCart: (shop: Shop, selectedProducts: { name: string; qty: number }[]) => void;
+  onSelectShopAndCart: (shop: Shop | null, selectedProducts: { name: string; qty: number }[]) => void;
   notify: (msg: string) => void;
   onOpenQualityModal: (productName: string) => void;
   initialTab?: 'optimizer' | 'planner';
@@ -29,7 +29,7 @@ export default function SmartAiBasket({ onSelectShopAndCart, notify, onOpenQuali
   const [mode, setMode] = useState<SmartCartMode>('balanced');
   const [fulfillMode, setFulfillMode] = useState<'delivery' | 'pickup'>('delivery');
   const [preferVerifiedQuality, setPreferVerifiedQuality] = useState(true);
-  const [listText, setListText] = useState('Pasteurized Full Cream Milk\nTaaza Toned Milk\nPasteurized Table Butter');
+  const [listText, setListText] = useState('');
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
   const [result, setResult] = useState<SmartCartOptimizationDto | null>(null);
@@ -112,8 +112,8 @@ export default function SmartAiBasket({ onSelectShopAndCart, notify, onOpenQuali
 
       {subTab === 'planner' ? (
         <HouseholdPlannerView
-          onAddListToCart={(items) => onSelectShopAndCart(undefined as unknown as Shop, items)}
-          onCompareWithAi={() => setSubTab('optimizer')}
+          onAddListToCart={(items) => onSelectShopAndCart(null, items)}
+          onCompareWithAi={(items) => { setListText(items.join('\n')); setSubTab('optimizer'); }}
           notify={notify}
         />
       ) : (

@@ -27,7 +27,7 @@ export function WholesalerProfilePage() {
     void load();
   }, [load, realtimeTick]);
 
-  const initials = (authName || 'Bharat Testuser')
+  const initials = (authName || 'Wholesaler')
     .split(' ')
     .filter(Boolean)
     .slice(0, 2)
@@ -41,14 +41,14 @@ export function WholesalerProfilePage() {
           <span className="mp-avatar">{initials}</span>
           <div className="mp-identity">
             <div className="mp-title-row">
-              <h1>{authName || 'Bharat Testuser'}</h1>
-              <span className="mp-verified-badge"><Icon name="shield" size={12} /> Business Verified</span>
+              <h1>{authName || 'Wholesaler'}</h1>
+              {data?.shop.gstinCode && <span className="mp-verified-badge"><Icon name="shield" size={12} /> GST registered</span>}
             </div>
             <p className="mp-sub">
-              <span>📦 {data?.shop.storeName || 'Bharat Wholesale Traders'}</span>
+              <span>📦 {data?.shop.storeName || 'Store details unavailable'}</span>
             </p>
             <div className="mp-hub-tag">
-              <Icon name="pin" size={12} /> {data?.shop.addrLine || 'Panipat'} · GST: {data?.shop.gstinCode || 'Verified'}
+              <Icon name="pin" size={12} /> {data?.shop.addrLine || 'Address unavailable'} {data?.shop.gstinCode ? `· GST: ${data.shop.gstinCode}` : ''}
             </div>
           </div>
         </div>

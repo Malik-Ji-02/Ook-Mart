@@ -1,5 +1,5 @@
 export const photo = (id: string, w = 700) =>
-  `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=85`;
+  id ? `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=85` : '/ook-mart-logo.svg';
 
 const NEUTRAL_PRODUCT_SVG =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='16' fill='%23eef2ea'/%3E%3Crect x='34' y='30' width='52' height='60' rx='10' fill='%23dce5d5' stroke='%2399ab92' stroke-width='2'/%3E%3Cpath d='M46 52h28M46 64h20' stroke='%2350694f' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E";

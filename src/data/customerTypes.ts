@@ -86,8 +86,6 @@ export interface ProductQualityInfo {
   batchTestingVerified: boolean;
   qualityEvidence: string;
   sourceOfInformation: string;
-  qualityGrade: 'A+' | 'A' | 'B+' | 'B';
-  valueScore: number; // 1-5
 }
 
 export interface ShoppingListItem {

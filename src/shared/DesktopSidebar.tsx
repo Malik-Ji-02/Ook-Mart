@@ -56,9 +56,9 @@ export function DesktopSidebar() {
           Help & support
         </button>
         <button className="profile" onClick={() => setModal('Switch account')}>
-          <span className="avatar">{(authName || 'AS').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}</span>
+          <span className="avatar">{(authName || 'Account').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase()}</span>
           <span>
-            <strong>{authName || 'Ananya Sharma'}</strong>
+            <strong>{authName || 'Account'}</strong>
             <small>Personal account</small>
           </span>
           <Icon name="down" size={15} />

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppContext } from '../app/AppContext';
+import { getStoreProfileApi } from '../data/profilesApi';
 import { useI18n } from '../i18n/I18nContext';
 import { Icon } from './Icon';
 
@@ -20,6 +21,9 @@ export function MobileHeader() {
   const { t } = useI18n();
   const {
     role,
+    authName,
+    isAuthenticated,
+    realtimeTick,
     page,
     go,
     setModal,
@@ -39,6 +43,14 @@ export function MobileHeader() {
   } = useAppContext();
 
   const [gpsDismissed, setGpsDismissed] = useState<boolean>(readGpsDismissed);
+  const [storeName, setStoreName] = useState('');
+  useEffect(() => {
+    setStoreName('');
+    if (!isAuthenticated || (role !== 'shopkeeper' && role !== 'wholesaler')) return;
+    let cancelled = false;
+    getStoreProfileApi().then((profile) => { if (!cancelled) setStoreName(profile.storeName); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [isAuthenticated, role, realtimeTick]);
   const isBusinessRole = role === 'shopkeeper' || role === 'wholesaler' || role === 'admin';
   const showGpsArea = role === 'customer' || (role === 'driver' && page === 'Route');
 
@@ -54,9 +66,9 @@ export function MobileHeader() {
 
   const businessLabel =
     role === 'shopkeeper'
-      ? selectedShop?.name || t('header.businessModeShopkeeper')
+      ? storeName || t('header.businessModeShopkeeper')
       : role === 'wholesaler'
-        ? t('header.businessModeWholesaler')
+        ? storeName || t('header.businessModeWholesaler')
         : t('header.businessModeAdmin');
 
   return (
@@ -92,10 +104,10 @@ export function MobileHeader() {
             </button>
           )}
           <button aria-label="Notifications" onClick={() => setModal('Notifications')}>
-            <Icon name="bell" size={21} /><i />
+            <Icon name="bell" size={21} />
           </button>
           <button className="mobile-avatar" aria-label="Your account" onClick={() => go('Account')}>
-            {role === 'customer' ? 'AS' : role === 'shopkeeper' ? 'RS' : role === 'driver' ? 'VK' : role === 'admin' ? 'VA' : 'BA'}
+            {(authName || 'Account').trim().split(/\s+/).slice(0, 2).map((word) => word[0]?.toUpperCase()).join('')}
           </button>
         </div>
       </div>
@@ -116,7 +128,7 @@ export function MobileHeader() {
                   {deliveryOnline ? t('header.dutyOnline') : t('header.dutyOffline')}
                 </>
               ) : (
-                <><Icon name="clock" size={13} />{t('header.deliveryWindow')}</>
+                <><Icon name="pin" size={13} />{isGpsActive ? 'GPS active' : 'Set location'}</>
               )}
             </span>
           </button>

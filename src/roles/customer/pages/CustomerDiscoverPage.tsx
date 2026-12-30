@@ -30,6 +30,8 @@ export function CustomerDiscoverPage() {
     products,
     setSearch,
     isAuthenticated,
+    authUser,
+    realtimeTick,
     userLocation,
     role,
   } = useAppContext();
@@ -37,18 +39,21 @@ export function CustomerDiscoverPage() {
   const [showMap, setShowMap] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
-    fetchCustomerPantryForecastApi().then(setPantry).catch(() => {});
-  }, [isAuthenticated]);
+    if (!isAuthenticated) { setPantry(null); return; }
+    let cancelled = false;
+    fetchCustomerPantryForecastApi().then((data) => { if (!cancelled) setPantry(data); }).catch(() => { if (!cancelled) setPantry(null); });
+    return () => { cancelled = true; };
+  }, [isAuthenticated, realtimeTick]);
 
-  const urgentItem = pantry?.items.find((it) => it.status === 'reorder_soon') || pantry?.items[0] || null;
+  const urgentItem = pantry?.items.find((it) => it.status === 'reorder_soon') || null;
+  const reorderProduct = urgentItem?.bestInvItemId ? products.find((p) => p.id === urgentItem.bestInvItemId) : null;
 
   return (
     <>
       <div className="page-heading">
         <div>
           <h1>
-            {page === 'Discover' ? t('discover.greeting') : t('discover.nearbyTitle')}
+            {page === 'Discover' ? (authUser?.fullName ? t('discover.greetingName', { name: authUser.fullName.split(' ')[0] }) : t('discover.nearbyTitle')) : t('discover.nearbyTitle')}
             <span className="greeting-sun">
               <Icon name="sun" size={25} />
             </span>
@@ -94,30 +99,27 @@ export function CustomerDiscoverPage() {
                 <div style={{ fontSize: '12px', fontWeight: 700, color: '#1c4a2e' }}>
                   {urgentItem
                     ? `${urgentItem.itemName} · ${urgentItem.daysRemaining !== null ? `${urgentItem.daysRemaining}d left` : `${urgentItem.purchaseCount}× bought`}`
-                    : t('discover.pantryAlertTitle')}
+                    : t('discover.pantryEmptyTitle')}
                 </div>
                 <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
                   {urgentItem && urgentItem.bestShopName
                     ? `${urgentItem.bestShopName}${urgentItem.bestSellPaise ? ` · ${formatRupees(Math.round(urgentItem.bestSellPaise / 100))}` : ''}`
-                    : t('discover.pantryAlertSub')}
+                    : t('discover.pantryEmptySub')}
                 </div>
               </div>
             </div>
             <div style={{ display: 'flex', gap: '8px' }}>
-              <button
+              {reorderProduct ? <button
                 className="primary"
                 style={{ padding: '6px 12px', fontSize: '10.5px' }}
                 onClick={() => {
-                  const itemName = urgentItem?.itemName || 'Vita Full Cream Milk';
-                  add(itemName);
-                  notify(t('discover.toastAddedMilk'));
+                  add(reorderProduct.name, reorderProduct);
+                  notify(t('common.added', { count: 1 }));
                   go('Cart');
                 }}
               >
-                {urgentItem?.bestSellPaise
-                  ? `Re-order (${formatRupees(Math.round(urgentItem.bestSellPaise / 100))})`
-                  : t('discover.reorderBtn', { price: formatRupees(33) })}
-              </button>
+                {t('discover.reorderBtn', { price: formatRupees(reorderProduct.price) })}
+              </button> : <button className="outline" onClick={() => go('Shopping lists')}>{t('discover.listCta')}</button>}
               <button className="outline" style={{ padding: '6px 12px', fontSize: '10.5px' }} onClick={() => setModal('Customer QR')}>
                 {t('discover.qrPassBtn')}
               </button>
@@ -145,13 +147,8 @@ export function CustomerDiscoverPage() {
                 <Icon name="arrow" size={17} />
               </button>
               <div className="hero-proof">
-                <span className="mini-avatars">
-                  <b>RK</b>
-                  <b>PS</b>
-                  <b>AM</b>
-                </span>
                 <span>
-                  {t('discover.joinPrefix')} <strong>{t('discover.joinCount')}</strong> {t('discover.joinSuffix')}
+                  {t('discover.liveShopCount', { count: shops.length })}
                 </span>
               </div>
             </div>
@@ -229,12 +226,10 @@ export function CustomerDiscoverPage() {
             {([
               ['All shops', t('discover.filterAll')],
               ['Free delivery', t('discover.filterFree')],
-              ['Top rated', t('discover.filterRated')],
               ['Open now', t('discover.filterOpen')],
             ] as const).map(([f, label], i) => (
               <button key={f} onClick={() => setShopFilter(f)} className={shopFilter === f ? 'selected' : ''}>
                 {i === 0 && <Icon name="shop" size={14} />} {label}
-                {i === 2 && ' 4.7+'}
               </button>
             ))}
           </div>
@@ -274,7 +269,6 @@ export function CustomerDiscoverPage() {
       {page === 'Discover' && (
         <>
           <section className="lower-grid">
-            {/* MOCK: replaced in WP-5 (live per-shop loyalty summary) */}
             <div className="reward-banner">
               <span className="reward-symbol">
                 <Icon name="gift" size={34} />

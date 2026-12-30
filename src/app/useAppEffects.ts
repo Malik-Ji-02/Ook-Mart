@@ -5,7 +5,6 @@ import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import type { NavigateFunction } from 'react-router-dom';
 import {
-  defaultPanipatLocation,
   fetchProductsFromApi,
   fetchShopsFromApi,
   type Product,
@@ -36,6 +35,7 @@ export function useAppEffects({
   setRealtimeTick,
   shops,
   selectedShop,
+  userLocation,
   modal,
   setModal,
   page,
@@ -46,7 +46,7 @@ export function useAppEffects({
   setProducts: (p: Product[]) => void;
   setShops: (s: Shop[]) => void;
   setSelectedShop: (s: Shop | null) => void;
-  setCalcShop: (s: Shop | null) => void;
+  setCalcShop: React.Dispatch<React.SetStateAction<Shop | null>>;
   setAuthMode: (m: 'login' | 'signup') => void;
   role: CanonicalRole;
   setRole: (r: CanonicalRole) => void;
@@ -58,6 +58,7 @@ export function useAppEffects({
   setRealtimeTick: React.Dispatch<React.SetStateAction<number>>;
   shops: Shop[];
   selectedShop: Shop | null;
+  userLocation: { lat: number; lng: number };
   modal: string;
   setModal: (m: string) => void;
   page: string;
@@ -65,6 +66,8 @@ export function useAppEffects({
   navigate: NavigateFunction;
   go: (p: string) => void;
 }) {
+  const locationRef = useRef(userLocation);
+  locationRef.current = userLocation;
   useEffect(() => {
     const matched = getRoleFromPath(pathname);
     refreshSessionApi(matched?.role)
@@ -76,21 +79,17 @@ export function useAppEffects({
       .finally(() => setAuthReady(true));
 
     fetchProductsFromApi().then(setProducts);
-    fetchShopsFromApi().then((dbShops) => {
-      setShops(dbShops);
-      if (dbShops && dbShops.length > 0) {
-        setSelectedShop(dbShops[0]);
-        setCalcShop(dbShops[0]);
-      } else {
-        setSelectedShop(null);
-        setCalcShop(null);
-      }
-    });
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    fetchShopsFromApi(userLocation.lat, userLocation.lng).then((items) => { if (!cancelled) setShops(items); });
+    return () => { cancelled = true; };
+  }, [userLocation.lat, userLocation.lng]);
+
+  useEffect(() => {
     const refreshLiveCatalog = () => {
-      fetchShopsFromApi().then((dbShops) => {
+      fetchShopsFromApi(locationRef.current.lat, locationRef.current.lng).then((dbShops) => {
         if (dbShops) setShops(dbShops);
       });
       fetchProductsFromApi().then(setProducts);
@@ -151,9 +150,10 @@ export function useAppEffects({
       setCalcShop(null);
       return;
     }
-    if (!shops.some((shop) => shop.id === selectedShop?.id)) {
-      setSelectedShop(shops[0]);
-      setCalcShop(shops[0]);
+    const current = shops.find((shop) => shop.id === selectedShop?.id) || shops[0];
+    if (current !== selectedShop) {
+      setSelectedShop(current);
+      setCalcShop((previous) => shops.find((shop) => shop.id === previous?.id) || current);
     }
   }, [shops, selectedShop, setCalcShop]);
 
