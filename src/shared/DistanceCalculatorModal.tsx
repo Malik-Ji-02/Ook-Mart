@@ -32,6 +32,10 @@ export function DistanceCalculatorModal() {
     go,
   } = useAppContext();
 
+  if (!calcShop) {
+    return <div className="ui-card ui-text-muted">Distance estimates need a shop from the live directory.</div>;
+  }
+
   return (
     <div className="distance-calc-container">
       <div className="calc-hero-badge">

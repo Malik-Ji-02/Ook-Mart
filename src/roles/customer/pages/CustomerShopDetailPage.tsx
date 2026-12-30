@@ -57,6 +57,15 @@ export function CustomerShopDetailPage() {
     };
   }, [selectedShop?.id, realtimeTick]);
 
+  if (!activeShop) {
+    return (
+      <div className="empty-state">
+        <h2>Shop details unavailable</h2>
+        <p>Select a shop from the live directory after it loads.</p>
+      </div>
+    );
+  }
+
   const shopClosed = activeShop.isOpen === false;
   const statusPill = shopClosed
     ? t('shopDetail.closedPill')
@@ -132,7 +141,7 @@ export function CustomerShopDetailPage() {
           <span>📐 {t('shopDetail.calcRouteBtn', { distance: activeShop.distance ?? '1.0' })}</span>
         </button>
       </div>
-      <ShopMap name={activeShop.name} />
+      <ShopMap name={activeShop.name} lat={activeShop.lat} lng={activeShop.lng} address={activeShop.address} />
       <SectionHeading title={t('shopDetail.itemsHeading')} sub={t('shopDetail.itemsSub')} />
       {inventory ? (
         <div className="products">

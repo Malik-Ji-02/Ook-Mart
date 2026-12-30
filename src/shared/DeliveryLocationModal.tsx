@@ -61,7 +61,7 @@ export function DeliveryLocationModal() {
         type="button"
         className="outline wide"
         style={{ marginBottom: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
-        onClick={() => { setCalcShop(selectedShop || shops[0]); setModal('Distance Calculator'); }}
+        onClick={() => { setCalcShop(selectedShop || shops[0] || null); setModal('Distance Calculator'); }}
       >
         <Icon name="ruler" size={16} />
         <span>Open Distance & Route Calculator</span>

@@ -54,7 +54,7 @@ export function MobileBottomNav() {
           className={(page === target ? 'active ' : '') + (target === 'Smart Cart AI' ? 'smart-tab' : '')}
           onClick={() => {
             if (target === 'Distance Calculator') {
-              setCalcShop(selectedShop || shops[0]);
+              setCalcShop(selectedShop || shops[0] || null);
               setModal('Distance Calculator');
             } else {
               go(target);

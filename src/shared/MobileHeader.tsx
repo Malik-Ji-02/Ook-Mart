@@ -86,7 +86,7 @@ export function MobileHeader() {
               className="mobile-header-calc-btn"
               aria-label="Distance Calculator"
               title="Calculate distance from live location to shops"
-              onClick={() => { setCalcShop(selectedShop || shops[0]); setModal('Distance Calculator'); }}
+              onClick={() => { setCalcShop(selectedShop || shops[0] || null); setModal('Distance Calculator'); }}
             >
               <Icon name="ruler" size={19} />
             </button>

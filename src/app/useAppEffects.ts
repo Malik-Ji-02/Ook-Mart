@@ -45,8 +45,8 @@ export function useAppEffects({
 }: {
   setProducts: (p: Product[]) => void;
   setShops: (s: Shop[]) => void;
-  setSelectedShop: (s: Shop) => void;
-  setCalcShop: (s: Shop) => void;
+  setSelectedShop: (s: Shop | null) => void;
+  setCalcShop: (s: Shop | null) => void;
   setAuthMode: (m: 'login' | 'signup') => void;
   role: CanonicalRole;
   setRole: (r: CanonicalRole) => void;
@@ -57,7 +57,7 @@ export function useAppEffects({
   setAuthReady: (ready: boolean) => void;
   setRealtimeTick: React.Dispatch<React.SetStateAction<number>>;
   shops: Shop[];
-  selectedShop: Shop;
+  selectedShop: Shop | null;
   modal: string;
   setModal: (m: string) => void;
   page: string;
@@ -75,14 +75,15 @@ export function useAppEffects({
       })
       .finally(() => setAuthReady(true));
 
-    fetchProductsFromApi().then((prods) => {
-      if (prods && prods.length > 0) setProducts(prods);
-    });
+    fetchProductsFromApi().then(setProducts);
     fetchShopsFromApi().then((dbShops) => {
+      setShops(dbShops);
       if (dbShops && dbShops.length > 0) {
-        setShops(dbShops);
         setSelectedShop(dbShops[0]);
         setCalcShop(dbShops[0]);
+      } else {
+        setSelectedShop(null);
+        setCalcShop(null);
       }
     });
   }, []);
@@ -92,9 +93,7 @@ export function useAppEffects({
       fetchShopsFromApi().then((dbShops) => {
         if (dbShops) setShops(dbShops);
       });
-      fetchProductsFromApi().then((prods) => {
-        if (prods && prods.length > 0) setProducts(prods);
-      });
+      fetchProductsFromApi().then(setProducts);
       setRealtimeTick((n) => n + 1);
     };
     const onFocus = () => refreshLiveCatalog();
@@ -147,10 +146,16 @@ export function useAppEffects({
   }, [pathname, authUser]);
 
   useEffect(() => {
-    if (shops.length && !shops.some((shop) => shop.name === selectedShop?.name)) {
-      setSelectedShop(shops[0]);
+    if (!shops.length) {
+      setSelectedShop(null);
+      setCalcShop(null);
+      return;
     }
-  }, [shops, selectedShop]);
+    if (!shops.some((shop) => shop.id === selectedShop?.id)) {
+      setSelectedShop(shops[0]);
+      setCalcShop(shops[0]);
+    }
+  }, [shops, selectedShop, setCalcShop]);
 
   const modalRef = useRef(modal);
   modalRef.current = modal;

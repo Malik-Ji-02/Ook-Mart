@@ -1,13 +1,7 @@
-import { shops } from '../data/shopDatabase';
-
-const locations = Object.fromEntries(
-  shops.map((shop) => [shop.name, { lat: shop.lat, lng: shop.lng, address: shop.address }]),
-) as Record<string, { lat: number; lng: number; address: string }>;
-
-export default function ShopMap({ name }: { name: string }) {
-  const location = locations[name];
-  if (!location) return null;
-  const { lat, lng, address } = location;
+export default function ShopMap({ name, lat, lng, address }: { name: string; lat: number; lng: number; address: string }) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    return <div className="ui-card ui-text-muted">Shop location is unavailable.</div>;
+  }
   const bounds = `${lng - .006},${lat - .004},${lng + .006},${lat + .004}`;
   const mapUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bounds)}&layer=mapnik&marker=${lat},${lng}`;
   return (
@@ -18,12 +12,12 @@ export default function ShopMap({ name }: { name: string }) {
         </span>
         <div><h3>Find us in your neighbourhood</h3><p>{address}</p></div>
       </div>
-      <iframe key={name} title={`${name} — sample location map`} src={mapUrl} loading="lazy" referrerPolicy="no-referrer" allowFullScreen />
-      <div className="shop-location-caption"><strong>{name}</strong><span>Illustrative shop location · Demo data</span></div>
+      <iframe key={`${name}:${lat}:${lng}`} title={`${name} location map`} src={mapUrl} loading="lazy" referrerPolicy="no-referrer" allowFullScreen />
+      <div className="shop-location-caption"><strong>{name}</strong><span>Location supplied by shop profile</span></div>
       <a className="outline wide" href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`} target="_blank" rel="noopener noreferrer">
         Get directions <span aria-hidden="true">↗</span>
       </a>
-      <p className="map-disclaimer">The pin is a sample location, not a verified business address. Map requires an internet connection.</p>
+      <p className="map-disclaimer">Confirm the address with the shop before travelling. The map requires an internet connection.</p>
     </section>
   );
 }

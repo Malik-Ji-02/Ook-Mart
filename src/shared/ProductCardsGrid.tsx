@@ -10,6 +10,9 @@ export function ProductCardsGrid({ limit }: { limit?: number }) {
   const displayed = limit ? filtered.slice(0, limit) : filtered;
   return (
     <div className="products">
+      {displayed.length === 0 && (
+        <p className="empty-state">{filtered.length === 0 ? 'No live products are available right now.' : 'No products match your search.'}</p>
+      )}
       {displayed.map((p) => (
         <article className="product" key={p.id || p.name}>
           <button

@@ -21,6 +21,9 @@ export function ShopCardsGrid({ limit }: { limit?: number }) {
 
   return (
     <div className="shop-grid">
+      {displayed.length === 0 && (
+        <p className="empty-state">{filtered.length === 0 ? 'No live shops match this view right now.' : 'No shops match your search.'}</p>
+      )}
       {displayed.map((s) => (
         <article className="shop-card" key={s.name}>
           <div

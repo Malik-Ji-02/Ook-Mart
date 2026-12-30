@@ -196,7 +196,7 @@ export async function fetchShopsFromApi(userLat?: number, userLng?: number): Pro
     const res = await fetch(`/api/public/shops?${params.toString()}`, { signal: AbortSignal.timeout(3000) });
     if (res.ok) {
       const data = await res.json();
-      if (data.success && Array.isArray(data.shops) && data.shops.length > 0) {
+      if (data.success && Array.isArray(data.shops)) {
         return data.shops.map((s: any) => ({
           ...s,
           id: String(s.id),
@@ -206,12 +206,9 @@ export async function fetchShopsFromApi(userLat?: number, userLng?: number): Pro
       }
     }
   } catch {
-    // Graceful offline fallback
+    return [];
   }
-  return getNearbyShops({
-    lat: userLat ?? defaultPanipatLocation.lat,
-    lng: userLng ?? defaultPanipatLocation.lng,
-  });
+  return [];
 }
 
 export async function fetchPublicShopDetailApi(shopId: string, lat?: number, lng?: number): Promise<{ shop: Shop; inventory: ShopInventoryItemDto[] } | null> {
@@ -235,7 +232,7 @@ export async function fetchProductsFromApi(category?: string, search?: string): 
     const res = await fetch(`/api/public/search?${params.toString()}`, { signal: AbortSignal.timeout(3000) });
     if (res.ok) {
       const data = await res.json();
-      if (data.success && Array.isArray(data.products) && data.products.length > 0) {
+      if (data.success && Array.isArray(data.products)) {
         const byKey = new Map<string, Product>();
         for (const item of data.products as Product[]) {
           const dedupKey = item.catItemId || item.name;
@@ -248,13 +245,9 @@ export async function fetchProductsFromApi(category?: string, search?: string): 
       }
     }
   } catch {
-    // Graceful offline fallback
+    return [];
   }
-  return allProducts.filter((p) => {
-    const matchesCat = !category || category === 'All essentials' || p.category === category;
-    const matchesSearch = !search || p.name.toLowerCase().includes(search.toLowerCase());
-    return matchesCat && matchesSearch;
-  });
+  return [];
 }
 
 export async function fetchShopMeApi(): Promise<{ shop: any }> {

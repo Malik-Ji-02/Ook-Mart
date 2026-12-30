@@ -139,23 +139,21 @@ export function AppModals() {
               </form>
             ) : modal === 'Your local shopping assistant' ? (
               <>
-                <p>Your helpful shortcut to a better local basket.</p>
-                <div className="assistant-message">Hello, Ananya. Planning your weekly shop? Ook Mart AI can help you compare your essentials across nearby shops, with transparent prices and explained recommendations.</div>
+                <p>Compare your basket against current shop catalogue and inventory data.</p>
+                <div className="assistant-message">Ook Mart Smart Cart can compare the products and prices currently available from connected shops.</div>
                 <Button variant="secondary" fullWidth onClick={() => { go('Smart Cart AI'); setModal(''); }}>
                   <img src="/ook-mart-logo.svg" alt="" className="btn-mascot-inline" />Compare with Smart Cart <Icon name="arrow" size={16} />
                 </Button>
-                <small className="muted">Demo assistant · Uses illustrative local inventory.</small>
               </>
             ) : modal === 'Notifications' ? (
-              <>
-                <div className="basket-line"><Icon name="gift" /><div><strong>Your local loyalty is adding up.</strong><small>You have 240 Ook Points ready to use.</small></div></div>
-                <div className="basket-line"><Icon name="shop" /><div><strong>Fresh arrivals at Sharma General Store</strong><small>Your daily essentials are back in stock.</small></div></div>
-              </>
+              <div className="ui-card ui-text-muted">Live notifications are not connected yet.</div>
             ) : modal === 'Shop information' ? (
-              <>
-                <ShopMap name={selectedShop.name} />
-                <p>Open daily, 7 am – 10 pm<br />Delivery: {selectedShop.fee} · Minimum order ₹{selectedShop.min}<br />Store pickup available.</p>
-              </>
+              selectedShop ? (
+                <>
+                  <ShopMap name={selectedShop.name} lat={selectedShop.lat} lng={selectedShop.lng} address={selectedShop.address} />
+                  <p>{selectedShop.name}<br />{selectedShop.address}<br />Delivery: {selectedShop.fee} · Minimum order {formatRupees(selectedShop.min)}</p>
+                </>
+              ) : <div className="ui-card ui-text-muted">Shop details are unavailable until the live shop directory loads.</div>
             ) : (
               <>
                 <p>{modal === 'Help & support' ? 'Need a hand? We’re here for your neighbourhood.' : 'Behind every local shop is a familiar face, a family, and a neighbourhood that thrives together.'}</p>
@@ -169,7 +167,7 @@ export function AppModals() {
         </Modal>
       )}
       {modal === 'Customer QR' && (
-        <CustomerQrModal customerName={authName || 'Ananya Sharma'} onClose={() => setModal('')} onSimulateScanSuccess={(msg) => notify(msg)} />
+        <CustomerQrModal customerName={authName || 'Customer'} onClose={() => setModal('')} onSimulateScanSuccess={(msg) => notify(msg)} />
       )}
       {modal === 'Add product' && (
         <AddProductModal

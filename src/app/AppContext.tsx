@@ -1,10 +1,7 @@
 import React, { createContext, useContext, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  allProducts,
   calculateRouteEstimate,
-  defaultPanipatLocation,
-  getNearbyShops,
   type Product,
   type Shop,
 } from '../data/shopDatabase';
@@ -43,9 +40,9 @@ function useAppState() {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [cartMeta, setCartMeta] = useState<Record<string, Product>>({});
   const [delivery, setDelivery] = useState('Delivery');
-  const [shops, setShops] = useState<Shop[]>(() => getNearbyShops(defaultPanipatLocation));
-  const [products, setProducts] = useState<Product[]>(allProducts);
-  const [selectedShop, setSelectedShop] = useState<Shop>(() => getNearbyShops(defaultPanipatLocation)[0]);
+  const [shops, setShops] = useState<Shop[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [selectedShop, setSelectedShop] = useState<Shop | null>(null);
   const [preference, setPreference] = useState('Balanced value');
   const [compared, setCompared] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
@@ -62,7 +59,7 @@ function useAppState() {
   const [deliveryOnline, setDeliveryOnline] = useState(false);
   const [activeDeliveryId, setActiveDeliveryId] = useState<string | null>(null);
 
-  const [calcShop, setCalcShop] = useState<Shop>(() => getNearbyShops(defaultPanipatLocation)[0]);
+  const [calcShop, setCalcShop] = useState<Shop | null>(null);
   const [travelMode, setTravelMode] = useState<'bike' | 'car' | 'walk'>('bike');
   const [simulatedKm, setSimulatedKm] = useState<number | null>(null);
 
@@ -187,7 +184,7 @@ function useAppState() {
           ? total >= 499 ? 0 : 40
           : 60;
 
-  const currentShops = shops.length ? shops : getNearbyShops(defaultPanipatLocation);
+  const currentShops = shops;
   const isAuthenticated = Boolean(authUser && getAccessToken());
 
   return {
