@@ -14,7 +14,16 @@ export function OnboardingPortalPage() {
   const { t } = useI18n();
   const [data, setData] = useState<MyApplicationsDto | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeWizard, setActiveWizard] = useState<'none' | 'retail' | 'wholesale' | 'driver'>('none');
+  const [activeWizard, setActiveWizard] = useState<'none' | 'retail' | 'wholesale' | 'driver'>(() => {
+    try {
+      const intent = sessionStorage.getItem('ook_signup_role_intent');
+      sessionStorage.removeItem('ook_signup_role_intent');
+      if (intent === 'shopkeeper') return 'retail';
+      if (intent === 'wholesaler') return 'wholesale';
+      if (intent === 'driver') return 'driver';
+    } catch { /* users can still choose an application from the portal */ }
+    return 'none';
+  });
 
   const load = useCallback(async () => {
     setLoading(true);

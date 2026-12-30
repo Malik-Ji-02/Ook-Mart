@@ -5,12 +5,15 @@ import {
   requestOtpApi,
   resetPasswordApi,
   signupWithPasswordApi,
+  switchRoleApi,
   verifyOtpApi,
 } from '../app/authClient';
 import { useI18n } from '../i18n/I18nContext';
+import { SelectField } from '../ui';
 import { Icon } from './Icon';
 
 type OtpStage = 'phone' | 'otp' | 'complete' | 'already_registered';
+type SignupRole = 'customer' | 'shopkeeper' | 'driver' | 'wholesaler';
 
 function getStrengthHint(pw: string): 'weak' | 'fair' | 'strong' {
   if (pw.length < 8) return 'weak';
@@ -27,6 +30,7 @@ export function AuthPage() {
   const { locale, toggleLocale, t } = useI18n();
 
   const [otpStage, setOtpStage] = useState<OtpStage>('phone');
+  const [selectedRole, setSelectedRole] = useState<SignupRole>('customer');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -41,6 +45,7 @@ export function AuthPage() {
 
   function switchMode(next: 'login' | 'signup' | 'reset') {
     setAuthMode(next);
+    setSelectedRole('customer');
     setOtpStage('phone');
     setAuthPhone('');
     setPassword('');
@@ -48,6 +53,34 @@ export function AuthPage() {
     setOtpCode('');
     setProofToken('');
     setErrorMsg('');
+  }
+
+  function renderRolePicker() {
+    return (
+      <>
+        <SelectField
+          id="auth-account-role"
+          label={t('auth.selectRoleTitle')}
+          className="auth-role-dropdown"
+          value={selectedRole}
+          onChange={(e) => setSelectedRole(e.target.value as SignupRole)}
+          options={[
+            { value: 'customer', label: t('role.customer') },
+            { value: 'shopkeeper', label: t('role.shopkeeper') },
+            { value: 'driver', label: t('role.driver') },
+            { value: 'wholesaler', label: t('role.wholesaler') },
+          ]}
+        />
+        <div className="auth-role-info-card" role="status" aria-live="polite">
+          <span className="role-info-emoji" aria-hidden="true">{selectedRole === 'customer' ? '🛍️' : selectedRole === 'shopkeeper' ? '🏪' : selectedRole === 'driver' ? '🛵' : '📦'}</span>
+          <div className="role-info-text">
+            <strong>{t(`role.${selectedRole}` as const)}</strong>
+            <p>{t(selectedRole === 'customer' ? 'auth.roleDescCustomer' : selectedRole === 'shopkeeper' ? 'auth.roleDescShopkeeper' : selectedRole === 'driver' ? 'auth.roleDescDriver' : 'auth.roleDescWholesaler')}</p>
+          </div>
+        </div>
+        {selectedRole !== 'customer' && <p className="auth-role-approval-note">{t('auth.roleApprovalNote')}</p>}
+      </>
+    );
   }
 
   useEffect(() => {
@@ -67,7 +100,13 @@ export function AuthPage() {
     setBusy(true);
     try {
       const session = await loginWithPasswordApi({ phone: digits, password });
-      applyAuthSession(session, 'Discover');
+      if (session.roles.includes(selectedRole)) {
+        const activated = await switchRoleApi(selectedRole);
+        applyAuthSession({ ...session, accessToken: activated.accessToken, activeRole: activated.activeRole, roles: activated.roles }, 'Discover');
+      } else {
+        try { sessionStorage.setItem('ook_signup_role_intent', selectedRole); } catch { /* onboarding portal still offers every application type */ }
+        applyAuthSession(session, 'Onboarding');
+      }
       notify(t('auth.toastWelcomeBack', { name: session.user.fullName }));
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t('auth.errLoginFailed'));
@@ -151,7 +190,10 @@ export function AuthPage() {
           password,
           proofToken,
         });
-        applyAuthSession(session, 'Discover');
+        if (selectedRole !== 'customer') {
+          try { sessionStorage.setItem('ook_signup_role_intent', selectedRole); } catch { /* onboarding portal still offers every application type */ }
+        }
+        applyAuthSession(session, selectedRole === 'customer' ? 'Discover' : 'Onboarding');
         notify(t('auth.toastAccountReady', { name: session.user.fullName }));
       } else {
         await resetPasswordApi({ phone: digits, newPassword: password, proofToken });
@@ -194,6 +236,7 @@ export function AuthPage() {
 
         {authMode === 'login' && (
           <form className="auth-form" onSubmit={(e) => { void handleLogin(e); }}>
+            {renderRolePicker()}
             <div className="auth-field">
               <label htmlFor="auth-phone-input"><strong>{t('auth.mobileLabel')}</strong></label>
               <div className="auth-input-wrapper">
@@ -249,6 +292,7 @@ export function AuthPage() {
             <h3 style={{ margin: '0 0 6px', fontSize: '15px', color: '#174026' }}>
               {authMode === 'reset' ? t('auth.resetTitle') : t('auth.signupTab')}
             </h3>
+            {authMode === 'signup' && renderRolePicker()}
             <div className="auth-field">
               <label htmlFor="auth-phone-input"><strong>{t('auth.mobileLabel')}</strong></label>
               <div className="auth-input-wrapper">
