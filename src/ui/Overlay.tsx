@@ -4,6 +4,11 @@ import { Button, ButtonRow, IconButton } from './Button';
 
 function useOverlayFocusAndScroll(open: boolean, onClose: () => void, panelRef: React.RefObject<HTMLDivElement | null>) {
   const prevFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -23,7 +28,7 @@ function useOverlayFocusAndScroll(open: boolean, onClose: () => void, panelRef: 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab' && panelRef.current) {
@@ -54,7 +59,7 @@ function useOverlayFocusAndScroll(open: boolean, onClose: () => void, panelRef: 
         prevFocusRef.current.focus();
       }
     };
-  }, [open, onClose, panelRef]);
+  }, [open, panelRef]);
 }
 
 export interface ModalProps {

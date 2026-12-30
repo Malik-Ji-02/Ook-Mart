@@ -1,12 +1,24 @@
 import path from 'node:path';
 import { Router, type Response } from 'express';
 import type { Knex } from 'knex';
-import { handleRouteError, type AuthenticatedRequest, type AuthMiddlewareSet } from '../middleware/auth.js';
+import { handleRouteError as handleAuthError, sendApiError, type AuthenticatedRequest, type AuthMiddlewareSet } from '../middleware/auth.js';
+import { ConsoleErrorReporter } from '../services/errorReporter.js';
 import { assertRecentReauth } from '../services/admin/adminTypes.js';
 import { BannerService } from '../services/bannerService.js';
 import type { SseHub } from '../services/sseHub.js';
 import type { IRateLimiter } from '../services/rateLimiter.js';
 import { AuthError } from '../services/otpService.js';
+
+const reporter = new ConsoleErrorReporter();
+
+function handleRouteError(res: Response, err: unknown) {
+  if (err instanceof AuthError) {
+    handleAuthError(res, err);
+    return;
+  }
+  reporter.captureException(err, { statusCode: 500 });
+  sendApiError(res, 500, 'INTERNAL_ERROR', 'Unable to complete the banner request. Please try again.');
+}
 
 export function createHomeBannersRouter(db: Knex, auth: AuthMiddlewareSet, env: NodeJS.ProcessEnv, hub: SseHub, limiter: IRateLimiter) {
   const router = Router(), banners = new BannerService(db, env, hub);

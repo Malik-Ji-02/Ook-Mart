@@ -35,3 +35,13 @@ The combined banner implementation was checked against `ookmart_test` only. No d
 - The repository has no `check:no-mocks` or `test:data-reality` scripts. Snapshot-update commands were not run.
 
 Real H.264 uploads, very large video files, all browser autoplay and data-saver combinations, native devices, multi-instance deployment and production traffic remain unverified. The video fixture exercises a short WebM. Full rejection and schedule-boundary matrices remain to be expanded. The checkpoint is not a full release sign-off while legacy gates remain red.
+
+## Admin banner fixes
+
+The configured project database was missing migration 024. It has been applied without resetting existing data. The shared modal now keeps focus while its close callback changes, and unexpected banner API errors return a readable message while details are logged server-side.
+
+Run `npm run db:migrate` after pulling on another environment, then start the app with `npm run dev`. Open the admin dashboard and select Advertising banners.
+
+Verification passed with `npm run typecheck` and all three Chrome banner smoke tests, including typing, image upload, editing and Escape handling. The migration status reports zero pending migrations.
+
+Video upload through the browser and other deployments were not retested in this fix. No outstanding questions.
