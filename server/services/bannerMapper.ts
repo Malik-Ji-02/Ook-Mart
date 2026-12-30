@@ -13,7 +13,7 @@ export function mapBanner(row: Record<string, unknown>, now = Date.now()) {
   const media = s('media_key'), small = s('small_key'), poster = s('poster_key');
   const url = (key: string | null) => key ? '/media/banners/' + key : null;
   return {
-    id, titleInternal: s('title_internal')!, advertiserName: s('advertiser_name'), notes: s('notes'),
+    id, cityCode: s('city_code'), titleInternal: s('title_internal')!, advertiserName: s('advertiser_name'), notes: s('notes'),
     altText: s('alt_text')!, kind: s('media_kind') as 'image' | 'video', mediaUrl: url(media)!,
     smallUrl: url(small), posterUrl: url(poster), width: n('width'), height: n('height'),
     durationMs: mapOptionalNumber(pickCol(row, 'duration_ms'), 'duration_ms', true),

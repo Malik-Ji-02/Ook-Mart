@@ -60,8 +60,9 @@ export class BannerService {
     for (const item of candidates) if (await this.targetVisible(item, db)) visible.push(item);
     return visible;
   }
-  async publicList() {
-    const [items, settings] = await Promise.all([this.live(), this.settings()]);
+  async publicList(cityCode?: string | null) {
+    const [all, settings] = await Promise.all([this.live(), this.settings()]);
+    const items = all.filter(b => !b.cityCode || b.cityCode === cityCode);
     return { items: items.slice(0, settings.maxActive).map(({ id, kind, mediaUrl, smallUrl, posterUrl, altText, clickKind, clickTarget, durationMs }) =>
       ({ id, kind, mediaUrl, smallUrl, posterUrl, altText, clickKind, clickTarget, durationMs })), ...settings };
   }

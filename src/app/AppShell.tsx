@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 import { AppModals } from '../shared/AppModals';
+import { LocationPicker } from '../shared/LocationPicker';
 import { AuthPage } from '../shared/AuthPage';
 import { DesktopSidebar } from '../shared/DesktopSidebar';
 import { DesktopTopbar } from '../shared/DesktopTopbar';
@@ -12,8 +13,12 @@ import { MainRoleRoutes } from './MainRoleRoutes';
 import { useI18n } from '../i18n/I18nContext';
 
 export function AppShell() {
-  const { page, setModal, count, total, toast, go } = useAppContext();
+  const { page, setModal, count, total, toast, go, authReady, isAuthenticated, authUser, role } = useAppContext();
   const { t, formatRupees } = useI18n();
+
+  if (authReady && isAuthenticated && role !== 'admin' && !authUser?.cityCode) {
+    return <main className="auth-page"><div className="auth-card"><LocationPicker /></div></main>;
+  }
 
   const mainShellContent = (
     <>

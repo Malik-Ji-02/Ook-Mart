@@ -215,7 +215,7 @@ export function createAuthRouter(
       const updated = await authService.updateMe(req.auth!.userId, {
         fullName: typeof body.fullName === 'string' ? body.fullName : undefined,
         emailAddr: body.emailAddr === null || typeof body.emailAddr === 'string' ? body.emailAddr : undefined,
-        cityCode: body.cityCode === null || typeof body.cityCode === 'string' ? body.cityCode : undefined,
+        cityCode: undefined,
       });
       res.status(200).json({ success: true, data: { user: updated } });
     } catch (err) {

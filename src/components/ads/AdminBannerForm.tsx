@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button, ButtonRow, Checkbox, FormSection, Modal, NumberField, SelectField, TextArea, TextField } from '../../ui';
 import type { AdminBanner } from '../../data/homeBannersApi';
+import { getCities, type ServiceCity } from '../../data/serviceCities';
 import { capturePoster, initialFields, uploadBanner, utcInput } from './bannerAdminHelpers';
 
 type RequestFn = <T>(url: string, init?: RequestInit) => Promise<T>;
@@ -19,6 +20,8 @@ export function AdminBannerForm({ banner, request, close }: { banner?: AdminBann
   const [query, setQuery] = useState('');
   const [options, setOptions] = useState<Option[]>([]);
   const [info, setInfo] = useState('');
+  const [cities, setCities] = useState<ServiceCity[]>([]);
+  useEffect(() => { getCities().then(setCities).catch(() => {}); }, []);
   const [fileKey, setFileKey] = useState(0);
   const update = (patch: Partial<typeof fields>) => { setFields(f => ({ ...f, ...patch })); setDirty(true); };
   useEffect(() => {
@@ -86,6 +89,9 @@ export function AdminBannerForm({ banner, request, close }: { banner?: AdminBann
           </>}
         </FormSection>
         <FormSection title="Details">
+          <SelectField label="Target city" value={fields.cityCode} options={[
+            { value: '', label: 'All cities' }, ...cities.map(c => ({ value: c.code, label: c.name + ', ' + c.state })),
+          ]} onChange={e => update({ cityCode: e.target.value })} />
           <TextField label="Internal title" required maxLength={120} value={fields.titleInternal} onChange={e => update({ titleInternal: e.target.value })} />
           <TextField label="Advertiser name (private)" maxLength={120} value={fields.advertiserName} onChange={e => update({ advertiserName: e.target.value })} />
           <TextArea label="Notes" maxLength={500} value={fields.notes} onChange={e => update({ notes: e.target.value })} />

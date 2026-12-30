@@ -32,8 +32,12 @@ export function createHomeBannersRouter(db: Knex, auth: AuthMiddlewareSet, env: 
       next();
     } catch (err) { handleRouteError(res, err); }
   };
-  router.get('/api/public/banners', auth.requireAuth, async (_req, res) => {
-    try { res.setHeader('Cache-Control', 'no-store'); res.json({ success: true, data: await banners.publicList() }); }
+  router.get('/api/public/banners', auth.requireAuth, async (_req: AuthenticatedRequest, res) => {
+    try {
+      const user = await db('app_user').select('city_code').where({ id: _req.auth!.userId }).first();
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ success: true, data: await banners.publicList(user?.city_code || null) });
+    }
     catch (err) { handleRouteError(res, err); }
   });
   for (const event of ['view', 'click'] as const) {

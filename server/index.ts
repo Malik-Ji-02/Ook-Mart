@@ -22,6 +22,7 @@ import { createDeliveryRouter } from './routes/delivery.js';
 import { createDriverStatusRouter } from './routes/driverStatus.js';
 import { createEventsRouter } from './routes/events.js';
 import { createMediaRouter } from './routes/media.js';
+import { createServiceCitiesRouter } from './routes/serviceCities.js';
 import { createHomeBannersRouter } from './routes/homeBanners.js';
 import { startBannerSweeper } from './services/bannerSweeper.js';
 import { createOnboardingRouter } from './routes/onboarding.js';
@@ -266,6 +267,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const profileService = new ProfileService(knexDb, sseHub);
     const productMediaService = new ProductMediaService(knexDb);
     app.use('/api', createMediaRouter(productMediaService, authMw, sseHub));
+    app.use(createServiceCitiesRouter(knexDb, authMw));
     app.use(createHomeBannersRouter(knexDb, authMw, env, sseHub, rateLimiter));
     app.use('/api', createShopOwnerRouter(shopService, authMw, sseHub, suggestionProvider, shopAnalyticsService));
     app.use('/api', createServicesRouter(shopServicesService, authMw));

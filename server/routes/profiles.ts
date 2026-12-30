@@ -27,7 +27,7 @@ export function createProfilesRouter(
       const profile = await profileSvc.updateCustomerProfile(req.auth!.userId, {
         fullName: typeof body.fullName === 'string' ? body.fullName : undefined,
         email: body.email === null || typeof body.email === 'string' ? body.email : undefined,
-        cityCode: body.cityCode === null || typeof body.cityCode === 'string' ? body.cityCode : undefined,
+        cityCode: undefined,
       });
       res.status(200).json({ success: true, data: { profile } });
     } catch (err) {
@@ -50,7 +50,7 @@ export function createProfilesRouter(
       const profile = await profileSvc.updateStoreProfile(req.ownedShop!.id, req.auth!.userId, {
         storeName: typeof body.storeName === 'string' ? body.storeName : undefined,
         addrLine: typeof body.addrLine === 'string' ? body.addrLine : undefined,
-        cityCode: body.cityCode === null || typeof body.cityCode === 'string' ? body.cityCode : undefined,
+        cityCode: undefined,
         delivRadM: typeof body.delivRadM === 'number' ? body.delivRadM : undefined,
         minDelivFeePaise: typeof body.minDelivFeePaise === 'number' ? body.minDelivFeePaise : undefined,
         minOrderPaise: typeof body.minOrderPaise === 'number' ? body.minOrderPaise : undefined,

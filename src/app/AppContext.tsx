@@ -144,7 +144,12 @@ function useAppState() {
     notify(message ?? t('auth.loggedOutToast'));
   }
 
-  const gps = useGpsLocation({ setShops, setModal, notify });
+  const gps = useGpsLocation({ cityCode: authUser?.cityCode, setShops, setModal });
+  function setSelectedCity(code: string) {
+    setAuthUser(u => u ? { ...u, cityCode: code } : u);
+    setCart({}); setCartMeta({}); setSelectedShop(null);
+    setRealtimeTick(t => t + 1);
+  }
 
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
   const total = Object.entries(cart).reduce((sum, [name, qty]) => {
@@ -209,6 +214,7 @@ function useAppState() {
     role, setRole,
     authRoles,
     authUser,
+    setSelectedCity,
     authReady,
     isAuthenticated,
     needsName, setNeedsName,

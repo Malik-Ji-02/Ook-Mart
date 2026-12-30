@@ -15,6 +15,7 @@ import { ShopRepo } from '../../repositories/ShopRepo.js';
 import { UserRepo } from '../../repositories/UserRepo.js';
 import { AuthError } from '../otpService.js';
 import type { SseHub } from '../sseHub.js';
+import { requireCity, resolveCity } from '../serviceCity.js';
 import { readServiceAreaConfig } from '../shopService.js';
 import { mapDriverDocDto, mapShopDocDto } from './onboardingDocService.js';
 import { parseOptionalKycAndBank } from './onboardingHelpers.js';
@@ -167,9 +168,12 @@ export class OnboardingService {
     }
 
     const kycParsed = parseOptionalKycAndBank(input);
-    const area = readServiceAreaConfig(this.env);
-    const lat = Number.isFinite(input.latDec) ? Number(input.latDec) : area.centerLat;
-    const lng = Number.isFinite(input.lngDec) ? Number(input.lngDec) : area.centerLng;
+    const user = await this.db('app_user').select('city_code').where({ id: cleanUid }).first();
+    const area = await requireCity(this.db, user?.city_code);
+    const lat = Number.isFinite(input.latDec) ? Number(input.latDec) : area.lat;
+    const lng = Number.isFinite(input.lngDec) ? Number(input.lngDec) : area.lng;
+    const resolved = await resolveCity(this.db, lat, lng);
+    if (resolved.code !== area.code) throw new AuthError(400, 'CITY_MISMATCH', 'Shop location must be in your selected city.');
     const targetAppState: ApplicationState = input.submit ? 'submitted' : 'draft';
     const targetRole: CanonicalRoleCode = storeKind === 'wholesale' ? 'wholesaler' : 'shopkeeper';
 
@@ -210,7 +214,7 @@ export class OnboardingService {
           isDelivNow: false,
           addrLine,
           pincode,
-          cityCode: area.cityCode,
+          cityCode: area.code,
           latDec: lat,
           lngDec: lng,
         },
@@ -247,8 +251,8 @@ export class OnboardingService {
     const kycParsed = parseOptionalKycAndBank(input);
     const targetAppState: ApplicationState = input.submit ? 'submitted' : 'draft';
     const targetKycState = input.submit ? 'pending' : 'draft';
-    const area = readServiceAreaConfig(this.env);
-    const cityCode = (input.cityCode || area.cityCode).trim().slice(0, 60);
+    const user = await this.db('app_user').select('city_code').where({ id: cleanUid }).first();
+    const cityCode = (await requireCity(this.db, user?.city_code)).code;
 
     const driverId = await withTransaction(this.db, async (trx) => {
       const existing = await trx('driver_profile').where({ user_id: cleanUid }).first();

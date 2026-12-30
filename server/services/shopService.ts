@@ -1,4 +1,5 @@
 import type { Knex } from 'knex';
+import { requireCity, resolveCity } from './serviceCity.js';
 import { withTransaction } from '../db/knex.js';
 import {
   assertUuid36,
@@ -121,18 +122,23 @@ export class ShopService {
       lng: Number.isFinite(params.lng) ? Number(params.lng) : area.centerLng,
     };
 
+    let city;
+    try { city = await resolveCity(this.db, origin.lat, origin.lng); }
+    catch (err) { if (err instanceof AuthError && err.code === 'CITY_UNAVAILABLE') return []; throw err; }
+
     // Bounded query around requested origin (widened to service area radius)
-    const degDelta = area.maxRadiusKm / 111;
+    const degDelta = city.radiusKm / 111;
+    const lngDelta = degDelta / Math.max(0.01, Math.cos(origin.lat * Math.PI / 180));
     const rawShops = await this.shops.findRetailInBoundingBox({
       minLat: origin.lat - degDelta,
       maxLat: origin.lat + degDelta,
-      minLng: origin.lng - degDelta,
-      maxLng: origin.lng + degDelta,
+      minLng: origin.lng - lngDelta,
+      maxLng: origin.lng + lngDelta,
       openOnly: params.openOnly,
     });
 
     const verifiedRetail = rawShops.filter(
-      (s) => s.storeKind === 'retail' && s.verifyState === 'verified' && s.appState === 'approved' && !s.isSusp,
+      (s) => s.cityCode === city.code && s.storeKind === 'retail' && s.verifyState === 'verified' && s.appState === 'approved' && !s.isSusp,
     );
     const qLower = (params.q || '').trim().toLowerCase();
 
@@ -158,6 +164,7 @@ export class ShopService {
     if (!shop || shop.storeKind !== 'retail' || shop.verifyState !== 'verified' || shop.appState !== 'approved' || shop.isSusp) {
       throw new AuthError(404, 'SHOP_NOT_FOUND', 'Retail shop not found.');
     }
+    await requireCity(this.db, shop.cityCode);
     const area = readServiceAreaConfig(this.env);
     const pt = {
       lat: Number.isFinite(origin?.lat) ? Number(origin?.lat) : area.centerLat,
@@ -175,6 +182,7 @@ export class ShopService {
       if (!shop || shop.storeKind !== 'retail' || shop.verifyState !== 'verified' || shop.appState !== 'approved' || shop.isSusp) {
         throw new AuthError(404, 'SHOP_NOT_FOUND', 'Retail shop not found.');
       }
+      await requireCity(this.db, shop.cityCode);
     }
 
     const q = this.db('shop_inventory as inv')

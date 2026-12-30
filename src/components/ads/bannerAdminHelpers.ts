@@ -5,7 +5,7 @@ import type { AdminBanner } from '../../data/homeBannersApi';
 export const istInput = (utc: string | null) => utc ? new Date(Date.parse(utc) + 330 * 60000).toISOString().slice(0, 16) : '';
 export const utcInput = (ist: string) => ist ? new Date(new Date(ist + 'Z').getTime() - 330 * 60000).toISOString() : null;
 export function initialFields(b?: AdminBanner) {
-  return { titleInternal: b?.titleInternal || '', advertiserName: b?.advertiserName || '', notes: b?.notes || '',
+  return { cityCode: b?.cityCode || '', titleInternal: b?.titleInternal || '', advertiserName: b?.advertiserName || '', notes: b?.notes || '',
     altText: b?.altText || '', clickKind: b?.clickKind || 'none', clickTarget: b?.clickTarget || '',
     startUtc: istInput(b?.startUtc || null), endUtc: istInput(b?.endUtc || null),
     isActive: b?.isActive ?? true, sortOrder: b?.sortOrder ?? 0 };

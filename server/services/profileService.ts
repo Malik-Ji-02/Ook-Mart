@@ -1,4 +1,5 @@
 import type { Knex } from 'knex';
+import { requireCity, resolveCity } from './serviceCity.js';
 import { withTransaction } from '../db/knex.js';
 import {
   assertUuid36,
@@ -242,6 +243,9 @@ export class ProfileService {
     }
 
     const before = await this.getStoreProfile(params.shopId);
+    const city = await requireCity(this.db, before.cityCode);
+    const resolved = await resolveCity(this.db, params.latDec, params.lngDec);
+    if (resolved.code !== city.code) throw new AuthError(400, 'CITY_MISMATCH', 'Shop location must remain in its service city.');
     const latRounded = Number(params.latDec.toFixed(6));
     const lngRounded = Number(params.lngDec.toFixed(6));
 

@@ -1,5 +1,6 @@
 import { useCallback, useState, type FormEvent } from 'react';
 import { adminLogin, adminReq, setAdminToken } from './adminApi';
+import { AdminCities } from './AdminCities';
 import { AdminHomeBanners } from '../components/ads/AdminHomeBanners';
 import { AdminConfirmModal } from './AdminConfirmModal';
 import { AdminOpsSections } from './AdminOpsSections';
@@ -14,6 +15,7 @@ const SECTIONS = [
   ['bills', 'Orders & Bills'],
   ['deliveries', 'Deliveries & Dispatch'],
   ['catalog', 'Catalog & Moderation'],
+  ['cities', 'Service cities'],
   ['banners', 'Advertising banners'],
   ['wholesale', 'Wholesale'],
   ['tickets', 'Complaints / Support'],
@@ -138,8 +140,9 @@ export function AdminApp() {
         {section === 'users' && <AdminUsersSection runDestructive={runDestructive} notify={notify} />}
         {section === 'shops' && <AdminShopsSection runDestructive={runDestructive} notify={notify} />}
         {section === 'drivers' && <AdminDriversSection runDestructive={runDestructive} notify={notify} />}
+        {section === 'cities' && <AdminCities />}
         {section === 'banners' && <AdminHomeBanners request={adminReq} notify={notify} />}
-        {!['overview', 'users', 'shops', 'drivers', 'banners'].includes(section) && (
+        {!['overview', 'users', 'shops', 'drivers', 'banners', 'cities'].includes(section) && (
           <AdminOpsSections section={section} runDestructive={runDestructive} notify={notify} />
         )}
       </main>

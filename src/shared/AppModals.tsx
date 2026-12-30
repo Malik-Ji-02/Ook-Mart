@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAppContext } from '../app/AppContext';
 import { useI18n } from '../i18n/I18nContext';
-import { fetchProductsFromApi, fetchShopsFromApi, panipatPresets } from '../data/shopDatabase';
+import { fetchProductsFromApi, fetchShopsFromApi } from '../data/shopDatabase';
 import { addHouseholdListItemApi, createHouseholdListApi, fetchHouseholdListsApi } from '../data/intelligenceApi';
 import CustomerQrModal from '../roles/customer/components/CustomerQrModal';
 import ProductQualityModal from '../roles/customer/components/ProductQualityModal';
@@ -32,8 +32,6 @@ export function AppModals() {
     selectedShop,
     userLocation,
     notify,
-    updateLocationAndShops,
-    requestLiveLocation,
     add,
     authName,
     qualityModalProduct,
@@ -99,41 +97,7 @@ export function AppModals() {
                 )}
               </>
             ) : modal === 'Location Permission' ? (
-              <div className="location-permission-modal">
-                <div className="perm-modal-icon">📍</div>
-                <h3>GPS Permission & Panipat Location</h3>
-                <p>Mobile browsers (Chrome / Safari) require an HTTPS connection to prompt for native GPS permissions over local Wi-Fi. Your app is locked to <strong>Panipat, Haryana</strong> (never routed to Delhi).</p>
-                <div className="perm-options-box">
-                  <div className="perm-option-card">
-                    <strong>Option 1: Quick Panipat Locality Selector</strong>
-                    <p>Choose an approximate area to search nearby shops:</p>
-                    <div className="quick-sector-grid">
-                      {panipatPresets.map((p) => (
-                        <button
-                          key={p.name}
-                          type="button"
-                          className="quick-sector-btn"
-                          onClick={() => {
-                            updateLocationAndShops({ lat: p.lat, lng: p.lng }, `${p.name} (approximate)`, undefined, false);
-                            setModal('');
-                            notify(`📍 Location set to ${p.name}`);
-                          }}
-                        >
-                          <b>{p.name.split(',')[0]}</b>
-                          <small>{p.landmark}</small>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="perm-option-card">
-                    <strong>Option 2: Native Device GPS (Expo Go / Capacitor)</strong>
-                    <p>Open the app in Expo Go or as an installed APK to enable continuous native GPS with accuracy down to ±5 meters.</p>
-                  </div>
-                </div>
-                <button type="button" className="primary wide" onClick={() => { setModal(''); requestLiveLocation(); }}>
-                  <Icon name="locate" size={16} /> Retry Browser GPS Permission
-                </button>
-              </div>
+              <DeliveryLocationModal />
             ) : modal === 'Distance Calculator' ? (
               <DistanceCalculatorModal />
             ) : modal === 'Delivery location' ? (

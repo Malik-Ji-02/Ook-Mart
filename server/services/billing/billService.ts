@@ -1,6 +1,7 @@
 import type { Knex } from 'knex';
 import { withTransaction } from '../../db/knex.js';
 import { assertUuid36, mapFlag, mapOptionalString, mapString, newUuid, pickCol } from '../../db/rowMapper.js';
+import { requireCity } from '../serviceCity.js';
 import { normalizeIndianPhone } from '../otpService.js';
 import type { IRateLimiter } from '../rateLimiter.js';
 import type { SseHub } from '../sseHub.js';
@@ -105,6 +106,9 @@ export class BillService {
       }
 
       const userRow = await trx('app_user').where({ id: cleanUid }).first();
+      const customerCity = await requireCity(trx, userRow && pickCol(userRow, 'city_code'));
+      if (customerCity.code !== mapOptionalString(pickCol(shopRow, 'city_code')))
+        throw new BillingRuleError(403, 'CITY_MISMATCH', 'This shop is outside your selected city.');
       const custPhone = userRow ? mapOptionalString(pickCol(userRow, 'phone_e164')) : null;
       const drop = await this.resolveDropSnapshot(trx, cleanUid, input.addressId, fulfillMode);
       const calc = await loadAndComputeForShop(trx, {
@@ -380,6 +384,12 @@ export class BillService {
         const shopRow = await trx('shop_store').where({ id: billShopId }).first();
         if (!shopRow || mapFlag(pickCol(shopRow, 'is_susp') ?? 0)) {
           throw new BillingRuleError(409, 'SHOP_SUSPENDED', 'This shop is currently suspended.');
+        }
+        const customer = billCustId ? await trx('app_user').where({ id: billCustId }).first() : null;
+        if (customer) {
+          const city = await requireCity(trx, pickCol(customer, 'city_code'));
+          if (city.code !== mapOptionalString(pickCol(shopRow, 'city_code')))
+            throw new BillingRuleError(403, 'CITY_MISMATCH', 'This shop is outside your selected city.');
         }
         if (!mapFlag(pickCol(shopRow, 'is_open'))) {
           throw new BillingRuleError(409, 'SHOP_CLOSED', 'Shop closed before checkout submit.');

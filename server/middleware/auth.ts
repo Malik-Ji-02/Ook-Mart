@@ -3,7 +3,7 @@ import type { Knex } from 'knex';
 import type { CanonicalRoleCode, ShopStoreRecord } from '../repositories/interfaces.js';
 import { ShopRepo } from '../repositories/ShopRepo.js';
 import { AuthError, extractBearerToken } from '../services/authService.js';
-import { mapFlag, mapOptionalUtcIso, mapString, pickCol } from '../db/rowMapper.js';
+import { mapFlag, mapOptionalString, mapOptionalUtcIso, mapString, pickCol } from '../db/rowMapper.js';
 import { resolveJwtSecret, verifyAccessJwt } from '../services/tokenService.js';
 import { ConsoleErrorReporter, type IErrorReporter } from '../services/errorReporter.js';
 
@@ -55,7 +55,7 @@ export function createAuthMiddleware(db: Knex, env: NodeJS.ProcessEnv = process.
     try {
       const claims = verifyAccessJwt(token, resolveJwtSecret(env));
       const userRow = await db('app_user')
-        .select('id', 'is_active', 'deact_utc', 'sessions_valid_after')
+        .select('id', 'is_active', 'deact_utc', 'sessions_valid_after', 'city_code')
         .where({ id: claims.sub })
         .first();
       if (!userRow) {
@@ -81,6 +81,15 @@ export function createAuthMiddleware(db: Knex, env: NodeJS.ProcessEnv = process.
       if (!activeRoles.includes(claims.activeRole)) {
         sendApiError(res, 403, 'ROLE_REVOKED', 'Active role is no longer enabled on this account.');
         return;
+      }
+      const path = req.originalUrl.split('?')[0];
+      if (claims.activeRole !== 'admin' && path !== '/api/location' && !path.startsWith('/api/auth/')) {
+        const cityCode = mapOptionalString(pickCol(ur, 'city_code'));
+        const city = cityCode ? await db('service_city').where({ city_code: cityCode, is_active: 1 }).first() : null;
+        if (!city) {
+          sendApiError(res, 403, 'CITY_REQUIRED', 'Select an available city to continue.');
+          return;
+        }
       }
       req.auth = {
         userId: claims.sub,

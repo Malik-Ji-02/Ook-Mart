@@ -1,6 +1,7 @@
 export type BannerKind = 'image' | 'video';
 export type ClickKind = 'none' | 'shop' | 'service_category' | 'search' | 'external';
 export interface BannerInput {
+  cityCode?: string | null;
   titleInternal: string;
   advertiserName?: string;
   notes?: string;

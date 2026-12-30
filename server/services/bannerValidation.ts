@@ -1,5 +1,6 @@
 import { isIP } from 'node:net';
 import type { Knex } from 'knex';
+import { requireCity } from './serviceCity.js';
 import { AuthError } from './otpService.js';
 import type { BannerInput, ClickKind } from './bannerTypes.js';
 
@@ -32,6 +33,7 @@ function timestamp(value: unknown): string | null {
   return Number.isFinite(d.getTime()) ? d.toISOString() : invalid();
 }
 export async function validateBanner(db: Knex, input: Partial<BannerInput>) {
+  const cityCode = input.cityCode ? (await requireCity(db, input.cityCode)).code : null;
   const title = stringField(input.titleInternal, 120, true)!;
   const alt = stringField(input.altText, 200, true)!;
   const advertiser = stringField(input.advertiserName, 120);
@@ -57,6 +59,6 @@ export async function validateBanner(db: Knex, input: Partial<BannerInput>) {
   const end = timestamp(input.endUtc);
   if (start && end && end <= start) return invalid('End must be after start.');
   if (typeof input.isActive !== 'boolean' || !Number.isSafeInteger(input.sortOrder) || input.sortOrder! < 0 || input.sortOrder! > 100000) return invalid();
-  return { title_internal: title, advertiser_name: advertiser, notes, alt_text: alt, click_kind: kind,
+  return { city_code: cityCode, title_internal: title, advertiser_name: advertiser, notes, alt_text: alt, click_kind: kind,
     click_target: target, start_utc: start, end_utc: end, is_active: input.isActive ? 1 : 0, sort_order: input.sortOrder };
 }

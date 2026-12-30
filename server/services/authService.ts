@@ -14,6 +14,7 @@ import { ShopRepo } from '../repositories/ShopRepo.js';
 import { UserRepo } from '../repositories/UserRepo.js';
 import type { IOtpProvider } from './otpProvider.js';
 import { AuthError, normalizeIndianPhone, OtpService } from './otpService.js';
+import { requireCity } from './serviceCity.js';
 import { PasswordAuthService } from './passwordAuthService.js';
 import type { IRateLimiter, RateLimitConfig } from './rateLimiter.js';
 import {
@@ -143,6 +144,7 @@ export class AuthService {
       const roles = (await this.users.listRoles(user.id, trx)).filter((r) => r.isActive).map((r) => r.roleCode);
       const activeRole = preferredRole && roles.includes(preferredRole) ? preferredRole : roles[0] ?? 'customer';
 
+      if (activeRole !== 'admin' && user.cityCode) await requireCity(trx, user.cityCode);
       const createdIso = parseDbTimestampToUtcIso(pickCol(row, 'created_utc'));
       if (activeRole === 'admin' && Date.now() - Date.parse(createdIso) > 30 * 60 * 1000) {
         await trx('auth_refresh_token')
@@ -314,6 +316,7 @@ export class AuthService {
     familyId: string,
     trx: Knex.Transaction,
   ): Promise<AuthSessionResult> {
+    if (activeRole !== 'admin' && user.cityCode) await requireCity(trx, user.cityCode);
     const refreshToken = generateOpaqueRefreshToken();
     const now = new Date();
     await trx('auth_refresh_token').insert({

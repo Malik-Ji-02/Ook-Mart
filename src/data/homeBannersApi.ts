@@ -13,6 +13,7 @@ export interface HomeBanner {
 }
 export interface BannerSettings { intervalSeconds: number; maxActive: number; videoMaxSeconds: number }
 export interface AdminBanner extends HomeBanner {
+  cityCode: string | null;
   titleInternal: string;
   advertiserName: string | null;
   notes: string | null;

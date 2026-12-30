@@ -30,7 +30,7 @@ export function AdminHomeBanners({ request, notify }: { request: RequestFn; noti
     finally { setBusy(false); }
   }
   function details(b: AdminBanner) {
-    return { titleInternal: b.titleInternal, advertiserName: b.advertiserName, notes: b.notes, altText: b.altText,
+    return { cityCode: b.cityCode, titleInternal: b.titleInternal, advertiserName: b.advertiserName, notes: b.notes, altText: b.altText,
       clickKind: b.clickKind, clickTarget: b.clickTarget, startUtc: b.startUtc, endUtc: b.endUtc, isActive: b.isActive, sortOrder: b.sortOrder };
   }
   function move(b: AdminBanner, delta: number) {
@@ -69,6 +69,7 @@ export function AdminHomeBanners({ request, notify }: { request: RequestFn; noti
     {items.map(b => <Card key={b.id}><div className="ui-stack ui-stack--sm">
       <img className="banner-admin-preview" src={b.posterUrl || b.smallUrl || b.mediaUrl} alt={b.altText} />
       <strong>{b.titleInternal} · {b.kind === 'video' ? 'Video' : 'Image'}</strong>
+      <span>City · {b.cityCode || 'All cities'}</span>
       <span>{b.advertiserName || '—'} · {b.status}</span>
       <span>IST · {b.startUtc ? new Date(b.startUtc).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'No start'} – {b.endUtc ? new Date(b.endUtc).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'No end'}</span>
       <span>{b.clickKind} · {b.clickTarget || '—'}</span>
