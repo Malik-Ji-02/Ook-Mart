@@ -59,6 +59,10 @@ export default defineConfig(({ mode }) => {
           target: apiProxyTarget,
           changeOrigin: true,
         },
+        '/media/banners': {
+          target: apiProxyTarget,
+          changeOrigin: true,
+        },
       },
       watch: {
         ignored: [
@@ -71,6 +75,10 @@ export default defineConfig(({ mode }) => {
       port: parseInt(process.env.PORT || '8443'),
       proxy: {
         '/api': {
+          target: apiProxyTarget,
+          changeOrigin: true,
+        },
+        '/media/banners': {
           target: apiProxyTarget,
           changeOrigin: true,
         },

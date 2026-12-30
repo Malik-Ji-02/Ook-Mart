@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAppContext } from '../../../app/AppContext';
+import { apiJson } from '../../../app/authClient';
+import { AdminHomeBanners } from '../../../components/ads/AdminHomeBanners';
+import { Button } from '../../../ui';
 import {
   fetchAdminApplications,
   fetchAdminAuditLogs,
@@ -22,7 +25,7 @@ import {
   AdminModerationPanel,
 } from '../components/AdminModerationAndAuditPanel';
 
-type AdminTab = 'overview' | 'directories' | 'moderation' | 'audit' | 'map';
+type AdminTab = 'overview' | 'directories' | 'moderation' | 'audit' | 'map' | 'banners';
 
 export function AdminDashboardPage() {
   const { notify, logout } = useAppContext();
@@ -102,18 +105,18 @@ export function AdminDashboardPage() {
           ['overview', t('admin.tabOverview')],
           ['directories', t('admin.tabDirectories')],
           ['moderation', t('admin.tabModeration')],
+          ['banners', t('banners.manage')],
           ['audit', t('admin.tabAudit')],
           ['map', t('map.adminTab')],
         ] as const).map(([key, label]) => (
-          <button
+          <Button
             key={key}
-            type="button"
-            className={tab === key ? 'primary' : 'outline'}
+            variant={tab === key ? 'primary' : 'secondary'}
             style={{ padding: '7px 14px', fontSize: '12px' }}
             onClick={() => setTab(key)}
           >
             {label}
-          </button>
+          </Button>
         ))}
       </div>
 
@@ -157,6 +160,7 @@ export function AdminDashboardPage() {
       {tab === 'map' && (
         <RoleMapView height={340} />
       )}
+      {tab === 'banners' && <AdminHomeBanners request={apiJson} notify={notify} />}
 
       {inspectTarget && (
         <AdminApplicationDetailModal

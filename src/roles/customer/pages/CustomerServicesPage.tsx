@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { getAccessToken } from '../../../app/authClient';
 import { useAppContext } from '../../../app/AppContext';
 import {
@@ -17,7 +18,9 @@ export function CustomerServicesPage() {
   const { go, notify, isAuthenticated } = useAppContext();
   const { t, locale, formatPaise } = useI18n();
   const [categories, setCategories] = useState<ServiceCategoryDto[]>([]);
-  const [selectedCatId, setSelectedCatId] = useState<string>('');
+  const [params] = useSearchParams();
+  const [selectedCatId, setSelectedCatId] = useState<string>(params.get('category') || '');
+  useEffect(() => { setSelectedCatId(params.get('category') || ''); }, [params]);
   const [query, setQuery] = useState('');
   const [services, setServices] = useState<ShopServiceDto[]>([]);
   const [requests, setRequests] = useState<ServiceRequestDto[]>([]);

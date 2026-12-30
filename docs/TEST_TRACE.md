@@ -68,3 +68,12 @@
 | Zero web `AdSlot` elements on Customer Discover & DPDP/UMP `<ConsentModal />` persistence | WP-11 | `tests/smoke/smoke.spec.ts` — Test 32 (E2E) | Verifies `ad-slot-home_banner` count is `0` on web and `<ConsentModal />` saves `non_personalized` cleanly in `CustomerProfileView`. |
 | `helmet` + CSP headers, legacy SQLite `404` removal, `IErrorReporter` + prod `500` sanitization, PII log redaction & raw-SQL grep | WP-12 | `tests/api/securityHardening.test.ts` (Tests 1–2) & `npm run check:sql` | Proves `Content-Security-Policy` & `nosniff`, `/api/orders`/`/api/quality`/`/api/shopkeeper/add-product` `404`, prod error sanitization, PII log redaction, and `0` unsafe SQL strings. |
 | Accessibility pass across all 5 roles (`<main>`/`#root`, `h1`, `img[alt]`, labelled buttons, `lang="en"`) | WP-12 | `tests/smoke/smoke.spec.ts` — Test 33 (E2E) | Iterates all 5 role portals and asserts zero missing `alt` attributes, zero unlabelled visible buttons, valid headings and landmarks. |
+
+### Banner management
+
+- `tests/api/banners.test.ts` covers role access, image validation and re-encoding, media ranges, concurrent counters, deactivation and reauthentication.
+- `tests/smoke/banners.spec.ts` covers the fallback, carousel navigation, external confirmation and admin form.
+- `tests/propagation/banners.spec.ts` covers admin changes reaching an open customer page.
+
+- `tests/ui-audit/banners.spec.ts` audits admin controls at 1280, 1024 and 390 pixels and customer banner states in English and Hindi at 360 pixels.
+- See [BANNERS.md](./BANNERS.md) for full gate results and legacy failures.

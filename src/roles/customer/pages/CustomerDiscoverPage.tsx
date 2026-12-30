@@ -7,6 +7,7 @@ import { Icon } from '../../../shared/Icon';
 import { categories, photo } from '../../../shared/media';
 import { SectionHeading } from '../../../shared/SectionHeading';
 import { AdSlot } from '../../../components/ads/AdSlot';
+import { HomeBannerCarousel } from '../../../components/ads/HomeBannerCarousel';
 import { ProductCardsGrid } from '../../../shared/ProductCardsGrid';
 import { RoleMapView } from '../../../shared/RoleMapView';
 import { ShopCardsGrid } from '../components/ShopCardsGrid';
@@ -126,6 +127,7 @@ export function CustomerDiscoverPage() {
             </div>
           </div>
 
+          <HomeBannerCarousel enabled={isAuthenticated} updateTick={realtimeTick}>
           <section className="hero">
             <div className="hero-content">
               <span className="hero-kicker">
@@ -146,11 +148,11 @@ export function CustomerDiscoverPage() {
                 {t('discover.heroCta')}
                 <Icon name="arrow" size={17} />
               </button>
-              <div className="hero-proof">
+              {shops.length > 0 && <div className="hero-proof">
                 <span>
                   {t('discover.liveShopCount', { count: shops.length })}
                 </span>
-              </div>
+              </div>}
             </div>
             <div className="hero-photo" />
             <div className="photo-note">
@@ -168,6 +170,7 @@ export function CustomerDiscoverPage() {
               <i />
             </span>
           </section>
+          </HomeBannerCarousel>
 
           <section className="smart-strip">
             <div className="smart-strip-main">

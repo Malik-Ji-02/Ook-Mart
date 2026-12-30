@@ -97,6 +97,8 @@ test('1. Route auth coverage: every route outside explicit allowlist requires re
     'GET /api/public/catalog/lookup',
     'GET /api/public/catalog/:catItemId',
     'GET /api/media/products/:file',
+    // Public, unguessable banner assets are needed by browser image/video elements.
+    'GET /media/banners/:key',
     'GET /api/public/service-categories',
     'GET /api/public/services',
     'POST /api/auth/otp/request',

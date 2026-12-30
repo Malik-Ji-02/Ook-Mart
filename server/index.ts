@@ -22,6 +22,8 @@ import { createDeliveryRouter } from './routes/delivery.js';
 import { createDriverStatusRouter } from './routes/driverStatus.js';
 import { createEventsRouter } from './routes/events.js';
 import { createMediaRouter } from './routes/media.js';
+import { createHomeBannersRouter } from './routes/homeBanners.js';
+import { startBannerSweeper } from './services/bannerSweeper.js';
 import { createOnboardingRouter } from './routes/onboarding.js';
 import { createIntelligenceRouter } from './routes/intelligence.js';
 import { createWholesaleRouter } from './routes/wholesale.js';
@@ -128,6 +130,7 @@ export function createApp(options: CreateAppOptions = {}) {
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com'],
           imgSrc: ["'self'", 'data:', 'blob:', 'https://images.unsplash.com', 'https://*.basemaps.cartocdn.com'],
+          mediaSrc: ["'self'", 'blob:'],
           connectSrc: ["'self'", ...allowedOrigins],
           frameAncestors: ["'none'"],
         },
@@ -239,6 +242,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const householdListService = new HouseholdListService(knexDb);
     const roleMapService = new RoleMapService(knexDb, env);
     if (options.enableReservationSweeper ?? isEntrypoint) {
+      startBannerSweeper(knexDb, sseHub, env);
       startReservationSweeper(knexDb, sseHub, Number(env.RESV_SWEEP_MS) || 30_000);
     }
     if (options.enableDriverExpirySweeper ?? isEntrypoint) {
@@ -262,6 +266,7 @@ export function createApp(options: CreateAppOptions = {}) {
     const profileService = new ProfileService(knexDb, sseHub);
     const productMediaService = new ProductMediaService(knexDb);
     app.use('/api', createMediaRouter(productMediaService, authMw, sseHub));
+    app.use(createHomeBannersRouter(knexDb, authMw, env, sseHub, rateLimiter));
     app.use('/api', createShopOwnerRouter(shopService, authMw, sseHub, suggestionProvider, shopAnalyticsService));
     app.use('/api', createServicesRouter(shopServicesService, authMw));
     app.use('/api', createProfilesRouter(profileService, authMw));

@@ -404,3 +404,16 @@
 ### D-LIVE-1: Use Authenticated App Data for Driver Routes and Customer Account Details
 - **Decision**: Populate the driver route map from `/api/driver/dispatch`, confirm store pickup through the existing delivery lifecycle endpoint, and keep delivery completion on the dispatch PIN flow. Populate customer profile, per-shop loyalty, QR pass, and product quality views from their existing profile, tier, QR, and catalog APIs. Remove fabricated global points, local QR token generation, hard-coded driver routes, and unsupported product quality fallbacks.
 - **Why**: These screens had server-backed sources available but continued to show local demonstration values. The current API does not provide global loyalty redemption, rating/on-time metrics, driver contact details, or road-route geometry, so those values are no longer presented as live facts.
+
+## Banner management
+
+- Use a dedicated banner table and private disk storage with random keys. Database blobs would complicate streaming and range delivery. The deployment must provide durable storage.
+- Stream multipart uploads with Busboy and re-encode images with Sharp. A bounded pure-JavaScript container reader checks video metadata without transcoding. Reject files with unsupported metadata or codecs.
+- Store schedules in UTC and edit them in IST. Use the existing SSE hub for changes and a one-second scheduling sweep. Polling recovers missed events.
+- Use a row lock for daily counters and reordering. This serializes concurrent updates without engine-specific upserts.
+- Soft-delete for seven days, then purge files and rows. Allow immediate permanent deletion with the same recent reauthentication check.
+- Keep direct advertising separate from the existing AdMob slot. Preserve the existing hero as the empty or failed-fetch fallback.
+- Keep view deduplication in session storage, with an in-memory fallback when storage is unavailable. This survives reloads without recording personal data.
+- Reuse the app's authenticated SSE connection instead of opening a second connection. This avoids exhausting browser connections and restores updates after session restoration.
+- Serve validated UUID keys from the private dot-directory with an explicit dot-directory allowance. The public route checks the database before serving a file.
+- Update the billing load-test login to use the supported password and role-switch endpoints. The old development login route no longer exists.

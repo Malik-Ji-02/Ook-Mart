@@ -65,3 +65,11 @@
 2. Try logging in as a non-admin (`+919000000011`) -> blocked with `403` (`admin role required`).
 3. Log in as Admin (`+919000000001`).
 4. Verify **Overview** KPIs & charts, **Users** (suspend/force-reset with reauth + reason), **Shops** (approve/reject/compliance), **Support Tickets** inbox, **Audit Log**, and **Settings**.
+
+### Advertising banners
+
+1. Open Advertising banners as an admin and add a 1200×600 image with alt text.
+2. Add a short H.264 MP4 with a poster. Schedule one banner in IST and set an action.
+3. Reorder the banners, preview each, and leave customer Discover open in a second browser.
+4. Check that edits and deactivation appear on the open customer page.
+5. Delete the final banner with password confirmation and check that the welcome hero returns.

@@ -7,6 +7,8 @@ import { createKnex } from '../server/db/knex.js';
 import { createApp } from '../server/index.js';
 import { DevOtpProvider } from '../server/services/otpProvider.js';
 import { InMemoryRateLimiter } from '../server/services/rateLimiter.js';
+import { deriveSeedPassword } from '../server/services/passwordService.js';
+import { pickCol } from '../server/db/rowMapper.js';
 
 const TEST_URL = process.env.TEST_DATABASE_URL;
 assert.ok(TEST_URL, 'TEST_DATABASE_URL must be configured');
@@ -50,13 +52,22 @@ async function main() {
     const shops = ['+919000000031', '+919000000032', '+919000000033'];
     const shopSessions = await Promise.all(
       shops.map(async (phone) => {
-        const loginRes = await fetch(`${baseUrl}/api/dev/login`, {
+        const user = await db('app_user').where({ phone_e164: phone }).first();
+        assert.ok(user, 'Seeded shopkeeper is required');
+        const password = deriveSeedPassword(String(pickCol(user, 'id')).trim(), testEnv.SEED_PASSWORD_SECRET!);
+        const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ role: 'shopkeeper', phone }),
+          body: JSON.stringify({ phone, password }),
         });
         const loginJson = (await loginRes.json()) as { data: { accessToken: string } };
-        const token = loginJson.data.accessToken;
+        assert.equal(loginRes.status, 200, 'Seeded login must succeed');
+        const switched = await fetch(`${baseUrl}/api/auth/switch-role`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${loginJson.data.accessToken}` },
+          body: JSON.stringify({ role: 'shopkeeper' }),
+        });
+        assert.equal(switched.status, 200, 'Shopkeeper role must be available');
+        const token = ((await switched.json()) as { data: { accessToken: string } }).data.accessToken;
         const invRes = await fetch(`${baseUrl}/api/shop/inventory`, {
           headers: { Authorization: `Bearer ${token}` },
         });

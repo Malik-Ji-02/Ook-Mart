@@ -304,3 +304,7 @@
 | `customerPrefs.languageSavedToast` | Language switched to {{langName}}. | भाषा बदलकर {{langName}} कर दी गई। | needs native-speaker review |
 
 > **Phase B Additions (`274` keys added in `WP-7b..WP-7d`, bringing total to `536` keys)**: All `customerQr.*`, `scanner.*`, `pos.*`, `shopDetail.closedBanner`, `cart.*`, `orders.*`, `payment.*`, `receipt.*`, `bills.*`, and `ledger.*` keys in `src/i18n/en.json` and `src/i18n/hi.json` are parity-tested by `tests/i18n/i18n.test.ts` (`4/4` pass) and **require native Hindi merchant/kirana copy review** before launch.
+
+### Customer banners
+
+Carousel labels, navigation, sponsorship disclosure and external-link confirmation have English and Hindi translations. Admin controls are English.

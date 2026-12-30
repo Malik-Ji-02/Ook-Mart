@@ -44,3 +44,7 @@ Tracked across `src/`, `server/`, `scripts/`, and `docs/`, grouped by target wor
 - Replaced [CustomerDiscoverPage.tsx](../src/roles/customer/pages/CustomerDiscoverPage.tsx), [SmartAiBasket.tsx](../src/roles/customer/pages/SmartAiBasket.tsx), and [HouseholdPlannerView.tsx](../src/roles/customer/pages/HouseholdPlannerView.tsx) with live `/api/smart-cart/*`, `/api/me/pantry-forecast`, `/api/me/lists*`, and `<RoleMapView />`.
 - Added [ShopkeeperRestockPanel.tsx](../src/roles/shopkeeper/components/ShopkeeperRestockPanel.tsx) (`28d` velocity + `1-tap` wholesale prefill) and `<RoleMapView />` across all 5 roles.
 - [customerMockData.ts:205,234,282](../src/data/customerMockData.ts) — `// MOCK: replaced in WP-10` static arrays remain unreferenced by Smart Cart / Household Planner (pending final dead-code cleanup in **WP-12**).
+
+### Banners
+
+No advertising banners are seeded. The carousel reads the live API; the existing welcome hero is the fallback when no banners are live or the request fails.

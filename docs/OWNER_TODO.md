@@ -10,3 +10,12 @@
 6. **Physical Device Hardware QA**: Test `@capacitor-mlkit/barcode-scanning`, `@capacitor-community/keep-awake` foreground GPS wake-lock, and `HttpOnly` refresh cookies inside Android/iOS Capacitor WebViews.
 7. **Native Hindi Review & Legal Policies**: Review all Hindi translations in [I18N_REVIEW.md](./I18N_REVIEW.md), publish Privacy Policy / Terms / Account Deletion workflow, and confirm third-party map tile / font / image licenses.
 8. **Decision on `expo-app/`**: Decide whether to delete or archive legacy `expo-app/` (left untouched per project instructions).
+
+### Direct advertising banners
+
+- Review the licence for the bundled Unsplash fallback photo.
+- Decide advertiser terms, pricing, content responsibilities and disclosure wording with legal review.
+- Plan upload antivirus scanning, durable shared storage and a CDN as traffic grows.
+- Verify video autoplay and system-browser opening on native devices.
+
+- The existing development dependency tree reports npm audit advisories for cross-spawn, glob, minimatch, tar and Vite. Their locked versions were unchanged by this work. Review upgrades separately. The production-only audit reported no advisories.

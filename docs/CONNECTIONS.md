@@ -63,3 +63,9 @@
 | Driver online / offline | Driver | `driver_profile.is_online` | Dispatch eligibility & Admin Drivers list | DB read on dispatch | **connected** | `test:api` (`deliveryDispatch.test.ts`) |
 | Driver offer accepted / delivered | Driver | `delivery_job.deliv_state`, `bill_doc` | Shopkeeper Order Detail & Customer Tracking | SSE `delivery:updated` | **connected** (Verified in `smoke.spec.ts` Test 28) | `test:propagation` |
 | Driver location ping | Driver | `driver_loc_ping` | Customer Tracking & Shopkeeper Order Detail (never Admin) | SSE `delivery:location` | **connected** (Verified in `liveTracking.test.ts`) | `test:api` |
+
+### Customer home banners
+
+| Source | Event | Consumers |
+| --- | --- | --- |
+| Admin banner create, edit, reorder, settings, delete and schedule sweeper | `banner:changed` | Customer home refetches `GET /api/public/banners` |

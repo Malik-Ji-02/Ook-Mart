@@ -298,3 +298,7 @@ Comparable platforms: **Udaan / Jumbotail / IndiaMART**.
 | **WP-13+** | **Later Packages (Post-v1)** | Real Payment Gateway integration (Razorpay/UPI webhook), Background Driver Location Tracking, CA-approved Composition / e-Invoicing extensions. | — | Deferred intentionally beyond v1. | — |
 | **CR1 (P1–P7)** | **Change Request 1 (Auth, Admin, POS, Services, Profiles)** | Password auth (`scrypt`), dedicated `/admin/` console, Customer delivery radius/Services/vertical profile, Shopkeeper 5-tab POS & analytics, 20 service categories, single-source-of-truth profile editors & 3/day audited `MapPinPicker`, `MANUAL_TEST.md`. | `015`–`018` | Done (`cr1-p1`..`cr1-p7`) | `cr1-p7` |
 | **CR2 (P1–P8)** | **Change Request 2 (Auth Fix, Propagation, Product Photos, Wholesaler Suite, Buy Goods)** | Cleared auth prefill, `"Confirm it's you"` reauth + working force reset (`019`), `computeShopEligibility` + `useLiveResource` + `no-store` propagation, `sharp` WebP product photos + EXIF strip + Admin moderation (`020`), Wholesaler Dashboard/Orders/Detail/History (`021`), Create Bill + Business QR + raw isolation (`022`), pack units (`023`), Shopkeeper Buy Goods & auto-stocking. | `019`–`023` | Done (`cr2-p1`..`cr2-p8`); Oracle pending | `cr2-p8` |
+
+### Direct advertising banners
+
+Migration 024 adds `banner` and `banner_stat_day`. Admin banner routes provide upload, editing, ordering, settings, reporting and deletion. Customer routes provide the live list and daily view/click counters.

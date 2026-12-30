@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Product, Shop } from '../../../data/shopDatabase';
 
 interface Props {
@@ -27,7 +28,9 @@ export default function ExploreSearch({
   onOpenQualityModal,
   onSelectShop,
 }: Props) {
-  const [query, setQuery] = useState('');
+  const [params] = useSearchParams();
+  const [query, setQuery] = useState(params.get('q') || '');
+  useEffect(() => { setQuery(params.get('q') || ''); }, [params]);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedBrand, setSelectedBrand] = useState('All');
   const [priceTier, setPriceTier] = useState<'All' | 'Under100' | '100to300' | 'Above300'>('All');

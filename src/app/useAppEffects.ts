@@ -109,6 +109,7 @@ export function useAppEffects({
       onDeliveryEvent: () => setRealtimeTick((n) => n + 1),
       onWholesaleUpdated: () => setRealtimeTick((n) => n + 1),
       onAnyUpdate: () => refreshLiveCatalog(),
+      onBannerChanged: () => setRealtimeTick(n => n + 1),
       onPollTick: refreshLiveCatalog,
     });
     return () => {

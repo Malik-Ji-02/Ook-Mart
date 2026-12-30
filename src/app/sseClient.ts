@@ -9,6 +9,7 @@ export interface SseHandlers {
   onWholesaleUpdated?: (payload: { orderId?: string; wsState?: string }) => void;
   onAnyUpdate?: (eventName: string, payload: unknown) => void;
   onPollTick?: () => void;
+  onBannerChanged?: () => void;
 }
 
 /**
@@ -84,6 +85,8 @@ export function subscribeRealtimeEvents(handlers: SseHandlers): () => void {
               handlers.onDeliveryEvent?.(eventName, payload);
             } else if (eventName === 'wholesale:updated') {
               handlers.onWholesaleUpdated?.(payload);
+            } else if (eventName === 'banner:changed') {
+              handlers.onBannerChanged?.();
             } else if (
               eventName === 'application.updated' ||
               eventName === 'driver.status' ||

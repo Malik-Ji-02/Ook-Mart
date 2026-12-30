@@ -147,3 +147,7 @@ tests/
 | `/admin/*` | Dedicated Admin Web Console (`admin/index.html`, excluded from `build:native`) | Admin JWT (`requireAdmin`) |
 | `/shopkeeper/orders`, `/shopkeeper/orders/:billId`, `/shopkeeper/orders/history`, `/shopkeeper/create-bill`, `/shopkeeper/catalogue` | Split Shopkeeper POS, 5-state Order Queue, Bill History CSV, 3-step Wizard & Products/Services Catalogue | `<AuthGuard allowedRole="shopkeeper">` |
 | `/customer/services` | Neighbourhood Services directory (20 EN+HI categories) & booking requests | `<AuthGuard allowedRole="customer">` |
+
+### Direct banners
+
+The banner service stores metadata and daily counters in the database and media in a private filesystem directory. Admin uploads stream to disk. Public media responses support ranges and immutable UUID URLs. The customer carousel reads the live banner endpoint and refreshes on SSE events, focus and polling.

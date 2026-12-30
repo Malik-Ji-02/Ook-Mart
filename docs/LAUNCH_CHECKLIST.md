@@ -81,3 +81,10 @@ Network interception in Playwright (`tests/smoke/networkStubs.ts` under `--host-
 | `a/b/c/d.basemaps.cartocdn.com` | CARTO Voyager raster map tiles rendered by Leaflet (`DriverRoutePage`) | Verify CARTO Basemaps terms of service for commercial mobile/web usage, required attribution strings, and rate/tile limits, or configure a contracted commercial tile provider (**WP-8**). |
 | `www.openstreetmap.org` (`export/embed.html`) | Embedded iframe map preview (`ShopMap` / Shop Detail view) | Verify OpenStreetMap Foundation tile/embed usage policy & required `© OpenStreetMap contributors` attribution before production release, or switch to an approved map SDK/tile plan (**WP-5 / WP-8**). |
 | `api.qrserver.com` | Previously used for customer QR image generation (`CustomerQrModal`) | **Resolved in WP-7b** (replaced completely by offline `<LocalQrCode />` SVG generator via `qrcode` npm package; zero requests hit `api.qrserver.com`). |
+
+### Direct advertising banners
+
+- Configure durable private banner storage and a CDN when traffic warrants it. Budget for video bandwidth.
+- Add antivirus scanning for uploads and consider server-side transcoding for large source videos.
+- Review advertiser agreements, content responsibilities and disclosure wording.
+- Test native WebView video autoplay on devices and confirm image licences.

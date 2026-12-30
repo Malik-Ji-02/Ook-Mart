@@ -21,7 +21,8 @@ export type SseEventType =
   | 'service_request.updated'
   | 'ticket.updated'
   | 'catalog.updated'
-  | 'config.updated';
+  | 'config.updated'
+  | 'banner:changed';
 
 export interface SseClient {
   id: string;
