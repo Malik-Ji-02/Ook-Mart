@@ -10,6 +10,7 @@ import {
   type CustomerPantryForecastDto,
   type HouseholdListDto,
 } from '../../../data/intelligenceApi';
+import { Button, ButtonRow, Modal, TextField } from '../../../ui';
 import { useI18n } from '../../../i18n/I18nContext';
 
 interface Props {
@@ -25,6 +26,10 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
   const [activeListId, setActiveListId] = useState<string>('');
   const [budgetRupeesInput, setBudgetRupeesInput] = useState<string>('');
   const [newItemText, setNewItemText] = useState<string>('');
+  const [createOpen, setCreateOpen] = useState(false);
+  const [listTitle, setListTitle] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState('');
   const [loading, setLoading] = useState<boolean>(true);
 
   const selectedRef = useRef(activeListId);
@@ -90,15 +95,19 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
   }
 
   async function handleCreateList() {
-    const title = window.prompt('New list name:', 'Weekend Stockup');
-    if (!title || !title.trim()) return;
+    const title = listTitle.trim();
+    if (title.length < 2 || title.length > 80) {
+      setCreateError(t('planner.titleError')); return;
+    }
+    setCreating(true); setCreateError('');
     try {
-      const res = await createHouseholdListApi(title.trim());
+      const res = await createHouseholdListApi(title);
       setActiveListId(res.list.id);
+      setCreateOpen(false); setListTitle('');
       await loadData(res.list.id);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Failed to create list.');
-    }
+      setCreateError(err instanceof Error ? err.message : t('planner.createError'));
+    } finally { setCreating(false); }
   }
 
   return (
@@ -127,7 +136,7 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
             </div>
             <div style={{ fontSize: '26px', fontWeight: 800, color: '#1a492b', marginTop: '4px' }}>
               {formatPaise(monthlySpentPaise)}{' '}
-              <span style={{ fontSize: '14px', color: 'var(--text-muted)', fontWeight: 500 }}>/ {formatPaise(monthlyBudgetPaise)}</span>
+              <span style={{ fontSize: '14px', color: 'var(--text-muted)', fontWeight: 500 }}>{monthlyBudgetPaise > 0 ? '/ ' + formatPaise(monthlyBudgetPaise) : t('planner.noBudget')}</span>
             </div>
           </div>
 
@@ -153,7 +162,7 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
           <div style={{ width: `${budgetPercent}%`, height: '100%', background: budgetPercent > 85 ? '#c6503b' : '#407c3c' }} />
         </div>
         <div style={{ fontSize: '11.5px', color: '#5b6f55' }}>
-          {formatPaise(budgetRemainingPaise)} remaining this month
+          {monthlyBudgetPaise > 0 ? formatPaise(budgetRemainingPaise) + ' ' + t('planner.remaining') : t('planner.noBudgetHint')}
         </div>
       </div>
 
@@ -217,7 +226,7 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
                 {l.title} ({l.items.length})
               </button>
             ))}
-            <button type="button" className="outline" style={{ fontSize: '12px', padding: '5px 10px' }} onClick={() => { void handleCreateList(); }}>
+            <button type="button" className="outline" style={{ fontSize: '12px', padding: '5px 10px' }} onClick={() => { setCreateError(''); setCreateOpen(true); }}>
               + List
             </button>
           </div>
@@ -233,6 +242,7 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
           )}
         </div>
 
+        {!activeList && <p>{t('planner.createFirst')}</p>}
         <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
           <input
             type="text"
@@ -242,7 +252,7 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
             placeholder={t('planner.addListItemPlaceholder')}
             style={{ flex: 1, padding: '8px 10px', borderRadius: '8px', border: '1px solid #cbd5c0', fontSize: '12.5px' }}
           />
-          <button type="button" data-testid="planner-add-item-btn" className="primary" onClick={() => { void handleAddItem(); }}>
+          <button type="button" disabled={!activeList} data-testid="planner-add-item-btn" className="primary" onClick={() => { void handleAddItem(); }}>
             {t('planner.addItemBtn')}
           </button>
         </div>
@@ -281,6 +291,12 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
           </div>
         )}
       </div>
+      {createOpen && <Modal title={t('planner.newList')} onClose={() => setCreateOpen(false)}
+        footer={<ButtonRow><Button variant="secondary" onClick={() => setCreateOpen(false)}>{t('planner.cancel')}</Button>
+          <Button loading={creating} onClick={() => { void handleCreateList(); }}>{t('planner.create')}</Button></ButtonRow>}>
+        <TextField label={t('planner.listName')} value={listTitle} maxLength={80} error={createError}
+          onChange={e => { setListTitle(e.target.value); setCreateError(''); }} />
+      </Modal>}
     </div>
   );
 }

@@ -32,7 +32,7 @@ export function ShoppingPreferencesPanel() {
       { value: 'delivery', label: t('profileEdit.delivery') }, { value: 'pickup', label: t('profileEdit.pickup') },
     ]} onChange={e => { setPrefs({ ...prefs, fulfillment: e.target.value as ShoppingPreferences['fulfillment'] }); setSaved(false); }} />
     <Checkbox label={t('profileEdit.verifiedQuality')} checked={prefs.verifiedQuality} onChange={v => { setPrefs({ ...prefs, verifiedQuality: v }); setSaved(false); }} />
-    {error && <p role="alert">{error}</p>}{saved && <p role="status">{t('profileEdit.custSaved')}</p>}
+    {error && <p role="alert">{error}</p>}{saved && <p role="status">{t('profileEdit.preferencesSaved')}</p>}
     <Button loading={busy} onClick={() => { void save(); }}>{t('profileEdit.saveBtn')}</Button>
   </div>;
 }

@@ -84,6 +84,8 @@ test('1. Route auth coverage: every route outside explicit allowlist requires re
   const routes = inspectExpressRoutes(app);
   const allowlist = new Set([
     'GET /api/health',
+    'GET /api/cities',
+    'POST /api/cities/resolve',
     'GET /api/public/ping',
     'GET /api/public/config',
     'GET /api/public/shops',

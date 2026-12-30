@@ -12,6 +12,7 @@ import { DistanceCalculatorModal } from './DistanceCalculatorModal';
 import { Icon } from './Icon';
 import { resolveProductPhotoSrc } from './media';
 import ShopMap from './ShopMap';
+import { CustomerOrderUpdates } from './CustomerOrderUpdates';
 
 export function AppModals() {
   const { t, formatRupees } = useI18n();
@@ -135,7 +136,7 @@ export function AppModals() {
                 </Button>
               </>
             ) : modal === 'Notifications' ? (
-              <div className="ui-card ui-text-muted">Live notifications are not connected yet.</div>
+              <CustomerOrderUpdates />
             ) : modal === 'Shop information' ? (
               selectedShop ? (
                 <>

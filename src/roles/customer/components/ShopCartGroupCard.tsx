@@ -63,7 +63,7 @@ export function ShopCartGroupCard({
             fontWeight: 750,
           }}
         >
-          {preview ? formatRupeesFromPaise(preview.totalPaise) : t('cart.calculating')}
+          {preview ? formatRupeesFromPaise(preview.totalPaise) : group.blockReason ? t('cart.totalUnavailable') : t('cart.calculating')}
         </span>
       </div>
 

@@ -219,8 +219,12 @@ test('API household lists CRUD, restock suggestions & 5-role map scoping (admin 
 
   const listsRes = await reqJson('/api/me/lists', { token: custToken1 });
   assert.equal(listsRes.status, 200);
-  assert.ok(listsRes.json.data.lists.length >= 1);
-  const listId = listsRes.json.data.lists[0].id as string;
+  assert.ok(Array.isArray(listsRes.json.data.lists));
+  const initialCount = listsRes.json.data.lists.length;
+  const createdList = await reqJson('/api/me/lists', { method: 'POST', token: custToken1, body: { title: 'API test list' } });
+  assert.equal(createdList.status, 201, JSON.stringify(createdList.json));
+  const listId = createdList.json.data.list.id as string;
+  assert.equal((await reqJson('/api/me/lists', { token: custToken1 })).json.data.lists.length, initialCount + 1);
 
   const addRes = await reqJson(`/api/me/lists/${listId}/items`, {
     method: 'POST',

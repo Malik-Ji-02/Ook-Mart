@@ -109,6 +109,8 @@ export default function ProductQualityModal({ productName, brand, onClose, onAdd
         ? 'Shopkeeper-Confirmed HSN / Tax'
         : 'AI-Generated (Unverified)';
 
+  const synthetic = Boolean(catalogMeta?.sourceRef?.startsWith('seed://') || catalogMeta?.enrichSrc?.toLowerCase() === 'seed');
+
   return (
     <Modal
       onClose={onClose}
@@ -126,18 +128,21 @@ export default function ProductQualityModal({ productName, brand, onClose, onAdd
     >
       <div className="ui-stack ui-stack--md">
         <div className="ui-row-wrap">
-          <Badge tone="success">🛡️ PRODUCT QUALITY INTELLIGENCE</Badge>
+          <Badge tone="neutral">Product information</Badge>
           <Badge tone={catalogMeta?.verifyState === 'admin_verified' ? 'info' : 'warning'}>
-            {provenanceLabel}
+            {synthetic ? 'Sample catalog data' : provenanceLabel}
           </Badge>
         </div>
 
-        <p className="ui-text-muted">
-          Brand: <strong>{quality.brand}</strong> · Origin: <strong>{quality.countryOfOrigin}</strong> · Manufacturer: <strong>{quality.manufacturer}</strong>
-          {catalogMeta?.hsnCode ? ` · HSN ${catalogMeta.hsnCode} (${(catalogMeta.gstBps / 100).toFixed(0)}% GST)` : ''}
-        </p>
+        {synthetic
+          ? <p className="ui-text-muted">{quality.productName} · {quality.brand} · Sample catalog record</p>
+          : <p className="ui-text-muted">
+              Brand: <strong>{quality.brand}</strong> · Origin: <strong>{quality.countryOfOrigin}</strong> · Manufacturer: <strong>{quality.manufacturer}</strong>
+              {catalogMeta?.hsnCode ? ` · HSN ${catalogMeta.hsnCode} (${(catalogMeta.gstBps / 100).toFixed(0)}% GST)` : ''}
+            </p>}
 
-        <Card>
+        {synthetic && <p role="status">This is sample catalog data. Certifications, licence numbers and ingredients have not been verified. Check the physical package.</p>}
+        {!synthetic && <><Card>
           <div className="ui-stack ui-stack--xs">
             <strong>📜 Catalog Classifications & Pack Notes</strong>
             <div className="ui-row-wrap">
@@ -161,18 +166,15 @@ export default function ProductQualityModal({ productName, brand, onClose, onAdd
           </ul>
         </div>
 
+        </>}
         <Card>
           <div className="ui-stack ui-stack--xs">
             <strong>🔬 Provenance & Audit Status</strong>
-            <p className="ui-text-muted">{quality.qualityEvidence}</p>
-            <div className="ui-row-between ui-text-muted">
+            {!synthetic && <p className="ui-text-muted">{quality.qualityEvidence}</p>}
+            {!synthetic && <div className="ui-row-between ui-text-muted">
               <span>Source: <strong>{quality.sourceOfInformation}</strong></span>
-              {catalogMeta && (
-                <Button variant="ghost" size="md" onClick={() => { void handleReport(); }}>
-                  🚩 Report inaccuracy
-                </Button>
-              )}
-            </div>
+              {catalogMeta && <Button variant="ghost" size="md" onClick={() => { void handleReport(); }}>🚩 Report inaccuracy</Button>}
+            </div>}
             {reportNotice && <div className="ui-banner ui-banner--success">{reportNotice}</div>}
           </div>
         </Card>

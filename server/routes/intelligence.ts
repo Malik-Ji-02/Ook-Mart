@@ -86,7 +86,7 @@ export function createIntelligenceRouter(
       const list = await lists.createList(
         req.auth!.userId,
         String(body.title ?? ''),
-        typeof body.budgetPaise === 'number' ? body.budgetPaise : 800000,
+        typeof body.budgetPaise === 'number' ? body.budgetPaise : 0,
       );
       res.status(201).json({ success: true, data: { list } });
     } catch (err) {

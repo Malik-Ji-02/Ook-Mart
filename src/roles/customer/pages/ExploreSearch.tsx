@@ -256,7 +256,7 @@ export default function ExploreSearch({
                     <img src={`https://images.unsplash.com/${p.img}?auto=format&fit=crop&w=400&q=80`} alt={p.name} />
                     {p.original_price && p.original_price > p.price && (
                       <span className="tiny-badge">
-                        SAVE ₹{p.original_price - p.price}
+                        SAVE ₹{((Math.round(p.original_price * 100) - Math.round(p.price * 100)) / 100).toFixed(2)}
                       </span>
                     )}
                   </div>
@@ -278,7 +278,7 @@ export default function ExploreSearch({
                       }}
                       onClick={() => onOpenQualityModal(p.name)}
                     >
-                      🛡️ Sourced Quality
+                      Product details
                     </button>
                   </div>
 

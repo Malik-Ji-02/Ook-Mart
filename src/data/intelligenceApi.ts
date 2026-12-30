@@ -163,7 +163,7 @@ export function fetchHouseholdListsApi(): Promise<{ lists: HouseholdListDto[] }>
   return apiJson('/api/me/lists');
 }
 
-export function createHouseholdListApi(title: string, budgetPaise = 800000) {
+export function createHouseholdListApi(title: string, budgetPaise = 0) {
   return apiJson<{ list: HouseholdListDto }>('/api/me/lists', {
     method: 'POST',
     body: JSON.stringify({ title, budgetPaise }),

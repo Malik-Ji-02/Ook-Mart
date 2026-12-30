@@ -196,7 +196,6 @@ export default function CustomerProfileView({
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '480px' }}>
             <div>
-              <CustomerProfileEditPanel onSaved={setProfile} />
               <label htmlFor="customer-lang-select" style={{ display: 'block', fontSize: '11.5px', fontWeight: 700, color: '#315438', marginBottom: '6px' }}>
                 {t('customerPrefs.languageHeading')} — {t('customerPrefs.languageSub')}
               </label>
@@ -257,7 +256,7 @@ export default function CustomerProfileView({
 
       {activeTab === 'Support' && <HelpComplaintsPanel notify={notify} />}
 
-      {(activeTab === 'Menu' || activeTab === 'Preferences') && <AccountSecurityPanel />}
+      {activeTab === 'Menu' && <AccountSecurityPanel />}
     </div>
   );
 }

@@ -36,20 +36,7 @@ export class HouseholdListService {
 
   async getUserLists(userId: string): Promise<HouseholdListDto[]> {
     const cleanUid = assertUuid36(userId, 'userId');
-    let lists = await this.db('cust_list').where({ user_id: cleanUid }).orderBy('updated_utc', 'desc');
-
-    if (lists.length === 0) {
-      const now = new Date();
-      const listId = newUuid();
-      await this.db('cust_list').insert({
-        id: listId,
-        user_id: cleanUid,
-        title: 'Weekly Kitchen Essentials',
-        budget_paise: 800000,
-        updated_utc: now,
-      });
-      lists = await this.db('cust_list').where({ id: listId });
-    }
+    const lists = await this.db('cust_list').where({ user_id: cleanUid }).orderBy('updated_utc', 'desc');
 
     const listIds = lists.map((l) => mapString(pickCol(l, 'id'), 'id'));
     const allItems =
@@ -83,7 +70,7 @@ export class HouseholdListService {
     });
   }
 
-  async createList(userId: string, title: string, budgetPaise = 800000): Promise<HouseholdListDto> {
+  async createList(userId: string, title: string, budgetPaise = 0): Promise<HouseholdListDto> {
     const cleanUid = assertUuid36(userId, 'userId');
     const cleanTitle = title.trim();
     if (cleanTitle.length < 2 || cleanTitle.length > 80) {
