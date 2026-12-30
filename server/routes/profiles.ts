@@ -4,13 +4,37 @@ import {
   type AuthenticatedRequest,
   type createAuthMiddleware,
 } from '../middleware/auth.js';
+import { AuthError } from '../services/otpService.js';
+import type { Knex } from 'knex';
 import type { ProfileService } from '../services/profileService.js';
 
 export function createProfilesRouter(
   profileSvc: ProfileService,
   mw: ReturnType<typeof createAuthMiddleware>,
+  db: Knex,
 ): Router {
   const router = Router();
+
+  const readPreferences = async (userId: string) => {
+    const row = await db('app_user').select('smart_mode', 'preferred_fulfillment', 'prefer_verified_quality').where({ id: userId }).first();
+    return { mode: row?.smart_mode || 'balanced', fulfillment: row?.preferred_fulfillment || 'delivery',
+      verifiedQuality: row?.prefer_verified_quality == null ? true : Number(row.prefer_verified_quality) === 1 };
+  };
+  router.get('/me/preferences', mw.requireAuth, async (req: AuthenticatedRequest, res) => {
+    try { res.json({ success: true, data: await readPreferences(req.auth!.userId) }); }
+    catch (err) { handleRouteError(res, err); }
+  });
+  router.put('/me/preferences', mw.requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { mode, fulfillment, verifiedQuality } = req.body || {};
+      if (!['balanced', 'cheapest', 'nearest'].includes(mode) || !['delivery', 'pickup'].includes(fulfillment) || typeof verifiedQuality !== 'boolean')
+        throw new AuthError(400, 'INVALID_PREFERENCES', 'Invalid shopping preferences.');
+      await db('app_user').where({ id: req.auth!.userId }).update({
+        smart_mode: mode, preferred_fulfillment: fulfillment, prefer_verified_quality: verifiedQuality ? 1 : 0,
+      });
+      res.json({ success: true, data: await readPreferences(req.auth!.userId) });
+    } catch (err) { handleRouteError(res, err); }
+  });
 
   router.get('/me/profile', mw.requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {

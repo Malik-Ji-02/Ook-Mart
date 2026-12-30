@@ -78,8 +78,14 @@ export function useAppEffects({
       })
       .finally(() => setAuthReady(true));
 
-    fetchProductsFromApi().then(setProducts);
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!authUser?.cityCode) { setProducts([]); return; }
+    fetchProductsFromApi(undefined, undefined, authUser.cityCode).then(p => { if (!cancelled) setProducts(p); });
+    return () => { cancelled = true; };
+  }, [authUser?.cityCode]);
 
   useEffect(() => {
     let cancelled = false;
@@ -92,7 +98,7 @@ export function useAppEffects({
       fetchShopsFromApi(locationRef.current.lat, locationRef.current.lng).then((dbShops) => {
         if (dbShops) setShops(dbShops);
       });
-      fetchProductsFromApi().then(setProducts);
+      if (authUser?.cityCode) fetchProductsFromApi(undefined, undefined, authUser.cityCode).then(setProducts);
       setRealtimeTick((n) => n + 1);
     };
     const onFocus = () => refreshLiveCatalog();
@@ -117,7 +123,7 @@ export function useAppEffects({
       document.removeEventListener('visibilitychange', onVisibility);
       unsubscribe();
     };
-  }, [authUser?.id, role]);
+  }, [authUser?.id, authUser?.cityCode, role]);
 
   useEffect(() => {
     function syncLegacyHash() {

@@ -17,7 +17,7 @@ import { CustomerTrackingMap } from '../components/CustomerTrackingMap';
 import { PaymentSuccessReceiptModal } from '../components/PaymentSuccessReceiptModal';
 
 interface Props {
-  onReorder: (items: { name: string; qty: number }[]) => void;
+  onReorder: (items: { name: string; qty: number }[], bill?: BillDocDto) => void;
   notify: (msg: string) => void;
   onViewInvoice?: (billId: string) => void;
   onPayBill?: (bill: BillDocDto) => void;
@@ -38,7 +38,7 @@ function parseSnapshot(raw: string | null): SnapshotData | null {
 }
 
 export default function OrderHistoryView({ onReorder, notify }: Props) {
-  const { isAuthenticated, realtimeTick } = useAppContext();
+  const { isAuthenticated, realtimeTick, authUser } = useAppContext();
   const { t, formatRupeesFromPaise, formatIstDate } = useI18n();
   const [bills, setBills] = useState<BillDocDto[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -52,12 +52,12 @@ export default function OrderHistoryView({ onReorder, notify }: Props) {
     try {
       const list = await listCustomerBillsApi();
       setBills(list);
-      customerStore.saveCachedPaidBills(list);
+      customerStore.saveCachedPaidBills(list, authUser?.id);
       setSelectedId((prev) => (prev && list.some((b) => b.id === prev) ? prev : list[0]?.id ?? null));
     } catch {
       // leave current list if offline
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, authUser?.id]);
 
   useEffect(() => {
     void loadBills();
@@ -370,7 +370,7 @@ export default function OrderHistoryView({ onReorder, notify }: Props) {
               <button
                 type="button"
                 className="outline"
-                onClick={() => onReorder(selected.lines.map((l) => ({ name: l.itemTitle, qty: l.qty })))}
+                onClick={() => onReorder(selected.lines.map((l) => ({ name: l.itemTitle, qty: l.qty })), selected)}
                 style={{ padding: '9px 14px', borderRadius: '8px', fontSize: '12px' }}
               >
                 {t('orders.reorderBtn')}

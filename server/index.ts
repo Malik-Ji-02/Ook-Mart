@@ -271,7 +271,7 @@ export function createApp(options: CreateAppOptions = {}) {
     app.use(createHomeBannersRouter(knexDb, authMw, env, sseHub, rateLimiter));
     app.use('/api', createShopOwnerRouter(shopService, authMw, sseHub, suggestionProvider, shopAnalyticsService));
     app.use('/api', createServicesRouter(shopServicesService, authMw));
-    app.use('/api', createProfilesRouter(profileService, authMw));
+    app.use('/api', createProfilesRouter(profileService, authMw, knexDb));
     app.use('/api', createCustomerTiersRouter(shopService, authMw));
     app.use('/api', createBillsRouter(billService, paymentService, authMw));
     app.use('/api', createAddressesRouter(addressService, authMw));

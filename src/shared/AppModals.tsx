@@ -17,6 +17,7 @@ export function AppModals() {
   const { t, formatRupees } = useI18n();
   const {
     modal,
+    authUser,
     setModal,
     go,
     count,
@@ -160,7 +161,7 @@ export function AppModals() {
       {modal === 'Add product' && (
         <AddProductModal
           onClose={() => setModal('')}
-          onProductAdded={() => { void fetchProductsFromApi().then(setProducts); void fetchShopsFromApi(userLocation.lat, userLocation.lng).then(setShops); }}
+          onProductAdded={() => { void fetchProductsFromApi(undefined, undefined, authUser?.cityCode).then(setProducts); void fetchShopsFromApi(userLocation.lat, userLocation.lng).then(setShops); }}
           notify={notify}
         />
       )}

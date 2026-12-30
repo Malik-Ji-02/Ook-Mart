@@ -8,7 +8,7 @@ interface Props {
   bill: BillDocDto;
   onClose: () => void;
   notify: (msg: string) => void;
-  onReorder?: (items: { name: string; qty: number }[]) => void;
+  onReorder?: (items: { name: string; qty: number }[], bill?: BillDocDto) => void;
   showAdPlaceholder?: boolean;
 }
 
@@ -61,7 +61,7 @@ export function PaymentSuccessReceiptModal({
             <Button
               variant="secondary"
               onClick={() => {
-                onReorder(bill.lines.map((l) => ({ name: l.itemTitle, qty: l.qty })));
+                onReorder(bill.lines.map((l) => ({ name: l.itemTitle, qty: l.qty })), bill);
                 onClose();
               }}
             >

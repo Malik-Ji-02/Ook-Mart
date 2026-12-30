@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   addHouseholdListItemApi,
   createHouseholdListApi,
@@ -23,11 +23,15 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
   const [forecast, setForecast] = useState<CustomerPantryForecastDto | null>(null);
   const [lists, setLists] = useState<HouseholdListDto[]>([]);
   const [activeListId, setActiveListId] = useState<string>('');
-  const [budgetRupeesInput, setBudgetRupeesInput] = useState<string>('8000');
+  const [budgetRupeesInput, setBudgetRupeesInput] = useState<string>('');
   const [newItemText, setNewItemText] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(true);
 
-  const loadData = useCallback(async () => {
+  const selectedRef = useRef(activeListId);
+  selectedRef.current = activeListId;
+  const notifyRef = useRef(notify);
+  notifyRef.current = notify;
+  const loadData = useCallback(async (preferredId?: string) => {
     setLoading(true);
     try {
       const [fc, ls] = await Promise.all([
@@ -38,16 +42,16 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
       const loadedLists = ls.lists || [];
       setLists(loadedLists);
       if (loadedLists.length > 0) {
-        const selected = loadedLists.find((l) => l.id === activeListId) || loadedLists[0];
+        const selected = loadedLists.find((l) => l.id === (preferredId || selectedRef.current)) || loadedLists[0];
         setActiveListId(selected.id);
         setBudgetRupeesInput(String(Math.round(selected.budgetPaise / 100)));
       }
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Could not load planner data.');
+      notifyRef.current(err instanceof Error ? err.message : 'Could not load planner data.');
     } finally {
       setLoading(false);
     }
-  }, [activeListId, notify]);
+  }, []);
 
   useEffect(() => {
     void loadData();
@@ -55,7 +59,7 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
 
   const activeList = lists.find((l) => l.id === activeListId) || lists[0] || null;
   const monthlySpentPaise = forecast?.monthlySpentPaise ?? 0;
-  const monthlyBudgetPaise = activeList?.budgetPaise ?? 800000;
+  const monthlyBudgetPaise = activeList?.budgetPaise ?? 0;
   const budgetRemainingPaise = Math.max(0, monthlyBudgetPaise - monthlySpentPaise);
   const budgetPercent = monthlyBudgetPaise > 0
     ? Math.min(100, Math.round((monthlySpentPaise / monthlyBudgetPaise) * 100))
@@ -63,7 +67,8 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
 
   async function handleSaveBudget() {
     if (!activeList) return;
-    const rupees = Math.max(100, Number(budgetRupeesInput) || 8000);
+    const rupees = Number(budgetRupeesInput);
+    if (!Number.isFinite(rupees) || rupees < 100) { notify('Enter a budget of at least ₹100.'); return; }
     try {
       await updateHouseholdListApi(activeList.id, { budgetPaise: Math.round(rupees * 100) });
       notify('Monthly budget updated on server.');
@@ -90,7 +95,7 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
     try {
       const res = await createHouseholdListApi(title.trim());
       setActiveListId(res.list.id);
-      await loadData();
+      await loadData(res.list.id);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Failed to create list.');
     }
@@ -132,12 +137,13 @@ export default function HouseholdPlannerView({ onAddListToCart, onCompareWithAi,
               <input
                 type="number"
                 min={100}
+                disabled={!activeList}
                 value={budgetRupeesInput}
                 onChange={(e) => setBudgetRupeesInput(e.target.value)}
                 style={{ width: '90px', marginLeft: '6px', padding: '4px 8px', borderRadius: '6px', border: '1px solid #c5d1ba' }}
               />
             </label>
-            <button type="button" className="outline" style={{ fontSize: '11.5px', padding: '5px 10px' }} onClick={() => { void handleSaveBudget(); }}>
+            <button type="button" className="outline" disabled={!activeList} style={{ fontSize: '11.5px', padding: '5px 10px' }} onClick={() => { void handleSaveBudget(); }}>
               {t('planner.saveBudgetBtn')}
             </button>
           </div>

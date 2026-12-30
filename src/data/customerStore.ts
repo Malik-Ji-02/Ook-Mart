@@ -1,5 +1,4 @@
 import type { BillDocDto } from './billingApi';
-import type { CustomerPreferences } from './customerTypes';
 
 export type {
   LoyaltyTier,
@@ -35,18 +34,19 @@ export const OFFLINE_BILLS_CACHE_KEY = 'ook_offline_bills_cache_v1';
 const OFFLINE_BILLS_CACHE_LIMIT = 50;
 
 export const customerStore = {
-  getCachedPaidBills(): BillDocDto[] {
-    return safeGet<BillDocDto[]>(OFFLINE_BILLS_CACHE_KEY, []);
+  getCachedPaidBills(userId?: string | null): BillDocDto[] {
+    return userId ? safeGet<BillDocDto[]>(OFFLINE_BILLS_CACHE_KEY + ':' + userId, []) : [];
   },
-  saveCachedPaidBills(bills: BillDocDto[]): BillDocDto[] {
+  saveCachedPaidBills(bills: BillDocDto[], userId?: string | null): BillDocDto[] {
     const paidOnly = bills
       .filter((b) => b.billState === 'paid' || b.billState === 'closed')
       .slice(0, OFFLINE_BILLS_CACHE_LIMIT);
-    safeSet(OFFLINE_BILLS_CACHE_KEY, paidOnly);
+    if (userId) safeSet(OFFLINE_BILLS_CACHE_KEY + ':' + userId, paidOnly);
     return paidOnly;
   },
-  clearCachedPaidBills(): void {
+  clearCachedPaidBills(userId?: string | null): void {
     try {
+      if (userId) localStorage.removeItem(OFFLINE_BILLS_CACHE_KEY + ':' + userId);
       localStorage.removeItem(OFFLINE_BILLS_CACHE_KEY);
       localStorage.removeItem('ook_customer_bills');
       localStorage.removeItem('ook_customer_orders');
@@ -55,18 +55,4 @@ export const customerStore = {
     }
   },
 
-  getPreferences(): CustomerPreferences {
-    return safeGet<CustomerPreferences>('ook_customer_prefs', {
-      optimizationPriority: 'Best Value',
-      allowMultiShopSplit: true,
-      preferSingleShop: false,
-      preferredFulfillment: 'Delivery',
-      organicOnly: false,
-      monthlyBudget: 0,
-      preferredBrands: [],
-    });
-  },
-  savePreferences(prefs: CustomerPreferences): void {
-    safeSet('ook_customer_prefs', prefs);
-  },
 };

@@ -94,7 +94,8 @@ export function createPublicShopsRouter(
       const q = typeof req.query.q === 'string' ? req.query.q : typeof req.query.search === 'string' ? req.query.search : undefined;
       const category = typeof req.query.category === 'string' ? req.query.category : undefined;
       const limit = parseCoord(req.query.limit);
-      const products = await shopService.searchPublicRetailProducts({ q, category, limit });
+      const cityCode = typeof req.query.cityCode === 'string' ? req.query.cityCode : undefined;
+      const products = await shopService.searchPublicRetailProducts({ q, category, limit, cityCode });
       res.status(200).json({ success: true, products, data: { products } });
     } catch (err) {
       handleRouteError(res, err);

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   calculateRouteEstimate,
@@ -46,6 +46,19 @@ function useAppState() {
   const [preference, setPreference] = useState('Balanced value');
   const [compared, setCompared] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const value = authUser?.id ? JSON.parse(localStorage.getItem('ook_favourites:' + authUser.id) || '[]') : [];
+      setSaved(Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : []);
+    } catch { setSaved([]); }
+  }, [authUser?.id]);
+  function toggleSavedShop(id: string) {
+    if (!authUser?.id) return;
+    const next = saved.includes(id) ? saved.filter(x => x !== id) : [...saved, id];
+    setSaved(next);
+    try { localStorage.setItem('ook_favourites:' + authUser.id, JSON.stringify(next)); } catch { /* storage unavailable */ }
+  }
+
   const [toast, setToast] = useState('');
   const [realtimeTick, setRealtimeTick] = useState(0);
   const [ordered, setOrdered] = useState(false);
@@ -132,7 +145,7 @@ function useAppState() {
     }
     go('Landing', 'customer');
     void logoutApi();
-    customerStore.clearCachedPaidBills();
+    customerStore.clearCachedPaidBills(authUser?.id);
     setCart({});
     setCartMeta({});
     setAuthUser(null);
@@ -145,6 +158,10 @@ function useAppState() {
   }
 
   const gps = useGpsLocation({ cityCode: authUser?.cityCode, setShops, setModal });
+  function updateAccountIdentity(fullName: string, email: string | null) {
+    setAuthName(fullName);
+    setAuthUser(u => u ? { ...u, fullName, emailAddr: email } : u);
+  }
   function setSelectedCity(code: string) {
     setAuthUser(u => u ? { ...u, cityCode: code } : u);
     setCart({}); setCartMeta({}); setSelectedShop(null);
@@ -214,6 +231,7 @@ function useAppState() {
     role, setRole,
     authRoles,
     authUser,
+    updateAccountIdentity,
     setSelectedCity,
     authReady,
     isAuthenticated,
@@ -229,7 +247,7 @@ function useAppState() {
     selectedShop, setSelectedShop,
     preference, setPreference,
     compared, setCompared,
-    saved, setSaved,
+    saved, setSaved, toggleSavedShop,
     toast,
     realtimeTick,
     ordered, setOrdered,

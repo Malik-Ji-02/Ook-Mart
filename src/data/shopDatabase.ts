@@ -210,11 +210,12 @@ export async function fetchPublicShopDetailApi(shopId: string, lat?: number, lng
   return body?.data ?? null;
 }
 
-export async function fetchProductsFromApi(category?: string, search?: string): Promise<Product[]> {
+export async function fetchProductsFromApi(category?: string, search?: string, cityCode?: string | null): Promise<Product[]> {
   try {
     const params = new URLSearchParams();
     if (category && category !== 'All essentials') params.set('category', category);
     if (search) params.set('q', search);
+    if (cityCode) params.set('cityCode', cityCode);
 
     const res = await fetch(`/api/public/search?${params.toString()}`, { signal: AbortSignal.timeout(3000) });
     if (res.ok) {

@@ -288,7 +288,8 @@ export class ShopService {
     });
   }
 
-  async searchPublicRetailProducts(params: { q?: string; category?: string; limit?: number }) {
+  async searchPublicRetailProducts(params: { q?: string; category?: string; limit?: number; cityCode?: string }) {
+    const city = await requireCity(this.db, params.cityCode || readServiceAreaConfig(this.env).cityCode);
     const q = this.db('shop_inventory as inv')
       .join('global_catalog as g', 'inv.cat_item_id', 'g.id')
       .join('shop_store as s', 'inv.shop_id', 's.id')
@@ -316,7 +317,8 @@ export class ShopService {
         's.is_open',
         's.is_deliv_now',
       )
-      .where('s.store_kind', 'retail')
+      .where('s.city_code', city.code)
+      .andWhere('s.store_kind', 'retail')
       .andWhere('s.verify_state', 'verified')
       .andWhere('s.app_state', 'approved')
       .andWhere('s.is_susp', 0)

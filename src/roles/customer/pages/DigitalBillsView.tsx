@@ -6,33 +6,33 @@ import { useI18n } from '../../../i18n/I18nContext';
 import { PaymentSuccessReceiptModal } from '../components/PaymentSuccessReceiptModal';
 
 interface Props {
-  onReorder: (items: { name: string; qty: number }[]) => void;
+  onReorder: (items: { name: string; qty: number }[], bill?: BillDocDto) => void;
   notify: (msg: string) => void;
 }
 
 export default function DigitalBillsView({ onReorder, notify }: Props) {
-  const { isAuthenticated, realtimeTick } = useAppContext();
+  const { isAuthenticated, realtimeTick, authUser } = useAppContext();
   const { t, formatRupeesFromPaise, formatIstDate } = useI18n();
-  const [bills, setBills] = useState<BillDocDto[]>(() => customerStore.getCachedPaidBills());
+  const [bills, setBills] = useState<BillDocDto[]>(() => customerStore.getCachedPaidBills(authUser?.id));
   const [offlineFallback, setOfflineFallback] = useState(false);
   const [selectedBill, setSelectedBill] = useState<BillDocDto | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   const syncBills = useCallback(async () => {
     if (!isAuthenticated) {
-      setBills(customerStore.getCachedPaidBills());
+      setBills(customerStore.getCachedPaidBills(authUser?.id));
       return;
     }
     try {
       const all = await listCustomerBillsApi();
-      const paidOnly = customerStore.saveCachedPaidBills(all);
+      const paidOnly = customerStore.saveCachedPaidBills(all, authUser?.id);
       setBills(paidOnly);
       setOfflineFallback(false);
     } catch {
-      setBills(customerStore.getCachedPaidBills());
+      setBills(customerStore.getCachedPaidBills(authUser?.id));
       setOfflineFallback(true);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, authUser?.id]);
 
   useEffect(() => {
     void syncBills();

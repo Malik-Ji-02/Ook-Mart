@@ -64,6 +64,8 @@ export function HelpComplaintsPanel({ notify }: { notify: (msg: string) => void 
       setDetail('');
       notify(t('support.submittedToast'));
       await load();
+    } catch {
+      notify(t('common.saveFailed'));
     } finally {
       setBusy(false);
     }

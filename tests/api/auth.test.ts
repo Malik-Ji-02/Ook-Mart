@@ -211,6 +211,20 @@ test('3. OTP cooldown, daily cap, attempt limits, and new customer signup work c
   assert.equal(signup.json.data.user.fullName, 'Fresh OTP Customer');
   const token = signup.json.data.accessToken as string;
 
+  const cities = await apiReq('/api/cities');
+  assert.equal(cities.status, 200);
+  const cityCode = cities.json.data[0].code as string;
+  assert.equal((await apiReq('/api/location', { method: 'PUT', token, body: { code: cityCode, source: 'manual' } })).status, 200);
+  const initialPrefs = await apiReq('/api/me/preferences', { token });
+  assert.equal(initialPrefs.status, 200);
+  assert.equal(initialPrefs.json.data.mode, 'balanced');
+  const savedPrefs = await apiReq('/api/me/preferences', { method: 'PUT', token,
+    body: { mode: 'cheapest', fulfillment: 'pickup', verifiedQuality: false } });
+  assert.equal(savedPrefs.status, 200);
+  assert.deepEqual(savedPrefs.json.data, { mode: 'cheapest', fulfillment: 'pickup', verifiedQuality: false });
+  assert.deepEqual((await apiReq('/api/me/preferences', { token })).json.data, savedPrefs.json.data);
+  assert.equal((await apiReq('/api/me/preferences', { method: 'PUT', token, body: { mode: 'invalid' } })).status, 400);
+
   const renamed = await apiReq('/api/me', { method: 'PATCH', token, body: { fullName: 'Fresh OTP Customer Updated' } });
   assert.equal(renamed.status, 200);
   assert.equal(renamed.json.data.user.fullName, 'Fresh OTP Customer Updated');

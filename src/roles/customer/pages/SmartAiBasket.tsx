@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { getShoppingPreferences } from '../../../data/customerPreferencesApi';
 import { useAppContext } from '../../../app/AppContext';
 import {
   createSmartCartDraftsApi,
@@ -20,7 +21,7 @@ interface Props {
 }
 
 export default function SmartAiBasket({ onSelectShopAndCart, notify, onOpenQualityModal, initialTab = 'optimizer' }: Props) {
-  const { go, userLocation } = useAppContext();
+  const { go, userLocation, authUser } = useAppContext();
   const { t, formatPaise } = useI18n();
   const [subTab, setSubTab] = useState<'optimizer' | 'planner'>(initialTab);
   useEffect(() => {
@@ -29,6 +30,13 @@ export default function SmartAiBasket({ onSelectShopAndCart, notify, onOpenQuali
   const [mode, setMode] = useState<SmartCartMode>('balanced');
   const [fulfillMode, setFulfillMode] = useState<'delivery' | 'pickup'>('delivery');
   const [preferVerifiedQuality, setPreferVerifiedQuality] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    if (authUser?.id) getShoppingPreferences().then(p => {
+      if (alive) { setMode(p.mode); setFulfillMode(p.fulfillment); setPreferVerifiedQuality(p.verifiedQuality); }
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [authUser?.id]);
   const [listText, setListText] = useState('');
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);

@@ -5,13 +5,13 @@ import { photo } from '../../../shared/media';
 
 export function ShopCardsGrid({ limit }: { limit?: number }) {
   const { t } = useI18n();
-  const { shops, search, page, saved, setSaved, shopFilter, delivery, setSelectedShop, go, setCalcShop, setModal } =
+  const { shops, search, page, saved, toggleSavedShop, shopFilter, delivery, setSelectedShop, go, setCalcShop, setModal } =
     useAppContext();
 
   const filtered = shops.filter(
     (s) =>
       (!search || s.name.toLowerCase().includes(search.toLowerCase())) &&
-      (page !== 'Favourites' || saved.includes(s.name)) &&
+      (page !== 'Favourites' || saved.includes(s.id)) &&
       (delivery !== 'Delivery' || page === 'Favourites' || (s.isOpen !== false && s.isDelivNow !== false && s.isDeliverable !== false)) &&
       (shopFilter !== 'Free delivery' || s.fee === 'Free') &&
       (shopFilter !== 'Top rated' || Number(s.rating) >= 4.7) &&
@@ -25,7 +25,7 @@ export function ShopCardsGrid({ limit }: { limit?: number }) {
         <p className="empty-state">{filtered.length === 0 ? 'No live shops match this view right now.' : 'No shops match your search.'}</p>
       )}
       {displayed.map((s) => (
-        <article className="shop-card" key={s.name}>
+        <article className="shop-card" key={s.id}>
           <div
             className="shop-image"
             onClick={() => {
@@ -36,11 +36,11 @@ export function ShopCardsGrid({ limit }: { limit?: number }) {
             <img src={photo(s.img)} alt={s.name} />
             <span className={'shop-badge ' + s.color}>{s.badge}</span>
             <button
-              className={'save ' + (saved.includes(s.name) ? 'saved' : '')}
-              aria-label="Save shop"
+              className={'save ' + (saved.includes(s.id) ? 'saved' : '')}
+              aria-label={saved.includes(s.id) ? t('profileEdit.removeFavourite') : t('profileEdit.saveFavourite')}
               onClick={(e) => {
                 e.stopPropagation();
-                setSaved((v) => (v.includes(s.name) ? v.filter((x) => x !== s.name) : [...v, s.name]));
+                toggleSavedShop(s.id);
               }}
             >
               <Icon name="heart" size={17} />
