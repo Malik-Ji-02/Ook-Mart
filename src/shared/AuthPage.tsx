@@ -189,6 +189,7 @@ export function AuthPage() {
           name: fullName.trim(),
           password,
           proofToken,
+          requestedRole: selectedRole,
         });
         if (selectedRole !== 'customer') {
           try { sessionStorage.setItem('ook_signup_role_intent', selectedRole); } catch { /* onboarding portal still offers every application type */ }

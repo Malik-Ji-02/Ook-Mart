@@ -81,7 +81,7 @@ export class AuthService {
     return this.otpService.verifyChallengeForProof(params);
   }
 
-  signupWithPassword(params: { phone: unknown; name: unknown; password: unknown; proofToken: unknown }): Promise<AuthSessionResult> {
+  signupWithPassword(params: { phone: unknown; name: unknown; password: unknown; proofToken: unknown; requestedRole?: unknown }): Promise<AuthSessionResult> {
     return this.passwordAuth.signupWithProof(params, (u, r, roles, fid, trx) => this.issueSessionTokens(u, r, roles, fid, trx));
   }
 

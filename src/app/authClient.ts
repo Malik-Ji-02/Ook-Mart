@@ -157,6 +157,7 @@ export async function signupWithPasswordApi(params: {
   name: string;
   password: string;
   proofToken: string;
+  requestedRole: 'customer' | 'shopkeeper' | 'driver' | 'wholesaler';
 }): Promise<AuthSessionPayload> {
   const data = await apiJson<AuthSessionPayload>('/api/auth/signup', {
     method: 'POST',

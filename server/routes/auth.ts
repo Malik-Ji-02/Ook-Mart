@@ -92,6 +92,7 @@ export function createAuthRouter(
         name: body.name,
         password: body.password,
         proofToken: body.proofToken,
+        requestedRole: body.requestedRole,
       });
       res.status(201).json(buildSessionResponse(req, res, session, env));
     } catch (err) {

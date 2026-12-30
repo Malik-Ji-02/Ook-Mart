@@ -50,13 +50,17 @@ export class PasswordAuthService {
   }
 
   async signupWithProof(
-    params: { phone: unknown; name: unknown; password: unknown; proofToken: unknown },
+    params: { phone: unknown; name: unknown; password: unknown; proofToken: unknown; requestedRole?: unknown },
     issueSession: SessionIssuer,
   ) {
     const phoneE164 = normalizeIndianPhone(params.phone);
     const fullName = typeof params.name === 'string' ? params.name.trim() : '';
     if (fullName.length < 2 || fullName.length > 80) {
       throw new AuthError(400, 'INVALID_NAME', 'Full name must be between 2 and 80 characters.');
+    }
+    const requestedRole = params.requestedRole === undefined ? 'customer' : params.requestedRole;
+    if (!['customer', 'shopkeeper', 'driver', 'wholesaler'].includes(String(requestedRole))) {
+      throw new AuthError(400, 'INVALID_ROLE_REQUEST', 'Choose a valid account role.');
     }
     const password = typeof params.password === 'string' ? params.password : '';
     const policy = validatePasswordPolicy(password, { isAdmin: false, phone: phoneE164, name: fullName });
@@ -83,6 +87,9 @@ export class PasswordAuthService {
         trx,
       );
       await this.users.grantRole(user.id, 'customer', trx);
+      if (requestedRole !== 'customer') {
+        await this.users.requestPendingRole(user.id, requestedRole as 'shopkeeper' | 'driver' | 'wholesaler', trx);
+      }
       await this.ensureQrRow(user.id, trx);
 
       const now = new Date();
