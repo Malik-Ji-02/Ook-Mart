@@ -56,14 +56,11 @@ function useAppState() {
   const [authMode, setAuthMode] = useState<'login' | 'signup' | 'reset'>('login');
   const [authRole, setAuthRole] = useState<CanonicalRole>('customer');
   const [authPhone, setAuthPhone] = useState('');
-  const [authName, setAuthName] = useState('Ananya Testuser');
+  const [authName, setAuthName] = useState('');
   const [needsName, setNeedsName] = useState(false);
 
-  // MOCK: replaced in WP-8a/8b (driver runtime state)
-  const [deliveryOnline, setDeliveryOnline] = useState(true);
-  const [pickedUpDeliveries, setPickedUpDeliveries] = useState<string[]>([]);
-  const [completedDeliveries, setCompletedDeliveries] = useState<string[]>([]);
-  const [activeDeliveryId, setActiveDeliveryId] = useState<string | null>('1042');
+  const [deliveryOnline, setDeliveryOnline] = useState(false);
+  const [activeDeliveryId, setActiveDeliveryId] = useState<string | null>(null);
 
   const [calcShop, setCalcShop] = useState<Shop>(() => getNearbyShops(defaultPanipatLocation)[0]);
   const [travelMode, setTravelMode] = useState<'bike' | 'car' | 'walk'>('bike');
@@ -223,8 +220,6 @@ function useAppState() {
     authPhone, setAuthPhone,
     authName, setAuthName,
     deliveryOnline, setDeliveryOnline,
-    pickedUpDeliveries, setPickedUpDeliveries,
-    completedDeliveries, setCompletedDeliveries,
     activeDeliveryId, setActiveDeliveryId,
     calcShop, setCalcShop,
     travelMode, setTravelMode,

@@ -1,39 +1,36 @@
-import React from 'react';
 import { MAP_TILE_ATTRIBUTION } from '../../../shared/mapTileConfig';
-import { DeliveryRouteItem, panipatDeliveries } from '../data/mockDeliveries';
+import type { DeliveryRouteItem } from '../data/mockDeliveries';
 
 interface Props {
   sheetCollapsed: boolean;
   setSheetCollapsed: (v: boolean) => void;
   activeDeliveryId: string | null;
-  setActiveDeliveryId: (id: string | null) => void;
   selectedInspectId: string;
   setSelectedInspectId: (id: string) => void;
   inspectedDelivery: DeliveryRouteItem;
+  deliveries: DeliveryRouteItem[];
   isPickedUp: boolean;
   isDelivered: boolean;
-  setPickedUpDeliveries: React.Dispatch<React.SetStateAction<string[]>>;
-  setCompletedDeliveries: React.Dispatch<React.SetStateAction<string[]>>;
+  onPickup: (id: string) => void;
+  onComplete: () => void;
   onPanToShop: (coords: [number, number]) => void;
   onClaimRoute: (d: DeliveryRouteItem) => void;
-  notify: (msg: string) => void;
 }
 
 export function RouteBottomSheet({
   sheetCollapsed,
   setSheetCollapsed,
   activeDeliveryId,
-  setActiveDeliveryId,
   selectedInspectId,
   setSelectedInspectId,
   inspectedDelivery,
+  deliveries,
   isPickedUp,
   isDelivered,
-  setPickedUpDeliveries,
-  setCompletedDeliveries,
+  onPickup,
+  onComplete,
   onPanToShop,
   onClaimRoute,
-  notify,
 }: Props) {
   return (
     <section className={`map-bottom-sheet ${sheetCollapsed ? 'collapsed' : ''}`}>
@@ -46,7 +43,7 @@ export function RouteBottomSheet({
 
       {/* Horizontal Mini Route Selector Carousel */}
       <div className="routes-horizontal-scroller">
-        {panipatDeliveries.map((d) => {
+        {deliveries.map((d) => {
           const isMain = d.id === activeDeliveryId;
           const isInspected = d.id === selectedInspectId;
           return (
@@ -66,7 +63,7 @@ export function RouteBottomSheet({
               </div>
               <div className="mini-card-body">
                 <p className="mini-shop">{d.shopName.split(' ')[0]} ➔ {d.customerName.split(' ')[0]}</p>
-                <span className="mini-meta">{d.distanceKm} km · {d.etaMins}m</span>
+                <span className="mini-meta">{d.distanceKm.toFixed(1)} km · {d.etaMins > 0 ? `${d.etaMins}m` : 'ETA —'}</span>
               </div>
               {isMain && <span className="mini-active-tag">Active Route</span>}
             </button>
@@ -80,7 +77,7 @@ export function RouteBottomSheet({
           <div className="detail-title-group">
             <div className="detail-badge-line">
               <span className={`status-route-pill ${inspectedDelivery.id === activeDeliveryId ? 'main-green' : 'avail-blue'}`}>
-                {inspectedDelivery.id === activeDeliveryId ? '🟢 Main Route (Active)' : '🔵 Available Delivery'}
+                {inspectedDelivery.id === activeDeliveryId ? '🟢 Active Assignment' : '🔵 Assigned Delivery'}
               </span>
               <span className="detail-payment-type">{inspectedDelivery.paymentType}</span>
             </div>
@@ -101,9 +98,11 @@ export function RouteBottomSheet({
               <strong>{inspectedDelivery.shopName}</strong>
               <p>{inspectedDelivery.shopAddress}</p>
             </div>
-            <a href={`tel:${inspectedDelivery.shopPhone}`} className="leg-call-btn" title="Call Shop">
-              📞 Call
-            </a>
+            {inspectedDelivery.shopPhone && (
+              <a href={`tel:${inspectedDelivery.shopPhone}`} className="leg-call-btn" title="Call Shop">
+                📞 Call
+              </a>
+            )}
           </div>
 
           <div className="leg-point-item drop">
@@ -116,9 +115,11 @@ export function RouteBottomSheet({
                 <span className="leg-note-tag">📝 {inspectedDelivery.specialNote}</span>
               )}
             </div>
-            <a href={`tel:${inspectedDelivery.customerPhone}`} className="leg-call-btn" title="Call Customer">
-              📞 Call
-            </a>
+            {inspectedDelivery.customerPhone && (
+              <a href={`tel:${inspectedDelivery.customerPhone}`} className="leg-call-btn" title="Call Customer">
+                📞 Call
+              </a>
+            )}
           </div>
         </div>
 
@@ -130,10 +131,7 @@ export function RouteBottomSheet({
                 <button
                   type="button"
                   className="btn-workflow confirm-pickup"
-                  onClick={() => {
-                    setPickedUpDeliveries((prev) => [...prev, inspectedDelivery.id]);
-                    notify(`✓ Order ${inspectedDelivery.orderNumber} picked up from ${inspectedDelivery.shopName}! Head to customer drop.`);
-                  }}
+                  onClick={() => onPickup(inspectedDelivery.id)}
                 >
                   Confirm Store Pickup ✓
                 </button>
@@ -141,12 +139,9 @@ export function RouteBottomSheet({
                 <button
                   type="button"
                   className="btn-workflow confirm-deliver"
-                  onClick={() => {
-                    setCompletedDeliveries((prev) => [...prev, inspectedDelivery.id]);
-                    notify(`🎉 ${inspectedDelivery.orderNumber} Delivered to ${inspectedDelivery.customerName}! +₹${inspectedDelivery.payout} credited.`);
-                  }}
+                  onClick={onComplete}
                 >
-                  Complete Delivery (Credit +₹{inspectedDelivery.payout}) 🎉
+                  Enter PIN in Dispatch to Complete 🎉
                 </button>
               ) : (
                 <div className="workflow-completed-tag">
@@ -154,16 +149,6 @@ export function RouteBottomSheet({
                 </div>
               )}
 
-              <button
-                type="button"
-                className="btn-secondary-switch"
-                onClick={() => {
-                  setActiveDeliveryId(null);
-                  notify('⏸️ Active route released. You can now select any available route.');
-                }}
-              >
-                Switch Route
-              </button>
             </div>
           ) : (
             <button
@@ -171,7 +156,7 @@ export function RouteBottomSheet({
               className="btn-claim-route"
               onClick={() => onClaimRoute(inspectedDelivery)}
             >
-              <span>🛵 Pick Up Delivery & Follow Route</span>
+              <span>View Assigned Route</span>
               <span className="claim-arrow">➔</span>
             </button>
           )}

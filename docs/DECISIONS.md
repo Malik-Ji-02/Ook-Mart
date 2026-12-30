@@ -396,3 +396,11 @@
 ### D-UI-U7.1: `src/main.tsx` CSS Cascade Order & Legacy `check:ui` Accounting
 - **Decision**: Imported `src/ui/tokens.css` and `src/ui/components.css` after `src/index.css` and `src/mobile.css` in `src/main.tsx`, defined all 16 previously unstyled JSX classes in `components.css` (`check:css-classes` `0` undefined with empty allowlist), achieved `0` violations across every `test:ui-audit` suite (`Customer`, `Shopkeeper`, `Wholesaler`, `Driver`, `Admin`, `Dev UI Gallery`, `U2`–`U5`), and left `scripts/ui-check-allowlist.json` empty (`{}`) while reporting the measured `check:ui` reduction (`93 -> 85` files, `1530 -> 1246` legacy raw-tag/inline-style occurrences) instead of faking allowlist entries.
 - **Why**: Ensures `src/ui/` rules reliably override legacy `mobile.css` rules without rewriting untouched legacy screens out of scope or masking remaining raw-tag debt.
+
+---
+
+## Live Data Cleanup
+
+### D-LIVE-1: Use Authenticated App Data for Driver Routes and Customer Account Details
+- **Decision**: Populate the driver route map from `/api/driver/dispatch`, confirm store pickup through the existing delivery lifecycle endpoint, and keep delivery completion on the dispatch PIN flow. Populate customer profile, per-shop loyalty, QR pass, and product quality views from their existing profile, tier, QR, and catalog APIs. Remove fabricated global points, local QR token generation, hard-coded driver routes, and unsupported product quality fallbacks.
+- **Why**: These screens had server-backed sources available but continued to show local demonstration values. The current API does not provide global loyalty redemption, rating/on-time metrics, driver contact details, or road-route geometry, so those values are no longer presented as live facts.

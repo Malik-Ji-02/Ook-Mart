@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../../app/AppContext';
 import { useI18n } from '../../../i18n/I18nContext';
@@ -6,6 +6,7 @@ import type { LocaleCode } from '../../../i18n/types';
 import { getAdConsentStatus, type AdConsentStatus } from '../../../components/ads/adConsent';
 import { ConsentModal } from '../../../components/ads/ConsentModal';
 import { customerStore } from '../../../data/customerStore';
+import { getCustomerProfileApi, type CustomerProfileDto } from '../../../data/profilesApi';
 import CustomerLoyaltyView from './CustomerLoyaltyView';
 import DigitalBillsView from './DigitalBillsView';
 import OrderHistoryView from './OrderHistoryView';
@@ -38,10 +39,21 @@ export default function CustomerProfileView({
   const { go } = useAppContext();
   const { locale, setLocale, t } = useI18n();
   const [activeTab, setActiveTab] = useState<ProfileTab>(initialTab);
-  const [loyalty] = useState(() => customerStore.getLoyalty());
+  const [profile, setProfile] = useState<CustomerProfileDto | null>(null);
   const [prefs, setPrefs] = useState(() => customerStore.getPreferences());
   const [adConsent, setAdConsent] = useState<AdConsentStatus>(() => getAdConsentStatus());
   const [consentOpen, setConsentOpen] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    getCustomerProfileApi().then((data) => {
+      if (mounted) setProfile(data);
+    }).catch(() => {});
+    return () => { mounted = false; };
+  }, []);
+
+  const displayName = profile?.fullName || customerName;
+  const initials = displayName.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() || '').join('') || 'OM';
 
   const handleSaveBudget = (newBudget: number) => {
     const updated = { ...prefs, monthlyBudget: newBudget };
@@ -82,11 +94,11 @@ export default function CustomerProfileView({
               fontWeight: 800,
             }}
           >
-            AS
+            {initials}
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h1 style={{ fontSize: '20px', margin: 0, color: '#174026' }}>{customerName}</h1>
+              <h1 style={{ fontSize: '20px', margin: 0, color: '#174026' }}>{displayName}</h1>
               <span
                 style={{
                   background: '#f2f7ec',
@@ -98,11 +110,11 @@ export default function CustomerProfileView({
                   fontWeight: 700,
                 }}
               >
-                {loyalty.tier} Member
+                Customer account
               </span>
             </div>
             <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '4px' }}>
-              +91 98123 45678 · Model Town, Panipat · <strong>{loyalty.points} pts available</strong>
+              {profile ? [profile.phone, profile.email, profile.cityCode].filter(Boolean).join(' · ') : 'Loading account details…'}
             </div>
           </div>
         </div>

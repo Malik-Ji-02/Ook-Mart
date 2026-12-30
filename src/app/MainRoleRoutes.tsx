@@ -50,10 +50,6 @@ export function MainRoleRoutes() {
     setSelectedShop,
     authName,
     deliveryOnline,
-    pickedUpDeliveries,
-    setPickedUpDeliveries,
-    completedDeliveries,
-    setCompletedDeliveries,
     activeDeliveryId,
     setActiveDeliveryId,
     notify,
@@ -182,7 +178,7 @@ export function MainRoleRoutes() {
         path="/customer/account"
         element={wrapCustomer(
           <CustomerProfileView
-            customerName={authName || 'Ananya Sharma'}
+            customerName={authName || 'Customer'}
             onOpenQr={() => setModal('Customer QR')}
             onReorder={(items) => {
               items.forEach((it) => {
@@ -200,23 +196,23 @@ export function MainRoleRoutes() {
       />
       <Route
         path="/customer/account/loyalty"
-        element={wrapCustomer(<CustomerProfileView customerName={authName || 'Ananya Sharma'} initialTab="Loyalty" onOpenQr={() => setModal('Customer QR')} onReorder={() => go('Cart')} onCompareWithAi={() => go('Smart Cart AI')} notify={notify} onLogout={() => logout('Logged out. Welcome to Ook Mart!')} />)}
+        element={wrapCustomer(<CustomerProfileView customerName={authName || 'Customer'} initialTab="Loyalty" onOpenQr={() => setModal('Customer QR')} onReorder={() => go('Cart')} onCompareWithAi={() => go('Smart Cart AI')} notify={notify} onLogout={() => logout('Logged out. Welcome to Ook Mart!')} />)}
       />
       <Route
         path="/customer/account/bills"
-        element={wrapCustomer(<CustomerProfileView customerName={authName || 'Ananya Sharma'} initialTab="Bills" onOpenQr={() => setModal('Customer QR')} onReorder={() => go('Cart')} onCompareWithAi={() => go('Smart Cart AI')} notify={notify} onLogout={() => logout('Logged out. Welcome to Ook Mart!')} />)}
+        element={wrapCustomer(<CustomerProfileView customerName={authName || 'Customer'} initialTab="Bills" onOpenQr={() => setModal('Customer QR')} onReorder={() => go('Cart')} onCompareWithAi={() => go('Smart Cart AI')} notify={notify} onLogout={() => logout('Logged out. Welcome to Ook Mart!')} />)}
       />
       <Route
         path="/customer/account/orders"
-        element={wrapCustomer(<CustomerProfileView customerName={authName || 'Ananya Sharma'} initialTab="Orders" onOpenQr={() => setModal('Customer QR')} onReorder={() => go('Cart')} onCompareWithAi={() => go('Smart Cart AI')} notify={notify} onLogout={() => logout('Logged out. Welcome to Ook Mart!')} />)}
+        element={wrapCustomer(<CustomerProfileView customerName={authName || 'Customer'} initialTab="Orders" onOpenQr={() => setModal('Customer QR')} onReorder={() => go('Cart')} onCompareWithAi={() => go('Smart Cart AI')} notify={notify} onLogout={() => logout('Logged out. Welcome to Ook Mart!')} />)}
       />
       <Route
         path="/customer/account/preferences"
-        element={wrapCustomer(<CustomerProfileView customerName={authName || 'Ananya Sharma'} initialTab="Preferences" onOpenQr={() => setModal('Customer QR')} onReorder={() => go('Cart')} onCompareWithAi={() => go('Smart Cart AI')} notify={notify} onLogout={() => logout('Logged out. Welcome to Ook Mart!')} />)}
+        element={wrapCustomer(<CustomerProfileView customerName={authName || 'Customer'} initialTab="Preferences" onOpenQr={() => setModal('Customer QR')} onReorder={() => go('Cart')} onCompareWithAi={() => go('Smart Cart AI')} notify={notify} onLogout={() => logout('Logged out. Welcome to Ook Mart!')} />)}
       />
       <Route
         path="/customer/account/support"
-        element={wrapCustomer(<CustomerProfileView customerName={authName || 'Ananya Sharma'} initialTab="Support" onOpenQr={() => setModal('Customer QR')} onReorder={() => go('Cart')} onCompareWithAi={() => go('Smart Cart AI')} notify={notify} onLogout={() => logout('Logged out. Welcome to Ook Mart!')} />)}
+        element={wrapCustomer(<CustomerProfileView customerName={authName || 'Customer'} initialTab="Support" onOpenQr={() => setModal('Customer QR')} onReorder={() => go('Cart')} onCompareWithAi={() => go('Smart Cart AI')} notify={notify} onLogout={() => logout('Logged out. Welcome to Ook Mart!')} />)}
       />
 
       {/* Shopkeeper routes */}
@@ -237,14 +233,10 @@ export function MainRoleRoutes() {
         path="/driver/route"
         element={wrapDriver(
           <DriverRoutePage
-            riderName={authName || 'Vikas Kumar'}
-            riderCoords={userLocation || { lat: 29.3955, lng: 76.9685 }}
+            riderName={authName || 'Driver'}
+            riderCoords={userLocation}
             activeDeliveryId={activeDeliveryId}
             setActiveDeliveryId={setActiveDeliveryId}
-            pickedUpDeliveries={pickedUpDeliveries}
-            setPickedUpDeliveries={setPickedUpDeliveries}
-            completedDeliveries={completedDeliveries}
-            setCompletedDeliveries={setCompletedDeliveries}
             notify={notify}
             go={go}
           />,
@@ -254,8 +246,7 @@ export function MainRoleRoutes() {
         path="/driver/earnings"
         element={wrapDriver(
           <DriverEarningsPage
-            riderName={authName || 'Vikas Kumar'}
-            completedDeliveries={completedDeliveries}
+            riderName={authName || 'Driver'}
             deliveryOnline={deliveryOnline}
             notify={notify}
             go={go}

@@ -6,7 +6,6 @@ import { EarningsIcon as Icon } from '../components/EarningsIcon';
 
 interface DriverEarningsProps {
   riderName: string;
-  completedDeliveries: string[];
   deliveryOnline: boolean;
   notify: (msg: string) => void;
   go: (page: string) => void;

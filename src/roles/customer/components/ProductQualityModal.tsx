@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { getAccessToken } from '../../../app/authClient';
-import { ProductQualityInfo, customerStore } from '../../../data/customerStore';
+import type { ProductQualityInfo } from '../../../data/customerTypes';
 import { lookupPublicCatalogApi, reportCatalogItemApi, type CatalogItemDto } from '../../../data/shopDatabase';
 import { Badge, Button, ButtonRow, Card, Modal } from '../../../ui';
 
@@ -22,14 +22,15 @@ function parseJsonStringArray(raw: string | null | undefined, fallback: string[]
 }
 
 export default function ProductQualityModal({ productName, brand, onClose, onAddToCart }: Props) {
-  const initialLocal = customerStore.getProductQuality(productName);
-  const [quality, setQuality] = useState<ProductQualityInfo | null>(initialLocal);
+  const [quality, setQuality] = useState<ProductQualityInfo | null>(null);
   const [catalogMeta, setCatalogMeta] = useState<CatalogItemDto | null>(null);
   const [loading, setLoading] = useState(false);
   const [reportNotice, setReportNotice] = useState('');
 
   useEffect(() => {
     let mounted = true;
+    setQuality(null);
+    setCatalogMeta(null);
     setLoading(true);
     lookupPublicCatalogApi(productName)
       .then((item) => {
@@ -37,11 +38,11 @@ export default function ProductQualityModal({ productName, brand, onClose, onAdd
         setCatalogMeta(item);
         setQuality({
           productName: item.itemName,
-          brand: item.brandName || brand || 'Local Brand',
-          manufacturer: item.mfgName || item.brandName || 'Packaged Producer',
-          countryOfOrigin: 'India',
+          brand: item.brandName || brand || 'Brand not listed in catalog',
+          manufacturer: item.mfgName || 'Manufacturer not listed in catalog',
+          countryOfOrigin: 'Not listed in catalog',
           fssaiLicense: item.fssaiCode || 'Not listed on pack',
-          certifications: parseJsonStringArray(item.certJson, ['Standard retail packaged product']),
+          certifications: parseJsonStringArray(item.certJson, ['Not listed in catalog']),
           ingredients: parseJsonStringArray(item.ingredJson, ['Ingredients not independently lab-verified']),
           shelfLife: 'Check label on physical pack',
           batchTestingVerified: item.verifyState === 'admin_verified',
@@ -52,6 +53,9 @@ export default function ProductQualityModal({ productName, brand, onClose, onAdd
           qualityGrade: item.verifyState === 'admin_verified' ? 'A+' : 'B+',
           valueScore: item.verifyState === 'admin_verified' ? 4.9 : 4.2,
         });
+      })
+      .catch(() => {
+        if (mounted) setCatalogMeta(null);
       })
       .finally(() => {
         if (mounted) setLoading(false);
@@ -86,7 +90,19 @@ export default function ProductQualityModal({ productName, brand, onClose, onAdd
     );
   }
 
-  if (!quality) return null;
+  if (!quality) {
+    return (
+      <Modal onClose={onClose} title={productName}>
+        <div className="ui-stack ui-stack--sm">
+          <h3>Catalog information unavailable</h3>
+          <p className="ui-text-muted">
+            Ook Mart has no catalog record for this product yet. Check the package label for ingredients,
+            certifications, and manufacturer details.
+          </p>
+        </div>
+      </Modal>
+    );
+  }
 
   const provenanceLabel =
     catalogMeta?.verifyState === 'admin_verified'

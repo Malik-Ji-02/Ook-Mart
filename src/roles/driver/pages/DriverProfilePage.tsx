@@ -13,7 +13,6 @@ export function DriverProfilePage() {
     deliveryOnline,
     setDeliveryOnline,
     go,
-    setModal,
     logout,
     notify,
     isAuthenticated,
@@ -40,22 +39,25 @@ export function DriverProfilePage() {
         <div className="dp-hero-top">
           <div className="dp-avatar-wrap">
             <span className="dp-avatar">
-              {authName ? authName.split(' ').map((n) => n[0]).slice(0, 2).join('') : 'VK'}
+              {(feed?.profile.fullName || authName || 'Driver').split(' ').map((n) => n[0]).slice(0, 2).join('')}
             </span>
             <span className={`dp-status-badge ${deliveryOnline ? 'online' : 'offline'}`} />
           </div>
           <div className="dp-identity">
             <div className="dp-title-row">
-              <h1>{authName || 'Vikas Kumar'}</h1>
-              <span className="dp-verified-badge"><Icon name="shield" size={12} /> Verified</span>
+              <h1>{feed?.profile.fullName || authName || 'Driver'}</h1>
+              <span className="dp-verified-badge">
+                <Icon name="shield" size={12} />
+                {feed ? feed.profile.isSusp ? 'Suspended' : feed.profile.isApproved ? 'Approved' : 'Verification pending' : 'Loading profile'}
+              </span>
             </div>
             <p className="dp-sub">
               <span>🛵 Delivery Partner</span>
               <span className="dp-sep">•</span>
-              <span>ID: #OOK-DEL-8821</span>
+              {feed?.profile.id && <span>ID: …{feed.profile.id.slice(-8)}</span>}
             </p>
             <div className="dp-hub-tag">
-              <Icon name="pin" size={12} /> Model Town & Sector 11, Panipat
+              <Icon name="pin" size={12} /> {feed?.profile.vehKind || 'Vehicle not set'} · {feed?.profile.vehRegNo || 'Registration not set'}
             </div>
           </div>
         </div>
@@ -93,18 +95,16 @@ export function DriverProfilePage() {
       {/* 2. Key Performance Scorecard */}
       <div className="dp-scorecard">
         <div className="dp-score-item">
-          <div className="dp-score-val gold">
-            <span>★</span> 4.92
-          </div>
-          <div className="dp-score-lbl">Rating (348)</div>
+            <div className="dp-score-val">—</div>
+          <div className="dp-score-lbl">Rating not tracked</div>
         </div>
         <div className="dp-score-item">
-          <div className="dp-score-val">98.4%</div>
-          <div className="dp-score-lbl">On-Time Rate</div>
+          <div className="dp-score-val">—</div>
+          <div className="dp-score-lbl">On-time rate not tracked</div>
         </div>
         <div className="dp-score-item">
           <div className="dp-score-val">{completedCount}</div>
-          <div className="dp-score-lbl">Completed</div>
+          <div className="dp-score-lbl">Recent completed</div>
         </div>
         <div className="dp-score-item">
           <div className="dp-score-val">{feed?.offers.length ?? 0}</div>
@@ -129,7 +129,7 @@ export function DriverProfilePage() {
           <Icon name="ruler" size={17} />
           <div>
             <strong>Live Delivery Route Map & Navigation</strong>
-            <small>View interactive city delivery routes and live turn navigation</small>
+            <small>View your assigned pickup and drop-off points</small>
           </div>
           <Icon name="chevron" size={16} />
         </button>
@@ -138,23 +138,10 @@ export function DriverProfilePage() {
           <Icon name="wallet" size={17} />
           <div>
             <strong>Earnings & Payout Statements</strong>
-            <small>Today's earnings, daywise history & monthly totals</small>
+            <small>View your live payout ledger</small>
           </div>
           <Icon name="chevron" size={16} />
         </button>
-
-        <a
-          className="dp-menu-link"
-          href="tel:+919812044521"
-          onClick={() => notify('Calling Panipat Fleet Dispatcher hotline...')}
-        >
-          <Icon name="phone" size={17} />
-          <div>
-            <strong>Fleet Manager Emergency Hotline (SOS)</strong>
-            <small>Direct phone support for order issues or accidents</small>
-          </div>
-          <span className="dp-sos-pill">SOS Call</span>
-        </a>
 
         <button
           type="button"
@@ -176,7 +163,7 @@ export function DriverProfilePage() {
       <AccountSecurityPanel />
       <HelpComplaintsPanel notify={notify} />
 
-      <p className="account-demo">Ook Mart Delivery Fleet Partner App · Panipat v2.4</p>
+      <p className="account-demo">Ook Mart Delivery Partner</p>
     </section>
   );
 }

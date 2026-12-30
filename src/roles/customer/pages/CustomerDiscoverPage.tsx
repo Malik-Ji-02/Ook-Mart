@@ -288,7 +288,8 @@ export function CustomerDiscoverPage() {
                 </button>
               </div>
               <span className="points-art">
-                240<small>{t('discover.ookPoints')}</small>
+                —
+                <small>{t('discover.ookPoints')}</small>
               </span>
             </div>
             <div className="list-banner">
